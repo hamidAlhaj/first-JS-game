@@ -1,13 +1,13 @@
 import { ELITE, getEnemy } from '../config/enemies';
-import type { DropTable } from '../config/enemies';
 import { LOOT } from '../config/loot';
 import { moveAndCollide } from '../movement/collideBox';
 import type { EnemyState } from '../types/EnemyState';
-import type { PickupKind, PickupState } from '../types/PickupState';
+import type { PickupState } from '../types/PickupState';
 import type { PlayerState } from '../types/PlayerState';
 import { distSq } from '../util/math';
 import type { World } from '../world/World';
 import { applyKnockback } from './DamageRules';
+import { dropLoot } from './drops';
 import { spawnEnemy } from './spawnEnemy';
 
 /** Mini slimes pop out this far from the parent, px. */
@@ -25,15 +25,6 @@ export class LootSystem {
     this.updatePickups(world, dt);
   }
 
-  dropLoot(world: World, x: number, y: number, table: DropTable, multiplier = 1): void {
-    for (let m = 0; m < multiplier; m++) {
-      const energy = world.rng.int(table.energyMin, table.energyMax);
-      for (let i = 0; i < energy; i++) this.spawnPickup(world, 'energy', LOOT.energyOrbValue, x, y);
-      if (world.rng.chance(table.coinChance)) this.spawnPickup(world, 'coin', LOOT.coinValue, x, y);
-      if (world.rng.chance(table.potionChance)) this.spawnPickup(world, 'potion', LOOT.potionHeal, x, y);
-    }
-  }
-
   private processDeaths(world: World): void {
     const dead: EnemyState[] = [];
     for (const e of world.enemies.values()) if (e.state === 'dead') dead.push(e);
@@ -41,7 +32,7 @@ export class LootSystem {
       world.enemies.delete(e.id);
       const config = getEnemy(e.typeId);
       if (!config) continue;
-      this.dropLoot(world, e.x, e.y, config.drops, e.elite ? ELITE.dropMultiplier : 1);
+      dropLoot(world, e.x, e.y, config.drops, e.elite ? ELITE.dropMultiplier : 1);
 
       const ai = config.ai;
       if (ai.behaviour === 'slime' && ai.splitInto) {
@@ -62,23 +53,6 @@ export class LootSystem {
         }
       }
     }
-  }
-
-  private spawnPickup(world: World, kind: PickupKind, value: number, x: number, y: number): void {
-    const a = world.rng.range(-Math.PI, Math.PI);
-    const speed = world.rng.range(LOOT.scatterMin, LOOT.scatterMax);
-    const p: PickupState = {
-      id: world.ids.next('pickup'),
-      kind,
-      value,
-      x,
-      y,
-      vx: Math.cos(a) * speed,
-      vy: Math.sin(a) * speed,
-      targetId: null,
-      speed: 0,
-    };
-    world.pickups.set(p.id, p);
   }
 
   private updatePickups(world: World, dt: number): void {

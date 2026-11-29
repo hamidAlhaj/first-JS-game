@@ -1,3 +1,5 @@
+import type { ChestContent } from '../config/dungeon';
+import type { RoomType } from '../world/Dungeon';
 import type { PickupKind } from './PickupState';
 
 /** Which attack an enemy just performed (renderer: squash/stretch, sounds). */
@@ -22,4 +24,10 @@ export type CombatEvent =
   | { type: 'playerDied'; targetId: string }
   | { type: 'pickup'; playerId: string; kind: PickupKind; value: number; x: number; y: number }
   | { type: 'bulletCut'; x: number; y: number }
-  | { type: 'bulletWall'; x: number; y: number };
+  | { type: 'bulletWall'; x: number; y: number }
+  | { type: 'roomEntered'; roomId: string; roomType: RoomType; firstVisit: boolean; playerId: string }
+  | { type: 'roomLocked'; roomId: string }
+  | { type: 'waveStarted'; roomId: string; wave: number; waves: number }
+  | { type: 'roomCleared'; roomId: string; x: number; y: number }
+  | { type: 'chestOpened'; chestId: string; content: ChestContent; x: number; y: number }
+  | { type: 'portalEntered'; playerId: string };

@@ -49,6 +49,23 @@ export const RENDER = {
   pickupPool: 64,
 } as const;
 
+/** Minimap (top-right): one layout cell = `cell` px, rooms drawn `room` px square. */
+export const MINIMAP = {
+  right: 474,
+  top: 6,
+  cell: 9,
+  room: 6,
+  pad: 2,
+  blinkMs: 400,
+} as const;
+
+/** Centre-screen banners (level intro, waves, room cleared). */
+export const BANNER = {
+  y: 52,
+  holdMs: 1100,
+  fadeMs: 300,
+} as const;
+
 /** HUD layout (480x270 screen px). */
 export const HUD = {
   x: 6,

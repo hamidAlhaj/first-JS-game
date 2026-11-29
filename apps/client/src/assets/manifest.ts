@@ -39,6 +39,7 @@ export const TextureKeys = {
   Chest: 'chest',
   // fx
   GoldenSurge: 'golden_surge',
+  Portal: 'portal',
   // tiles
   TilesLevel1: 'level1_crypt',
   TilesLevel2: 'level2_ice',
@@ -85,7 +86,8 @@ export type PlaceholderKind =
   | 'joystickBase'
   | 'joystickThumb'
   | 'pyreFiend'
-  | 'arrow';
+  | 'arrow'
+  | 'portal';
 
 export interface TextureEntry {
   readonly key: TextureKey;
@@ -185,6 +187,8 @@ export const TEXTURE_MANIFEST: readonly TextureEntry[] = [
   entry(TextureKeys.Potion, 'pickups/potion.png', 'image', [8, 8], 'potion', [OUTLINE, '#e63946', '#d9d9d9']),
   entry(TextureKeys.Chest, 'props/chest.png', 'spritesheet', [16, 16], 'chest', [OUTLINE, '#8b5a2b', '#ffcc33'], 2),
 
+  // exit portal: swirl (the game rotates and pulses it)
+  entry(TextureKeys.Portal, 'fx/portal.png', 'image', [24, 24], 'portal', ['#3b1f6e', '#8a5cff', '#d9c7ff', '#ffffff']),
   entry(TextureKeys.GoldenSurge, 'fx/golden_surge.png', 'spritesheet', [32, 16], 'lightning', ['#ff9f1c', '#ffd54a', '#ffffff'], 4),
 
   // floor, floorAlt, wall, wallTop, hazard, barrier

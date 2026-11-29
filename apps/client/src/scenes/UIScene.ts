@@ -1,11 +1,13 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH, LOGIC_HZ } from '@alaa/shared';
+import { GAME_HEIGHT, GAME_WIDTH, LOGIC_HZ, MINIMAP } from '@alaa/shared';
+import { GameEvents } from '../config/gameEvents';
 import { Theme } from '../config/theme';
 import { TouchControls } from '../input/TouchControls';
 import type { VirtualInputState } from '../input/VirtualInputState';
+import { Banner } from '../ui/Banner';
 import { Hud } from '../ui/Hud';
+import { Minimap } from '../ui/Minimap';
 import { SceneKeys } from './SceneKeys';
-import { DEBUG_TOAST_EVENT } from './GameScene';
 import type { GameScene } from './GameScene';
 
 const TOAST_MS = 1600;
@@ -23,6 +25,7 @@ export class UIScene extends Phaser.Scene {
   private debugText!: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
   private hud!: Hud;
+  private minimap: Minimap | null = null;
   private touchControls: TouchControls | null = null;
   private uiData!: UISceneData;
 
@@ -35,7 +38,15 @@ export class UIScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.hud = new Hud(this, !this.uiData.touchMode);
+    const game = this.scene.get(SceneKeys.Game) as GameScene;
+    const source = game.minimapSource;
+    this.minimap = source ? new Minimap(this, source.dungeon) : null;
+    // coins sit just below the minimap
+    this.hud = new Hud(this, !this.uiData.touchMode, this.minimap ? this.minimap.bottom + 7 : undefined);
+    const banner = new Banner(this);
+    const showBanner = (title: string, subtitle?: string, color?: string): void => banner.show(title, subtitle, color);
+    this.game.events.on(GameEvents.Banner, showBanner);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(GameEvents.Banner, showBanner));
     this.touchControls = this.uiData.touchMode ? new TouchControls(this, this.uiData.virtualInput) : null;
 
     this.debugText = this.add
@@ -45,7 +56,7 @@ export class UIScene extends Phaser.Scene {
       .setAlpha(0.8)
       .setVisible(false);
     this.toast = this.add
-      .text(GAME_WIDTH / 2, 30, '', {
+      .text(GAME_WIDTH / 2, 84, '', {
         fontFamily: Theme.fontFamily,
         fontSize: '8px',
         color: Theme.accent,
@@ -60,8 +71,8 @@ export class UIScene extends Phaser.Scene {
       this.toast.setText(msg).setAlpha(1).setVisible(true);
       this.tweens.add({ targets: this.toast, alpha: 0, delay: TOAST_MS, duration: 300 });
     };
-    this.game.events.on(DEBUG_TOAST_EVENT, showToast);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(DEBUG_TOAST_EVENT, showToast));
+    this.game.events.on(GameEvents.DebugToast, showToast);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(GameEvents.DebugToast, showToast));
 
     this.input.keyboard?.on('keydown-F3', (e: KeyboardEvent) => {
       e.preventDefault();
@@ -73,6 +84,10 @@ export class UIScene extends Phaser.Scene {
     const game = this.scene.get(SceneKeys.Game) as GameScene;
     const player = game.localPlayer;
     this.hud.update(player);
+    const source = game.minimapSource;
+    if (source && this.minimap) {
+      this.minimap.update(source.rooms, source.currentRoomId, Math.floor(this.time.now / MINIMAP.blinkMs) % 2 === 0);
+    }
     this.touchControls?.update();
     if (player) this.touchControls?.swap.setIcon(Hud.weaponIconFor(player));
 

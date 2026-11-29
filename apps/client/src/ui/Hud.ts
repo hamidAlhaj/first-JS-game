@@ -32,7 +32,7 @@ export class Hud {
   private readonly weaponHint: Phaser.GameObjects.Text | null = null;
   private lastKey = '';
 
-  constructor(scene: Phaser.Scene, showWeaponSlot: boolean) {
+  constructor(scene: Phaser.Scene, showWeaponSlot: boolean, coinY: number = HUD.coinY) {
     const rowH = HUD.barHeight + HUD.barGap;
     const panelW = ICON_W + HUD.barWidth + PANEL_PAD * 2;
     const panelH = rowH * BARS.length - HUD.barGap + PANEL_PAD * 2;
@@ -62,9 +62,9 @@ export class Hud {
       );
     });
 
-    scene.add.image(HUD.coinX - 2, HUD.coinY, TextureKeys.Coin).setOrigin(1, 0.5).setScale(1.25);
+    scene.add.image(HUD.coinX - 2, coinY, TextureKeys.Coin).setOrigin(1, 0.5).setScale(1.25);
     this.coinText = scene.add
-      .text(HUD.coinX - 15, HUD.coinY, '0', {
+      .text(HUD.coinX - 15, coinY, '0', {
         fontFamily: Theme.fontFamily,
         fontSize: '10px',
         color: Theme.accent,

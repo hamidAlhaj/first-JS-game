@@ -41,6 +41,8 @@ bosses/gravemaw.png            + .json
 weapons/old_pistol.png
 weapons/iron_sword.png
 fx/golden_surge.png            (lightning frames)
+fx/portal.png                  (24x24 exit portal swirl; the game rotates and pulses it)
+props/chest.png                (16x16 per frame: closed, open)
 tiles/level1_crypt.png         (tileset)
 tiles/level2_ice.png
 tiles/level3_forge.png

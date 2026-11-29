@@ -1,0 +1,213 @@
+import { DUNGEON } from '../config/dungeon';
+import { TILE_SIZE } from '../config/game';
+import { getLevel } from '../config/levels';
+import type { LevelNumber } from '../config/levels';
+import { SeededRng } from '../rng/SeededRng';
+import type { Direction, Dungeon, RoomData, RoomType } from './Dungeon';
+import { TileType, createTileGrid, fillTiles, getTile, setTile } from './TileGrid';
+
+interface Cell {
+  gx: number;
+  gy: number;
+}
+
+const DIRS: readonly { dir: Direction; dx: number; dy: number; opposite: Direction }[] = [
+  { dir: 'n', dx: 0, dy: -1, opposite: 's' },
+  { dir: 's', dx: 0, dy: 1, opposite: 'n' },
+  { dir: 'e', dx: 1, dy: 0, opposite: 'w' },
+  { dir: 'w', dx: -1, dy: 0, opposite: 'e' },
+];
+
+/**
+ * Seeded level generator: a tree of rooms on a layout grid, joined by straight corridors.
+ * Same (seed, level) → identical Dungeon on every machine (client and Phase 2 server).
+ *
+ * Rooms: 1 start + N combat + chest room(s) + exit portal room (or the boss room on level 3).
+ * The exit/boss room is the dead end farthest from the start.
+ */
+export class DungeonGenerator {
+  generate(seed: string, level: LevelNumber): Dungeon {
+    const cfg = getLevel(level);
+    const roomCount = 1 + cfg.combatRooms + cfg.chestRooms + 1;
+    const rng = new SeededRng(`${seed}#L${level}`);
+    const size = Math.ceil(Math.sqrt(roomCount)) + DUNGEON.layoutPadding;
+
+    for (let attempt = 0; attempt < DUNGEON.maxAttempts; attempt++) {
+      const layout = this.growLayout(rng, size, roomCount);
+      const types = this.assignTypes(rng, layout, cfg.chestRooms, cfg.end === 'boss' ? 'boss' : 'exit');
+      if (!types) continue;
+      return this.build(rng, seed, level, layout, types, cfg.wavesMin, cfg.wavesMax);
+    }
+    throw new Error(`DungeonGenerator: no valid layout for seed "${seed}" level ${level}`);
+  }
+
+  /** Random tree growth from the centre cell. Returns cells and parent links (tree edges). */
+  private growLayout(rng: SeededRng, size: number, count: number): { cells: Cell[]; edges: [number, number][] } {
+    const start = Math.floor(size / 2);
+    const cells: Cell[] = [{ gx: start, gy: start }];
+    const edges: [number, number][] = [];
+    const taken = new Set<string>([`${start},${start}`]);
+    let guard = 0;
+    while (cells.length < count && guard++ < 10_000) {
+      // prefer growing from rooms with few neighbours: longer, branchier layouts
+      const from = rng.int(0, cells.length - 1);
+      const base = cells[from];
+      if (!base) continue;
+      const degree = edges.filter(([a, b]) => a === from || b === from).length;
+      if (degree >= 3 && rng.chance(0.8)) continue;
+      const d = rng.pick(DIRS);
+      const gx = base.gx + d.dx;
+      const gy = base.gy + d.dy;
+      if (gx < 0 || gy < 0 || gx >= size || gy >= size || taken.has(`${gx},${gy}`)) continue;
+      taken.add(`${gx},${gy}`);
+      cells.push({ gx, gy });
+      edges.push([from, cells.length - 1]);
+    }
+    return { cells, edges };
+  }
+
+  /** start = cell 0; end room = farthest dead end; chests on other dead ends where possible. */
+  private assignTypes(
+    rng: SeededRng,
+    layout: { cells: Cell[]; edges: [number, number][] },
+    chestCount: number,
+    endType: RoomType,
+  ): RoomType[] | null {
+    const n = layout.cells.length;
+    const adj: number[][] = Array.from({ length: n }, () => []);
+    for (const [a, b] of layout.edges) {
+      adj[a]?.push(b);
+      adj[b]?.push(a);
+    }
+    const depth = new Array<number>(n).fill(-1);
+    depth[0] = 0;
+    const queue = [0];
+    while (queue.length) {
+      const i = queue.shift() as number;
+      for (const j of adj[i] ?? []) {
+        if (depth[j] === -1) {
+          depth[j] = (depth[i] ?? 0) + 1;
+          queue.push(j);
+        }
+      }
+    }
+    const leaves = [...Array(n).keys()].filter((i) => i !== 0 && (adj[i]?.length ?? 0) === 1);
+    const maxDepth = Math.max(...leaves.map((i) => depth[i] ?? 0));
+    if (maxDepth < DUNGEON.minEndDepth) return null;
+    const end = rng.pick(leaves.filter((i) => depth[i] === maxDepth));
+
+    const types = new Array<RoomType>(n).fill('combat');
+    types[0] = 'start';
+    types[end] = endType;
+    // chests: other dead ends first, never right next to the start if avoidable
+    const chestCandidates = rng.shuffle(leaves.filter((i) => i !== end));
+    const fallback = rng.shuffle([...Array(n).keys()].filter((i) => i !== 0 && i !== end && !leaves.includes(i)));
+    const chests = [...chestCandidates, ...fallback].slice(0, chestCount);
+    if (chests.length < chestCount) return null;
+    for (const c of chests) types[c] = 'chest';
+    return types;
+  }
+
+  private build(
+    rng: SeededRng,
+    seed: string,
+    level: LevelNumber,
+    layout: { cells: Cell[]; edges: [number, number][] },
+    types: RoomType[],
+    wavesMin: number,
+    wavesMax: number,
+  ): Dungeon {
+    // trim the layout to the used cells
+    const minGx = Math.min(...layout.cells.map((c) => c.gx));
+    const minGy = Math.min(...layout.cells.map((c) => c.gy));
+    const layoutW = Math.max(...layout.cells.map((c) => c.gx)) - minGx + 1;
+    const layoutH = Math.max(...layout.cells.map((c) => c.gy)) - minGy + 1;
+    const cellT = DUNGEON.cellTiles;
+    const grid = createTileGrid(layoutW * cellT, layoutH * cellT, TILE_SIZE, TileType.Wall);
+
+    const rooms: RoomData[] = layout.cells.map((c, i) => {
+      const type = types[i] ?? 'combat';
+      const range = DUNGEON.roomSize[type];
+      const w = rng.int(range.w[0], range.w[1]);
+      const h = rng.int(range.h[0], range.h[1]);
+      const gx = c.gx - minGx;
+      const gy = c.gy - minGy;
+      const x0 = gx * cellT + Math.floor((cellT - w) / 2);
+      const y0 = gy * cellT + Math.floor((cellT - h) / 2);
+      return {
+        id: `room_${i}`,
+        type,
+        gx,
+        gy,
+        x0,
+        y0,
+        x1: x0 + w - 1,
+        y1: y0 + h - 1,
+        doors: [],
+        waves: type === 'combat' ? rng.int(wavesMin, wavesMax) : 0,
+      };
+    });
+
+    for (const r of rooms) fillTiles(grid, r.x0, r.y0, r.x1 - r.x0 + 1, r.y1 - r.y0 + 1, TileType.Floor);
+    for (const [a, b] of layout.edges) {
+      const ra = rooms[a];
+      const rb = rooms[b];
+      if (ra && rb) this.connect(grid, ra, rb);
+    }
+    for (const r of rooms) if (r.type === 'combat') this.addPillars(rng, grid, r);
+
+    const start = rooms[0];
+    return { seed, level, grid, rooms, startRoomId: start?.id ?? 'room_0', layoutW, layoutH };
+  }
+
+  /** Carves a straight corridor between two adjacent rooms and records the doors on both. */
+  private connect(grid: Dungeon['grid'], a: RoomData, b: RoomData): void {
+    const half = Math.floor(DUNGEON.corridorWidth / 2);
+    const cellT = DUNGEON.cellTiles;
+    const dir = DIRS.find((d) => d.dx === b.gx - a.gx && d.dy === b.gy - a.gy);
+    if (!dir) return;
+    if (dir.dx !== 0) {
+      const [left, right] = dir.dx > 0 ? [a, b] : [b, a];
+      const cy = left.gy * cellT + Math.floor(cellT / 2);
+      fillTiles(grid, left.x1 + 1, cy - half, right.x0 - left.x1 - 1, DUNGEON.corridorWidth, TileType.Floor);
+      const rows = range(cy - half, cy + half);
+      left.doors.push({ dir: 'e', toRoomId: right.id, tiles: rows.map((r) => [left.x1 + 1, r] as const) });
+      right.doors.push({ dir: 'w', toRoomId: left.id, tiles: rows.map((r) => [right.x0 - 1, r] as const) });
+    } else {
+      const [top, bottom] = dir.dy > 0 ? [a, b] : [b, a];
+      const cx = top.gx * cellT + Math.floor(cellT / 2);
+      fillTiles(grid, cx - half, top.y1 + 1, DUNGEON.corridorWidth, bottom.y0 - top.y1 - 1, TileType.Floor);
+      const cols = range(cx - half, cx + half);
+      top.doors.push({ dir: 's', toRoomId: bottom.id, tiles: cols.map((c) => [c, top.y1 + 1] as const) });
+      bottom.doors.push({ dir: 'n', toRoomId: top.id, tiles: cols.map((c) => [c, bottom.y0 - 1] as const) });
+    }
+  }
+
+  /** A few 2×2 pillars for cover, never on the doorway lanes or touching each other. */
+  private addPillars(rng: SeededRng, grid: Dungeon['grid'], r: RoomData): void {
+    const m = DUNGEON.pillarMarginTiles;
+    const count = rng.int(0, DUNGEON.maxPillars);
+    const cx = Math.floor((r.x0 + r.x1) / 2);
+    const cy = Math.floor((r.y0 + r.y1) / 2);
+    for (let i = 0, tries = 0; i < count && tries < 30; tries++) {
+      const x = rng.int(r.x0 + m, r.x1 - m - 1);
+      const y = rng.int(r.y0 + m, r.y1 - m - 1);
+      // keep the centre cross (door lanes) free
+      if (Math.abs(x - cx) <= 2 || Math.abs(x + 1 - cx) <= 2 || Math.abs(y - cy) <= 2 || Math.abs(y + 1 - cy) <= 2) continue;
+      let free = true;
+      for (let yy = y - 1; yy <= y + 2 && free; yy++) {
+        for (let xx = x - 1; xx <= x + 2 && free; xx++) if (getTile(grid, xx, yy) !== TileType.Floor) free = false;
+      }
+      if (!free) continue;
+      for (let yy = y; yy <= y + 1; yy++) for (let xx = x; xx <= x + 1; xx++) setTile(grid, xx, yy, TileType.Wall);
+      i++;
+    }
+  }
+}
+
+function range(from: number, to: number): number[] {
+  const out: number[] = [];
+  for (let i = from; i <= to; i++) out.push(i);
+  return out;
+}
+

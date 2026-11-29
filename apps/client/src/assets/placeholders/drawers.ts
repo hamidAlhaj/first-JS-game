@@ -315,7 +315,25 @@ const arrow: Drawer = (p) => {
   p.pixel(o, 0, 3);
 };
 
+const portal: Drawer = (p) => {
+  const [dark, mid, light, core] = [p.c(0), p.c(1), p.c(2), p.c(3)];
+  const c = (p.width - 1) / 2;
+  p.ellipse(dark, c, c, 11, 11);
+  p.ring(mid, c, c, 11, 2);
+  // spiral arms (rotation makes them swirl)
+  for (let i = 0; i < 3; i++) {
+    const a0 = (i / 3) * Math.PI * 2;
+    for (let t = 0; t < 1; t += 0.08) {
+      const a = a0 + t * 3.2;
+      const r = 2 + t * 8;
+      p.pixel(t > 0.5 ? mid : light, Math.round(c + Math.cos(a) * r), Math.round(c + Math.sin(a) * r));
+    }
+  }
+  p.ellipse(core, c, c, 1.5, 1.5);
+};
+
 export const DRAWERS: Record<PlaceholderKind, Drawer> = {
+  portal,
   pyreFiend,
   arrow,
   hero,

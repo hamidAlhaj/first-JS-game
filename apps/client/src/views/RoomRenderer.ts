@@ -8,33 +8,52 @@ const TILE_LAYER_DEPTH = -10;
 const FLOOR_VARIANT_CHANCE = 0.15;
 
 /**
- * Builds a Phaser tilemap layer from a logic TileGrid.
- * Walls with floor below them show the brick face; other walls show the wall top.
+ * Draws a logic TileGrid as a Phaser tilemap layer and keeps it in sync when tiles change
+ * (room doors closing/opening). Walls with floor below show the brick face; others the wall top.
  */
-export function renderTileGrid(
-  scene: Phaser.Scene,
-  grid: TileGrid,
-  tilesetKey: string,
-  rng: SeededRng,
-): Phaser.Tilemaps.TilemapLayer {
-  const data: number[][] = [];
-  for (let r = 0; r < grid.rows; r++) {
-    const row: number[] = [];
-    for (let c = 0; c < grid.cols; c++) {
-      if (getTile(grid, c, r) === TileType.Wall) {
-        const below = r + 1 < grid.rows ? getTile(grid, c, r + 1) : TileType.Wall;
-        row.push(below === TileType.Floor ? TileFrame.Wall : TileFrame.WallTop);
-      } else {
-        row.push(rng.chance(FLOOR_VARIANT_CHANCE) ? TileFrame.FloorAlt : TileFrame.Floor);
-      }
+export class TileGridRenderer {
+  readonly layer: Phaser.Tilemaps.TilemapLayer;
+  /** Floor variation chosen once per tile so re-drawing a tile doesn't flicker. */
+  private readonly floorVariant: Uint8Array;
+
+  constructor(
+    scene: Phaser.Scene,
+    private readonly grid: TileGrid,
+    tilesetKey: string,
+    rng: SeededRng,
+  ) {
+    this.floorVariant = new Uint8Array(grid.cols * grid.rows);
+    for (let i = 0; i < this.floorVariant.length; i++) this.floorVariant[i] = rng.chance(FLOOR_VARIANT_CHANCE) ? 1 : 0;
+
+    const data: number[][] = [];
+    for (let r = 0; r < grid.rows; r++) {
+      const row: number[] = [];
+      for (let c = 0; c < grid.cols; c++) row.push(this.frameAt(c, r));
+      data.push(row);
     }
-    data.push(row);
+    const map = scene.make.tilemap({ data, tileWidth: grid.tileSize, tileHeight: grid.tileSize });
+    const tiles = map.addTilesetImage(tilesetKey, tilesetKey, grid.tileSize, grid.tileSize, 0, 0);
+    if (!tiles) throw new Error(`Tileset missing: ${tilesetKey}`);
+    const layer = map.createLayer(0, tiles, 0, 0);
+    if (!layer) throw new Error('Could not create tile layer');
+    this.layer = layer.setDepth(TILE_LAYER_DEPTH);
   }
 
-  const map = scene.make.tilemap({ data, tileWidth: grid.tileSize, tileHeight: grid.tileSize });
-  const tiles = map.addTilesetImage(tilesetKey, tilesetKey, grid.tileSize, grid.tileSize, 0, 0);
-  if (!tiles) throw new Error(`Tileset missing: ${tilesetKey}`);
-  const layer = map.createLayer(0, tiles, 0, 0);
-  if (!layer) throw new Error('Could not create tile layer');
-  return layer.setDepth(TILE_LAYER_DEPTH);
+  /** Re-draw these tiles (and the tile above each, whose wall face depends on them). */
+  refresh(tiles: readonly (readonly [number, number])[]): void {
+    for (const [c, r] of tiles) {
+      this.layer.putTileAt(this.frameAt(c, r), c, r);
+      if (r > 0) this.layer.putTileAt(this.frameAt(c, r - 1), c, r - 1);
+    }
+  }
+
+  private frameAt(c: number, r: number): number {
+    const t = getTile(this.grid, c, r);
+    if (t === TileType.Barrier) return TileFrame.Barrier;
+    if (t === TileType.Wall) {
+      const below = r + 1 < this.grid.rows ? getTile(this.grid, c, r + 1) : TileType.Wall;
+      return below === TileType.Wall ? TileFrame.WallTop : TileFrame.Wall;
+    }
+    return this.floorVariant[r * this.grid.cols + c] ? TileFrame.FloorAlt : TileFrame.Floor;
+  }
 }

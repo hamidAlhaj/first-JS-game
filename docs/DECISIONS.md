@@ -69,3 +69,24 @@ Choices that the design docs did not specify. Change them freely — just update
 - **Level data is ready but not used yet:** each enemy has `spawn` rules per level (Pyre Fiend: L2 weight 0.3 with `maxPerWave: 1`, L3 weight 1), and elites (L2+, 10%, 2× HP, 2× drops) roll from `world.level`. The room/wave spawner (steps 5 and 7) reads these.
 - **Debug (dev builds only):** **F1** spawns the next of the 7 types near the player (toast shows "F1: Cave Bat (2/7)"), **Shift+F1** spawns all 7 at once, **Alt+F1** spawns the next one as an elite. F4 (enemy bullet fan) stays.
 - **Test room:** the training dummy is gone. The room starts with 2 Moss Slimes, a Cave Bat and a Bone Archer so the build stays playable until real rooms arrive in step 5.
+
+## Step 5 — dungeon generator and rooms (2026-11-29)
+
+- **Layout:** each level is a random *tree* of rooms grown from a start room on a small grid (about 4×4 cells). One room sits centred in each 32×32-tile cell, and neighbouring connected rooms get a straight 3-tile-wide corridor. No loops, so the path is always readable. The exit (or boss) room is the dead end farthest from the start (at least 3 rooms away). The chest goes on another dead end when possible.
+- **Room counts follow the level table:** L1 = start + 4 combat + 1 chest + exit; L2 = 5 combat; L3 = 5 combat + chest + boss room. Combat rooms roll their wave count at generation time (L1 1–2, L2 2, L3 2–3). Wave sizes roll when the wave spawns (L1 3–5, L2 5–7, L3 6–9), with the level's HP multiplier and elite chance.
+- **Room sizes (interior tiles):**
+  - start 10–11 × 9–10
+  - combat 16–22 × 12–16, with 0–3 2×2 pillars kept off the doorway lanes
+  - chest 9–11 × 8–9
+  - exit 11–13 × 10–11
+  - boss 24–26 × 18–20
+- **Determinism:** `DungeonGenerator.generate(seed, level)` uses only a `SeededRng` built from `"<seed>#L<level>"`. Checked: the same seed gives a byte-identical level, and 900 test levels (300 seeds × 3 levels) all had the right room counts and fully connected floors. A run picks a random seed; `?seed=abc` and `?level=2` in the URL fix them for testing.
+- **Doors:** a combat room locks when a player is 12 px inside its floor. Its doorway tiles become `TileType.Barrier`, which is solid for movement, bullets and line of sight, and is drawn with the tileset's "barrier" frame. The first wave comes 0.5 s later. Each later wave comes 0.8 s after the previous one is fully dead; split mini slimes and anything else inside the room count. After the last wave the doors open and a small reward drops in the room's centre (2–4 energy orbs, 1 coin, 10% potion). Cleared rooms never lock again.
+- **Chest:** opens when touched and holds one random thing: a potion, 5 coins or 8 energy orbs. A centre banner says what it was.
+- **Portal:** stepping in fades out and loads the next level of the same run, carrying HP, energy, coins, weapons, kills and time. The shield refills between levels. After level 3 it shows the Victory screen. **Until the boss exists (step 8), the level 3 boss room just holds the portal.**
+- **Minimap (top-right):** visited rooms and the corridors between them. The current room has a blinking white outline. A locked room shows red, a cleared combat room lighter grey. Chest rooms have a yellow dot, exit rooms purple, the boss room red. Unvisited rooms are hidden. The coin counter moved below the minimap.
+- **Banners:** level name + difficulty on arrival, "Wave n/m", "Room cleared", "Chest opened".
+- **Pyre Fiend rarity on level 2:** its spawn weight is 0.12 (other L2 enemies 1). Measured: it appears in about 11% of L2 waves, never more than one per wave. On level 3 it has normal weight and no cap, so a wave can hold several. Worth watching when we balance level 3.
+- **New art key:** `portal` (`fx/portal.png`, 24×24, rotated and pulsed by the game). It's added to ART_SPEC.md together with the existing chest sheet.
+- **Phase 2 note:** when a room locks, players still in the corridor are shut out. In co-op the server should pull every player into the room when it locks (as the genre does). The RoomController already works on all players, not "the" player.
+- The hand-made test room from steps 2–4 has been removed.

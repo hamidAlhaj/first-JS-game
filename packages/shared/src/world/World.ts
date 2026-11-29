@@ -1,10 +1,13 @@
 import { SeededRng } from '../rng/SeededRng';
 import { IdGenerator } from '../util/IdGenerator';
 import { BulletPool } from './BulletPool';
+import { roomCenterPx } from './Dungeon';
+import type { Dungeon } from './Dungeon';
 import type { CombatEvent } from '../types/CombatEvent';
 import type { EnemyState } from '../types/EnemyState';
 import type { PickupState } from '../types/PickupState';
 import type { PlayerState } from '../types/PlayerState';
+import type { ChestState, PortalState, RoomState } from '../types/RoomState';
 import type { TileGrid } from './TileGrid';
 
 /**
@@ -15,11 +18,16 @@ export interface World {
   grid: TileGrid;
   /** Current level number (1..3): enemy spawn rules, elites, HP multipliers. */
   level: number;
+  /** The generated level (null for hand-made test rooms). */
+  dungeon: Dungeon | null;
+  rooms: Map<string, RoomState>;
+  chests: ChestState[];
+  portal: PortalState | null;
   players: Map<string, PlayerState>;
   enemies: Map<string, EnemyState>;
   pickups: Map<string, PickupState>;
   bullets: BulletPool;
-  /** Gameplay randomness (spread, AI wobble, drops...). Separate from level-generation RNG. */
+  /** Gameplay randomness (spread, AI wobble, drops, waves...). Separate from level-generation RNG. */
   rng: SeededRng;
   ids: IdGenerator;
   /** Events produced during the current step; the renderer drains them. */
@@ -30,6 +38,10 @@ export function createWorld(grid: TileGrid, seed: number | string, level = 1): W
   return {
     grid,
     level,
+    dungeon: null,
+    rooms: new Map(),
+    chests: [],
+    portal: null,
     players: new Map(),
     enemies: new Map(),
     pickups: new Map(),
@@ -38,4 +50,30 @@ export function createWorld(grid: TileGrid, seed: number | string, level = 1): W
     ids: new IdGenerator(),
     events: [],
   };
+}
+
+/** World for a generated level: room states, the chest(s) and the exit portal are set up from the dungeon. */
+export function createDungeonWorld(dungeon: Dungeon, gameplaySeed: number | string): World {
+  const world = createWorld(dungeon.grid, gameplaySeed, dungeon.level);
+  world.dungeon = dungeon;
+  const ts = dungeon.grid.tileSize;
+  for (const room of dungeon.rooms) {
+    world.rooms.set(room.id, {
+      roomId: room.id,
+      visited: false,
+      phase: room.type === 'combat' ? 'idle' : 'cleared',
+      wave: 0,
+      waveTimer: 0,
+      enemyIds: [],
+    });
+    const c = roomCenterPx(room, ts);
+    if (room.type === 'chest') {
+      world.chests.push({ id: world.ids.next('chest'), roomId: room.id, x: c.x, y: c.y, opened: false, content: null });
+    }
+    // Level 3's boss room also gets the portal until the boss exists (step 8).
+    if (room.type === 'exit' || room.type === 'boss') {
+      world.portal = { roomId: room.id, x: c.x, y: c.y, used: false };
+    }
+  }
+  return world;
 }

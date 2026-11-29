@@ -3,29 +3,35 @@ import {
   BulletSystem,
   CAMERA_LERP,
   CombatSystem,
-  DEFAULT_SEED,
+  DungeonGenerator,
   ENEMY_BULLET,
   ENEMY_ROSTER,
   EnemyAISystem,
   FixedTimestep,
   HERO_ALAA,
+  LEVEL_COUNT,
   LOGIC_HZ,
   LootSystem,
+  RoomController,
   STARTING_LOADOUT,
   SeededRng,
   applyPlayerMovement,
   boxHitsWall,
+  createDungeonWorld,
   createPlayerState,
-  createTestRoom,
-  createWorld,
   getEnemy,
+  getLevel,
   hasLineOfSight,
   pointInWall,
+  roomCenterPx,
   spawnBullet,
   spawnEnemy,
 } from '@alaa/shared';
-import type { CombatEvent, PlayerState, World } from '@alaa/shared';
+import type { CombatEvent, Dungeon, LevelConfig, PlayerState, RoomData, RoomState, World } from '@alaa/shared';
 import { TextureKeys } from '../assets/manifest';
+import { GameEvents } from '../config/gameEvents';
+import { LEVEL_TILESETS } from '../config/levelArt';
+import { randomSeed, readRunParams } from '../config/runParams';
 import { VirtualInputState } from '../input/VirtualInputState';
 import { isTouchMode } from '../input/touchMode';
 import { InputSystem } from '../systems/InputSystem';
@@ -35,27 +41,45 @@ import { CombatEffects } from '../views/CombatEffects';
 import { EnemyView } from '../views/EnemyView';
 import { PickupViews } from '../views/PickupViews';
 import { PlayerView } from '../views/PlayerView';
-import { renderTileGrid } from '../views/RoomRenderer';
+import { PropViews } from '../views/PropViews';
+import { TileGridRenderer } from '../views/RoomRenderer';
 import { SceneKeys } from './SceneKeys';
 import type { GameOverData } from './GameOverScene';
 import type { UISceneData } from './UIScene';
 
 /** Logic seconds between the player's death and the Game Over screen. */
 const DEATH_SCREEN_DELAY = 1.2;
+/** Logic seconds of fade-out after stepping into the portal. */
+const PORTAL_DELAY = 0.6;
 /** Debug (F4): enemy bullets fired at the player from this distance. */
 const DEBUG_VOLLEY = { distance: 110, count: 5, spreadDeg: 24 } as const;
 /** Debug (F1): spawn distances tried around the player, px. */
 const DEBUG_SPAWN_DISTANCES = [80, 64, 100, 48] as const;
-/** Test-room starter group (replaced by real room waves in step 5), tile coordinates. */
-const STARTER_GROUP: readonly (readonly [string, number, number])[] = [
-  ['moss_slime', 12, 15],
-  ['moss_slime', 31, 16],
-  ['cave_bat', 22, 20],
-  ['bone_archer', 36, 13],
-];
 
-/** Game event name used to show a short debug message on the HUD. */
-export const DEBUG_TOAST_EVENT = 'debug-toast';
+/** Player progress carried from one level to the next within a run. */
+export interface RunCarry {
+  hp: number;
+  shield: number;
+  energy: number;
+  coins: number;
+  weapons: string[];
+  activeSlot: number;
+  kills: number;
+  timeSeconds: number;
+}
+
+export interface GameSceneData {
+  level?: number;
+  runSeed?: string;
+  carry?: RunCarry;
+}
+
+/** What the HUD needs to draw the minimap. */
+export interface MinimapSource {
+  dungeon: Dungeon;
+  rooms: ReadonlyMap<string, RoomState>;
+  currentRoomId: string | null;
+}
 
 /**
  * Gameplay scene. Logic runs in `fixedUpdate` at LOGIC_HZ on the plain `World`;
@@ -68,22 +92,35 @@ export class GameScene extends Phaser.Scene {
   private readonly bulletSystem = new BulletSystem();
   private readonly enemyAI = new EnemyAISystem();
   private readonly loot = new LootSystem();
+  private readonly roomController = new RoomController();
   private readonly scheduler = new TickScheduler();
 
   private world!: World;
+  private level!: LevelConfig;
+  private runSeed = '';
   private localPlayerId = '';
   private readonly playerViews = new Map<string, PlayerView>();
   private readonly enemyViews = new Map<string, EnemyView>();
+  private tiles!: TileGridRenderer;
   private bulletViews!: BulletViews;
   private pickupViews!: PickupViews;
+  private propViews!: PropViews;
   private effects!: CombatEffects;
   private inputSystem!: InputSystem;
   private kills = 0;
+  /** Run time carried from earlier levels, s. */
+  private timeOffset = 0;
   private ending = false;
   private debugSpawnIndex = 0;
+  private currentRoomId: string | null = null;
+  private initData: GameSceneData = {};
 
   constructor() {
     super(SceneKeys.Game);
+  }
+
+  init(data: GameSceneData): void {
+    this.initData = data ?? {};
   }
 
   /** Logic ticks run since the scene started (read by the HUD). */
@@ -103,40 +140,63 @@ export class GameScene extends Phaser.Scene {
     return this.world.enemies.size;
   }
 
+  get levelConfig(): LevelConfig {
+    return this.level;
+  }
+
+  get minimapSource(): MinimapSource | null {
+    const d = this.world.dungeon;
+    return d ? { dungeon: d, rooms: this.world.rooms, currentRoomId: this.currentRoomId } : null;
+  }
+
   create(): void {
     this.loop.reset();
     this.scheduler.clear();
     this.virtualInput.reset();
     this.playerViews.clear();
     this.enemyViews.clear();
-    this.kills = 0;
     this.ending = false;
     this.debugSpawnIndex = 0;
+    this.currentRoomId = null;
 
-    const levelRng = new SeededRng(DEFAULT_SEED);
-    const room = createTestRoom();
-    this.world = createWorld(room.grid, levelRng.int(0, 0xffffffff), 1);
-    renderTileGrid(this, room.grid, TextureKeys.TilesLevel1, levelRng.fork('tiles'));
+    const params = readRunParams();
+    const carry = this.initData.carry;
+    this.level = getLevel(this.initData.level ?? params.level ?? 1);
+    this.runSeed = this.initData.runSeed ?? params.seed ?? randomSeed();
+    this.kills = carry?.kills ?? 0;
+    this.timeOffset = carry?.timeSeconds ?? 0;
 
-    const player = createPlayerState(this.world.ids.next('player'), HERO_ALAA, room.spawnX, room.spawnY, STARTING_LOADOUT);
+    // --- world: same seed + level → same dungeon everywhere
+    const dungeon = new DungeonGenerator().generate(this.runSeed, this.level.number);
+    this.world = createDungeonWorld(dungeon, `${this.runSeed}#play${this.level.number}`);
+    this.tiles = new TileGridRenderer(this, dungeon.grid, LEVEL_TILESETS[this.level.number], new SeededRng(`${this.runSeed}#tiles`));
+
+    const start = dungeon.rooms.find((r) => r.id === dungeon.startRoomId);
+    const spawn = start ? roomCenterPx(start, dungeon.grid.tileSize) : { x: 0, y: 0 };
+    const player = createPlayerState(this.world.ids.next('player'), HERO_ALAA, spawn.x, spawn.y, carry?.weapons ?? STARTING_LOADOUT);
+    if (carry) {
+      player.hp = carry.hp;
+      player.shield = carry.shield;
+      player.energy = carry.energy;
+      player.coins = carry.coins;
+      player.activeSlot = carry.activeSlot;
+    }
     this.world.players.set(player.id, player);
     this.localPlayerId = player.id;
     const view = new PlayerView(this, player, HERO_ALAA, TextureKeys.Alaa);
     this.playerViews.set(player.id, view);
 
-    const ts = room.grid.tileSize;
-    for (const [type, c, r] of STARTER_GROUP) spawnEnemy(this.world, type, (c + 0.5) * ts, (r + 0.5) * ts);
-    this.world.events.length = 0;
-    this.syncEnemyViews();
-
+    this.propViews = new PropViews(this, this.world.chests, this.world.portal);
     this.bulletViews = new BulletViews(this, this.world.bullets);
     this.pickupViews = new PickupViews(this, this.world.pickups);
     this.effects = new CombatEffects(this);
 
     const cam = this.cameras.main;
-    cam.setBounds(0, 0, room.grid.cols * ts, room.grid.rows * ts);
+    const ts = dungeon.grid.tileSize;
+    cam.setBounds(0, 0, dungeon.grid.cols * ts, dungeon.grid.rows * ts);
     cam.startFollow(view.sprite, true, CAMERA_LERP, CAMERA_LERP, 0, 8);
     cam.centerOn(player.x, player.y);
+    cam.fadeIn(300);
 
     const touchMode = isTouchMode(this.game);
     this.inputSystem = new InputSystem(this, this.virtualInput, touchMode);
@@ -144,6 +204,10 @@ export class GameScene extends Phaser.Scene {
     const uiData: UISceneData = { virtualInput: this.virtualInput, touchMode };
     this.scene.launch(SceneKeys.UI, uiData);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scene.stop(SceneKeys.UI));
+    // UIScene listens once it has been created (next frame)
+    this.time.delayedCall(50, () =>
+      this.game.events.emit(GameEvents.Banner, `Level ${this.level.number}: ${this.level.name}`, this.level.difficulty),
+    );
 
     this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SceneKeys.Menu));
     if (import.meta.env.DEV) this.bindDebugKeys();
@@ -155,6 +219,7 @@ export class GameScene extends Phaser.Scene {
     for (const v of this.enemyViews.values()) v.render(alpha, time);
     this.bulletViews.render(alpha);
     this.pickupViews.render(time);
+    this.propViews.render(time);
   }
 
   /** Ends the run and shows the results screen. */
@@ -175,10 +240,12 @@ export class GameScene extends Phaser.Scene {
       applyPlayerMovement(local, cmd, HERO_ALAA, this.world.grid, dt);
       this.combat.updatePlayer(this.world, local, cmd, dt);
     }
+    this.roomController.update(this.world, dt);
     this.enemyAI.update(this.world, dt);
     this.bulletSystem.update(this.world, dt);
     this.loot.update(this.world, dt);
     this.scheduler.run(tick);
+    if (local) this.currentRoomId = this.roomController.roomAt(this.world, local.x, local.y)?.id ?? null;
 
     for (const e of this.world.events) this.onEvent(e);
     this.world.events.length = 0;
@@ -216,9 +283,32 @@ export class GameScene extends Phaser.Scene {
       case 'playerDied':
         if (e.targetId === this.localPlayerId) this.onLocalPlayerDied();
         break;
+      case 'roomLocked':
+        this.refreshDoors(e.roomId);
+        this.cameras.main.shake(100, 0.003);
+        break;
+      case 'waveStarted':
+        this.game.events.emit(GameEvents.Banner, `Wave ${e.wave}/${e.waves}`);
+        break;
+      case 'roomCleared':
+        this.refreshDoors(e.roomId);
+        this.game.events.emit(GameEvents.Banner, 'Room cleared', '', '#9be37b');
+        break;
+      case 'chestOpened':
+        this.game.events.emit(GameEvents.Banner, 'Chest opened', chestText(e.content));
+        break;
+      case 'portalEntered':
+        this.onPortal();
+        break;
       default:
         break;
     }
+  }
+
+  private refreshDoors(roomId: string): void {
+    const room: RoomData | undefined = this.world.dungeon?.rooms.find((r) => r.id === roomId);
+    if (!room) return;
+    this.tiles.refresh(room.doors.flatMap((d) => d.tiles));
   }
 
   /** Create views for new enemies, destroy views of removed ones. */
@@ -234,12 +324,46 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  private get runTime(): number {
+    return this.timeOffset + this.loop.tick / LOGIC_HZ;
+  }
+
   private onLocalPlayerDied(): void {
     if (this.ending) return;
     this.ending = true;
     const coins = this.localPlayer?.coins ?? 0;
     this.scheduler.after(this.loop.tick, DEATH_SCREEN_DELAY, () => {
-      this.endRun({ victory: false, timeSeconds: this.loop.tick / LOGIC_HZ, kills: this.kills, coins });
+      this.endRun({ victory: false, timeSeconds: this.runTime, kills: this.kills, coins });
+    });
+  }
+
+  /** Portal: next level of the run (carrying the player's state), or victory after the last level. */
+  private onPortal(): void {
+    if (this.ending) return;
+    this.ending = true;
+    this.cameras.main.fadeOut(PORTAL_DELAY * 1000, 20, 10, 40);
+    this.scheduler.after(this.loop.tick, PORTAL_DELAY, () => {
+      const p = this.localPlayer;
+      if (!p) return;
+      if (this.level.number >= LEVEL_COUNT) {
+        this.endRun({ victory: true, timeSeconds: this.runTime, kills: this.kills, coins: p.coins });
+        return;
+      }
+      const next: GameSceneData = {
+        level: this.level.number + 1,
+        runSeed: this.runSeed,
+        carry: {
+          hp: p.hp,
+          shield: p.maxShield, // shield refills between levels
+          energy: p.energy,
+          coins: p.coins,
+          weapons: [...p.weapons],
+          activeSlot: p.activeSlot,
+          kills: this.kills,
+          timeSeconds: this.runTime,
+        },
+      };
+      this.scene.restart(next);
     });
   }
 
@@ -267,7 +391,7 @@ export class GameScene extends Phaser.Scene {
     if (!spot) return;
     spawnEnemy(this.world, typeId, spot.x, spot.y, { elite });
     const name = getEnemy(typeId)?.name ?? typeId;
-    this.game.events.emit(DEBUG_TOAST_EVENT, `F1: ${elite ? 'Elite ' : ''}${name} (${slot + 1}/${ENEMY_ROSTER.length})`);
+    this.game.events.emit(GameEvents.DebugToast, `F1: ${elite ? 'Elite ' : ''}${name} (${slot + 1}/${ENEMY_ROSTER.length})`);
   }
 
   /** Shift+F1: one of each of the 7 types in a ring around the player. */
@@ -276,7 +400,7 @@ export class GameScene extends Phaser.Scene {
       const spot = this.findSpawnSpot(typeId, i);
       if (spot) spawnEnemy(this.world, typeId, spot.x, spot.y);
     });
-    this.game.events.emit(DEBUG_TOAST_EVENT, `F1: all ${ENEMY_ROSTER.length} enemy types`);
+    this.game.events.emit(GameEvents.DebugToast, `F1: all ${ENEMY_ROSTER.length} enemy types`);
   }
 
   /** A floor spot near the player with room for the enemy and a clear line to the player. */
@@ -330,4 +454,10 @@ export class GameScene extends Phaser.Scene {
       });
     }
   }
+}
+
+function chestText(content: string): string {
+  if (content === 'potion') return 'a potion';
+  if (content === 'coins') return 'a pile of coins';
+  return 'energy orbs';
 }

@@ -1,0 +1,192 @@
+import { CHEST_CONTENTS, ROOMS, ROOM_CLEAR_REWARD } from '../config/dungeon';
+import { ENEMY_ROSTER, getEnemy } from '../config/enemies';
+import { LOOT } from '../config/loot';
+import { getLevel } from '../config/levels';
+import type { LevelNumber } from '../config/levels';
+import { boxHitsWall } from '../movement/collideBox';
+import type { RoomState } from '../types/RoomState';
+import { distSq } from '../util/math';
+import { pointInRoom, roomCenterPx } from '../world/Dungeon';
+import type { RoomData } from '../world/Dungeon';
+import { TileType, setTile } from '../world/TileGrid';
+import type { World } from '../world/World';
+import { dropLoot, spawnPickup } from './drops';
+import { rollElite, spawnEnemy } from './spawnEnemy';
+
+/**
+ * Soul-Knight-style room flow on a generated dungeon:
+ *  - entering a room marks it visited (minimap);
+ *  - stepping fully into an un-cleared combat room closes its doors (Barrier tiles) and
+ *    starts its waves; each wave spawns when the previous one is dead;
+ *  - after the last wave the doors open and a small reward drops;
+ *  - touching the chest opens it; stepping into the portal ends the level.
+ */
+export class RoomController {
+  update(world: World, dt: number): void {
+    const dungeon = world.dungeon;
+    if (!dungeon) return;
+    const ts = dungeon.grid.tileSize;
+
+    for (const p of world.players.values()) {
+      if (p.state !== 'alive') continue;
+      for (const room of dungeon.rooms) {
+        const st = world.rooms.get(room.id);
+        if (!st) continue;
+        if (pointInRoom(room, ts, p.x, p.y)) {
+          if (!st.visited) {
+            st.visited = true;
+            world.events.push({ type: 'roomEntered', roomId: room.id, roomType: room.type, firstVisit: true, playerId: p.id });
+          }
+          if (st.phase === 'idle' && pointInRoom(room, ts, p.x, p.y, ROOMS.lockInset)) this.lock(world, room, st);
+        }
+      }
+    }
+
+    for (const room of dungeon.rooms) {
+      const st = world.rooms.get(room.id);
+      if (st?.phase === 'active') this.runWaves(world, room, st, dt);
+    }
+
+    this.updateChests(world);
+    this.updatePortal(world);
+  }
+
+  /** The room the point is in (floor area), or null in corridors. */
+  roomAt(world: World, x: number, y: number): RoomData | null {
+    const d = world.dungeon;
+    if (!d) return null;
+    return d.rooms.find((r) => pointInRoom(r, d.grid.tileSize, x, y)) ?? null;
+  }
+
+  private lock(world: World, room: RoomData, st: RoomState): void {
+    st.phase = 'active';
+    st.wave = 0;
+    st.waveTimer = ROOMS.firstWaveDelay;
+    st.enemyIds = [];
+    setDoors(world, room, TileType.Barrier);
+    world.events.push({ type: 'roomLocked', roomId: room.id });
+  }
+
+  private runWaves(world: World, room: RoomData, st: RoomState, dt: number): void {
+    // Everything inside the closed room counts (wave enemies, split mini slimes, debug spawns).
+    const ts = world.grid.tileSize;
+    st.enemyIds = [];
+    for (const e of world.enemies.values()) if (pointInRoom(room, ts, e.x, e.y, -ts)) st.enemyIds.push(e.id);
+    if (st.enemyIds.length > 0) return;
+
+    if (st.wave >= room.waves) {
+      this.clear(world, room, st);
+      return;
+    }
+    st.waveTimer -= dt;
+    if (st.waveTimer > 0) return;
+    st.wave++;
+    this.spawnWave(world, room, st);
+    st.waveTimer = ROOMS.waveDelay;
+    world.events.push({ type: 'waveStarted', roomId: room.id, wave: st.wave, waves: room.waves });
+  }
+
+  private spawnWave(world: World, room: RoomData, st: RoomState): void {
+    const cfg = getLevel(world.level);
+    const level = cfg.number as LevelNumber;
+    const count = world.rng.int(cfg.enemiesPerWaveMin, cfg.enemiesPerWaveMax);
+    const inWave = new Map<string, number>();
+    const ts = world.grid.tileSize;
+
+    for (let i = 0; i < count; i++) {
+      const typeId = pickEnemyType(world, level, inWave);
+      if (!typeId) break;
+      const radius = getEnemy(typeId)?.radius ?? 6;
+      const spot = findSpawnSpot(world, room, ts, radius);
+      if (!spot) continue;
+      const e = spawnEnemy(world, typeId, spot.x, spot.y, {
+        hpMultiplier: cfg.enemyHpMultiplier,
+        elite: rollElite(world),
+      });
+      if (!e) continue;
+      st.enemyIds.push(e.id);
+      inWave.set(typeId, (inWave.get(typeId) ?? 0) + 1);
+    }
+  }
+
+  private clear(world: World, room: RoomData, st: RoomState): void {
+    st.phase = 'cleared';
+    setDoors(world, room, TileType.Floor);
+    const c = roomCenterPx(room, world.grid.tileSize);
+    dropLoot(world, c.x, c.y, ROOM_CLEAR_REWARD);
+    world.events.push({ type: 'roomCleared', roomId: room.id, x: c.x, y: c.y });
+  }
+
+  private updateChests(world: World): void {
+    const r2 = ROOMS.chestOpenRadius * ROOMS.chestOpenRadius;
+    for (const chest of world.chests) {
+      if (chest.opened) continue;
+      for (const p of world.players.values()) {
+        if (p.state !== 'alive' || distSq(p.x, p.y, chest.x, chest.y) > r2) continue;
+        chest.opened = true;
+        const pick = weightedPick(world, CHEST_CONTENTS);
+        chest.content = pick.content;
+        for (let i = 0; i < pick.count; i++) {
+          if (pick.content === 'potion') spawnPickup(world, 'potion', LOOT.potionHeal, chest.x, chest.y + 6);
+          else if (pick.content === 'coins') spawnPickup(world, 'coin', LOOT.coinValue, chest.x, chest.y + 6);
+          else spawnPickup(world, 'energy', LOOT.energyOrbValue, chest.x, chest.y + 6);
+        }
+        world.events.push({ type: 'chestOpened', chestId: chest.id, content: pick.content, x: chest.x, y: chest.y });
+        break;
+      }
+    }
+  }
+
+  private updatePortal(world: World): void {
+    const portal = world.portal;
+    if (!portal || portal.used) return;
+    const r2 = ROOMS.portalRadius * ROOMS.portalRadius;
+    for (const p of world.players.values()) {
+      if (p.state !== 'alive' || distSq(p.x, p.y, portal.x, portal.y) > r2) continue;
+      portal.used = true;
+      world.events.push({ type: 'portalEntered', playerId: p.id });
+      return;
+    }
+  }
+}
+
+function setDoors(world: World, room: RoomData, type: TileType): void {
+  for (const door of room.doors) for (const [c, r] of door.tiles) setTile(world.grid, c, r, type);
+}
+
+/** Weighted pick among enemies allowed on this level, honouring `maxPerWave`. */
+function pickEnemyType(world: World, level: LevelNumber, inWave: Map<string, number>): string | null {
+  const options: { id: string; weight: number }[] = [];
+  for (const id of ENEMY_ROSTER) {
+    const rule = getEnemy(id)?.spawn[level];
+    if (!rule) continue;
+    if (rule.maxPerWave !== undefined && (inWave.get(id) ?? 0) >= rule.maxPerWave) continue;
+    options.push({ id, weight: rule.weight });
+  }
+  if (options.length === 0) return null;
+  return weightedPick(world, options).id;
+}
+
+function weightedPick<T extends { weight: number }>(world: World, items: readonly T[]): T {
+  const total = items.reduce((s, i) => s + i.weight, 0);
+  let roll = world.rng.range(0, total);
+  for (const item of items) {
+    roll -= item.weight;
+    if (roll < 0) return item;
+  }
+  return items[items.length - 1] as T;
+}
+
+/** Random free floor spot in the room, away from walls, pillars and players. */
+function findSpawnSpot(world: World, room: RoomData, ts: number, radius: number): { x: number; y: number } | null {
+  const min2 = ROOMS.minSpawnDistance * ROOMS.minSpawnDistance;
+  for (let i = 0; i < ROOMS.spawnAttempts; i++) {
+    const x = world.rng.range((room.x0 + 1) * ts, room.x1 * ts);
+    const y = world.rng.range((room.y0 + 1) * ts, room.y1 * ts);
+    if (boxHitsWall(world.grid, x, y, radius + 2, radius + 2)) continue;
+    let tooClose = false;
+    for (const p of world.players.values()) if (distSq(x, y, p.x, p.y) < min2) tooClose = true;
+    if (!tooClose) return { x, y };
+  }
+  return null;
+}

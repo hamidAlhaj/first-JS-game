@@ -267,7 +267,7 @@ export const PYRE_FIEND: EnemyConfig = {
   contactDamage: 1,
   flying: false,
   drops: { energyMin: 2, energyMax: 6, coinChance: 0.8, potionChance: 0.05 },
-  spawn: { 2: { weight: 0.3, maxPerWave: 1 }, 3: { weight: 1 } },
+  spawn: { 2: { weight: 0.12, maxPerWave: 1 }, 3: { weight: 1 } },
   ai: {
     behaviour: 'pyreFiend',
     speed: 32,
