@@ -286,7 +286,18 @@ const joystickThumb: Drawer = (p) => {
   p.ring('rgba(0,0,0,0.4)', c, c, Math.floor(c), 1);
 };
 
+const dummy: Drawer = (p) => {
+  const [o, straw, wood] = [p.c(0), p.c(1), p.c(2)];
+  p.outlinedRect(o, wood, 7, 14, 2, 9); // post
+  p.outlinedRect(o, wood, 4, 22, 8, 1); // base
+  p.outlinedRect(o, straw, 4, 8, 8, 8); // body
+  p.outlinedRect(o, straw, 2, 9, 12, 2); // arms
+  p.outlinedEllipse(o, straw, 8, 5, 3, 3); // head
+  p.rect('#e63946', 6, 11, 4, 2); // target band
+};
+
 export const DRAWERS: Record<PlaceholderKind, Drawer> = {
+  dummy,
   hero,
   slime,
   bat,

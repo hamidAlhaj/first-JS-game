@@ -22,6 +22,8 @@ export const TextureKeys = {
   RustDrone: 'rust_drone',
   // bosses
   Gravemaw: 'gravemaw',
+  // debug / test props
+  TrainingDummy: 'training_dummy',
   // weapons
   OldPistol: 'old_pistol',
   IronSword: 'iron_sword',
@@ -79,7 +81,8 @@ export type PlaceholderKind =
   | 'iconSkill'
   | 'iconSwap'
   | 'joystickBase'
-  | 'joystickThumb';
+  | 'joystickThumb'
+  | 'dummy';
 
 export interface TextureEntry {
   readonly key: TextureKey;
@@ -151,6 +154,9 @@ export const TEXTURE_MANIFEST: readonly TextureEntry[] = [
   entry(TextureKeys.Gravemaw, 'bosses/gravemaw.png', 'aseprite', [48, 48], 'boss', [
     OUTLINE, '#6d6a6a', '#9c5a2e', '#57ff7a', '#4f7d3a',
   ]),
+
+  // straw training dummy (test room only)
+  entry(TextureKeys.TrainingDummy, 'props/training_dummy.png', 'image', [16, 24], 'dummy', [OUTLINE, '#c9a66b', '#8b5a2b']),
 
   entry(TextureKeys.OldPistol, 'weapons/old_pistol.png', 'image', [16, 8], 'pistol', [OUTLINE, '#7d7f86', '#6b4423']),
   entry(TextureKeys.IronSword, 'weapons/iron_sword.png', 'image', [24, 12], 'sword', [OUTLINE, '#cfd6dd', '#6b4423']),

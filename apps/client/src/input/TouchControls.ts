@@ -48,7 +48,8 @@ export class TouchControls {
 
     this.attack = new TouchButton(scene, { ...TOUCH_BUTTONS.attack, label: 'ATK', color: 0xe63946 });
     this.skill = new TouchButton(scene, { ...TOUCH_BUTTONS.skill, icon: TextureKeys.IconSkill, color: 0xff9f1c });
-    this.swap = new TouchButton(scene, { ...TOUCH_BUTTONS.swap, icon: TextureKeys.IconSwap, color: 0x5a5a6e });
+    // The swap button shows the weapon currently in hand (updated by the HUD).
+    this.swap = new TouchButton(scene, { ...TOUCH_BUTTONS.swap, icon: TextureKeys.OldPistol, color: 0x5a5a6e });
     this.skill.onPress = () => {
       this.state.skillQueued = true;
     };

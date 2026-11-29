@@ -18,6 +18,7 @@ export class TouchButton extends Phaser.GameObjects.Container {
   private pointerId: number | null = null;
   private readonly bg: Phaser.GameObjects.Arc;
   private icon: Phaser.GameObjects.Image | null = null;
+  private readonly iconMaxSize: number;
 
   /** Fired on press (for edge-triggered actions such as skill/swap). */
   onPress: (() => void) | null = null;
@@ -26,10 +27,10 @@ export class TouchButton extends Phaser.GameObjects.Container {
     super(scene, config.x, config.y);
     this.bg = scene.add.circle(0, 0, config.radius, config.color, 0.35).setStrokeStyle(2, 0xffffff, 0.6);
     this.add(this.bg);
+    this.iconMaxSize = config.radius * 1.3;
     if (config.icon) {
       this.icon = scene.add.image(0, 0, config.icon);
-      const size = config.radius * 1.3;
-      this.icon.setDisplaySize(size, size);
+      this.fitIcon();
       this.add(this.icon);
     } else if (config.label) {
       this.add(
@@ -56,9 +57,18 @@ export class TouchButton extends Phaser.GameObjects.Container {
     return this.pointerId !== null;
   }
 
-  /** Replace the icon texture (e.g. current weapon on the swap button, step 3). */
+  /** Replace the icon texture (e.g. current weapon on the swap button). */
   setIcon(textureKey: string): void {
-    this.icon?.setTexture(textureKey);
+    if (!this.icon || this.icon.texture.key === textureKey) return;
+    this.icon.setTexture(textureKey);
+    this.fitIcon();
+  }
+
+  /** Scale the icon to fit the button, keeping its aspect ratio and whole-pixel scale where possible. */
+  private fitIcon(): void {
+    if (!this.icon) return;
+    const fit = this.iconMaxSize / Math.max(this.icon.width, this.icon.height);
+    this.icon.setScale(fit >= 1 ? Math.floor(fit) : fit);
   }
 
   private handleDown(pointer: Phaser.Input.Pointer): void {

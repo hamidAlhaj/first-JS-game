@@ -1,0 +1,63 @@
+import { HEROES } from '../config/player';
+import type { EnemyState } from '../types/EnemyState';
+import type { PlayerState } from '../types/PlayerState';
+import type { World } from '../world/World';
+
+/**
+ * Damage to a player: shield absorbs first, the rest goes to health.
+ * Ignored while invulnerable. Starts invulnerability and resets shield regen.
+ * Returns true if the hit landed.
+ */
+export function damagePlayer(world: World, player: PlayerState, amount: number): boolean {
+  if (player.state !== 'alive' || player.invulnTimer > 0 || amount <= 0) return false;
+  const hero = HEROES[player.heroId];
+
+  const shieldDamage = Math.min(player.shield, amount);
+  const hpDamage = Math.min(player.hp, amount - shieldDamage);
+  player.shield -= shieldDamage;
+  player.hp -= hpDamage;
+  player.timeSinceHit = 0;
+  player.shieldRegenProgress = 0;
+  player.invulnTimer = hero?.hitInvulnerability ?? 0;
+
+  world.events.push({ type: 'playerHit', targetId: player.id, shieldDamage, hpDamage, x: player.x, y: player.y });
+  if (player.hp <= 0) {
+    player.state = 'dead';
+    world.events.push({ type: 'playerDied', targetId: player.id });
+  }
+  return true;
+}
+
+/** Damage to an enemy. Returns true if it died from this hit. */
+export function damageEnemy(world: World, enemy: EnemyState, amount: number): boolean {
+  if (enemy.state !== 'alive' || amount <= 0) return false;
+  enemy.hp = Math.max(0, enemy.hp - amount);
+  world.events.push({ type: 'enemyHit', targetId: enemy.id, damage: amount, x: enemy.x, y: enemy.y });
+  if (enemy.hp <= 0) {
+    enemy.state = 'dead';
+    world.events.push({ type: 'enemyKilled', targetId: enemy.id, typeId: enemy.typeId, x: enemy.x, y: enemy.y });
+    return true;
+  }
+  return false;
+}
+
+/** Per-step timers: invulnerability countdown and shield regeneration. */
+export function tickPlayerVitals(player: PlayerState, dt: number): void {
+  if (player.state !== 'alive') return;
+  const hero = HEROES[player.heroId];
+  if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+  player.timeSinceHit += dt;
+
+  if (!hero || player.shield >= player.maxShield) {
+    player.shieldRegenProgress = 0;
+    return;
+  }
+  if (player.timeSinceHit >= hero.shieldRegenDelay) {
+    player.shieldRegenProgress += hero.shieldRegenPerSecond * dt;
+    // small epsilon: 60 steps of 1/60 must add up to exactly one point
+    while (player.shieldRegenProgress >= 1 - 1e-9 && player.shield < player.maxShield) {
+      player.shield += 1;
+      player.shieldRegenProgress = Math.max(0, player.shieldRegenProgress - 1);
+    }
+  }
+}

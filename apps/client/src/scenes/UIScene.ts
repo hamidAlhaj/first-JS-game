@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, LOGIC_HZ } from '@alaa/shared';
+import { GAME_HEIGHT, LOGIC_HZ } from '@alaa/shared';
 import { Theme } from '../config/theme';
 import { TouchControls } from '../input/TouchControls';
 import type { VirtualInputState } from '../input/VirtualInputState';
+import { Hud } from '../ui/Hud';
 import { SceneKeys } from './SceneKeys';
 import type { GameScene } from './GameScene';
 
@@ -13,10 +14,11 @@ export interface UISceneData {
 
 /**
  * HUD overlay, runs in parallel with GameScene (not affected by the game camera).
- * Step 2: on-screen touch controls + a debug readout. Bars come in step 3.
+ * Bars, coins, weapon slot, touch controls, and a debug readout (F3).
  */
 export class UIScene extends Phaser.Scene {
   private debugText!: Phaser.GameObjects.Text;
+  private hud!: Hud;
   private touchControls: TouchControls | null = null;
   private uiData!: UISceneData;
 
@@ -29,28 +31,33 @@ export class UIScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.hud = new Hud(this, !this.uiData.touchMode);
     this.touchControls = this.uiData.touchMode ? new TouchControls(this, this.uiData.virtualInput) : null;
 
     this.debugText = this.add
-      .text(GAME_WIDTH - 6, 6, '', {
-        fontFamily: Theme.fontFamily,
-        fontSize: '8px',
-        color: Theme.text,
-        align: 'right',
-      })
-      .setOrigin(1, 0)
+      .text(6, GAME_HEIGHT - 6, '', { fontFamily: Theme.fontFamily, fontSize: '7px', color: Theme.text })
+      .setOrigin(0, 1)
       .setResolution(4)
-      .setAlpha(0.8);
+      .setAlpha(0.8)
+      .setVisible(false);
+    this.input.keyboard?.on('keydown-F3', (e: KeyboardEvent) => {
+      e.preventDefault();
+      this.debugText.setVisible(!this.debugText.visible);
+    });
   }
 
   override update(): void {
-    this.touchControls?.update();
-
     const game = this.scene.get(SceneKeys.Game) as GameScene;
-    const p = game.localPlayer;
-    const pos = p ? `${p.x.toFixed(0)},${p.y.toFixed(0)}` : '-';
-    this.debugText.setText(
-      `fps ${Math.round(this.game.loop.actualFps)}  tick ${game.logicTick} @${LOGIC_HZ}Hz\npos ${pos}`,
-    );
+    const player = game.localPlayer;
+    this.hud.update(player);
+    this.touchControls?.update();
+    if (player) this.touchControls?.swap.setIcon(Hud.weaponIconFor(player));
+
+    if (this.debugText.visible) {
+      const pos = player ? `${player.x.toFixed(0)},${player.y.toFixed(0)}` : '-';
+      this.debugText.setText(
+        `fps ${Math.round(this.game.loop.actualFps)}  tick ${game.logicTick} @${LOGIC_HZ}Hz  pos ${pos}  bullets ${game.activeBullets}`,
+      );
+    }
   }
 }

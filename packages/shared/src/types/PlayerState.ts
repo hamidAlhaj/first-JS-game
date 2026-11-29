@@ -9,17 +9,47 @@ export interface PlayerState extends EntityState {
   /** Velocity of the last logic step (px/s). */
   vx: number;
   vy: number;
+  /** Final aim (after auto-aim), radians. */
   aimAngle: number;
+  /** True when the aim is locked on an enemy by auto-aim. */
+  autoAimTargetId: string | null;
   /** 1 = facing right, -1 = facing left. */
   facing: 1 | -1;
   moving: boolean;
   hp: number;
+  maxHp: number;
   shield: number;
+  maxShield: number;
   energy: number;
+  maxEnergy: number;
+  coins: number;
   state: PlayerLifeState;
+
+  /** Weapon ids per slot. */
+  weapons: string[];
+  activeSlot: number;
+  /** Seconds until the active weapon may attack again. */
+  attackCooldown: number;
+  /** Seconds left of the current melee slash (0 = none). */
+  meleeTimer: number;
+  /** Direction of the current melee slash. */
+  meleeAngle: number;
+
+  /** Seconds of invulnerability left (blink). */
+  invulnTimer: number;
+  /** Seconds since the last damage taken (drives shield regen). */
+  timeSinceHit: number;
+  /** Fractional shield regen accumulated towards the next point. */
+  shieldRegenProgress: number;
 }
 
-export function createPlayerState(id: string, hero: HeroConfig, x: number, y: number): PlayerState {
+export function createPlayerState(
+  id: string,
+  hero: HeroConfig,
+  x: number,
+  y: number,
+  loadout: readonly string[],
+): PlayerState {
   return {
     id,
     heroId: hero.id,
@@ -28,11 +58,24 @@ export function createPlayerState(id: string, hero: HeroConfig, x: number, y: nu
     vx: 0,
     vy: 0,
     aimAngle: 0,
+    autoAimTargetId: null,
     facing: 1,
     moving: false,
     hp: hero.maxHealth,
+    maxHp: hero.maxHealth,
     shield: hero.maxShield,
+    maxShield: hero.maxShield,
     energy: hero.maxEnergy,
+    maxEnergy: hero.maxEnergy,
+    coins: 0,
     state: 'alive',
+    weapons: [...loadout],
+    activeSlot: 0,
+    attackCooldown: 0,
+    meleeTimer: 0,
+    meleeAngle: 0,
+    invulnTimer: 0,
+    timeSinceHit: 0,
+    shieldRegenProgress: 0,
   };
 }

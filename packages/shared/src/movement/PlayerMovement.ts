@@ -17,6 +17,12 @@ export function applyPlayerMovement(
   grid: TileGrid,
   dt: number,
 ): void {
+  if (player.state !== 'alive') {
+    player.vx = 0;
+    player.vy = 0;
+    player.moving = false;
+    return;
+  }
   let mx = Number.isFinite(cmd.moveX) ? cmd.moveX : 0;
   let my = Number.isFinite(cmd.moveY) ? cmd.moveY : 0;
   const len = Math.hypot(mx, my);
@@ -37,8 +43,5 @@ export function applyPlayerMovement(
   player.vx = (player.x - startX) / dt;
   player.vy = (player.y - startY) / dt;
   player.moving = mx !== 0 || my !== 0;
-
-  if (Number.isFinite(cmd.aimAngle)) player.aimAngle = cmd.aimAngle;
-  const aimX = Math.cos(player.aimAngle);
-  if (Math.abs(aimX) > 0.01) player.facing = aimX < 0 ? -1 : 1;
+  // Aim and facing are resolved by the CombatSystem (it knows about auto-aim targets).
 }

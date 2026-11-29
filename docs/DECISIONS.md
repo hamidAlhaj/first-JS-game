@@ -27,3 +27,18 @@ Choices that the design docs did not specify. Change them freely — just update
 - **rex plugin + Phaser global:** `phaser3-rex-plugins` reads `window.Phaser` at import time, so `src/phaserGlobal.ts` sets it and must stay the first import in `main.ts`.
 - **Test room:** a hand-made 44×30-tile room (`createTestRoom` in shared), replaced by the dungeon generator in step 5. A wall tile with floor below it shows the brick face; other walls show the wall top.
 - **Known limitation:** walls are drawn below every sprite, so the hero doesn't yet go "behind" the top of a pillar. That will be fixed when real tilesets arrive (separate wall-top layer).
+
+## Step 3 — weapons and HUD (2026-11-29)
+
+- **All combat logic lives in `packages/shared/src/systems`** (`CombatSystem`, `BulletSystem`, `DamageRules`, `AutoAim`) and works on a plain `World` (players, enemies, bullet pool, grid, seeded RNG, id generator). It reports `CombatEvent`s (shot, melee, hits, deaths, bullet cut...). The client only draws effects from those events, and the Phase 2 server can broadcast the same events.
+- **"Spread 3°"** is read as a total 3° cone, so each pistol shot deviates up to ±1.5°. Spread comes from the world's seeded RNG.
+- **Ranges and sizes I picked:** pistol bullets live 1.2 s (≈312 px range) with a 3 px radius. Enemy bullets (defaults for step 4) move at 90 px/s with a 4 px radius and 1 damage. The player's hurt circle has a 5 px radius. Sword knockback is 8 px.
+- **The sword slash stays "active" for 0.12 s**, cutting any enemy bullet that enters the 100° arc in that window, not just on the swing frame. It damages enemies only once, at the start of the swing.
+- **Auto-aim applies on desktop too**, as GAME_DESIGN says: a visible enemy within 160 px overrides the mouse aim.
+- **Damage overflow:** damage bigger than the remaining shield goes on to health. Shield regen gives +1 point per full second once 3 s have passed since the last hit.
+- **Invulnerable players let enemy bullets pass through** (they aren't used up), so a fan of bullets can't land multiple hits during the 0.6 s blink.
+- **Timer precision:** cooldowns treat anything under 1e-6 s as finished. Otherwise 24 ticks of 1/60 s leave a float remainder above zero and the sword fires at 2.4/s instead of 2.5/s.
+- **Game-flow timers run on logic ticks** (`TickScheduler`), not Phaser's clock: the delay before Game Over and the dummy respawn. They stay in step with the simulation even when rendering is throttled (background tab).
+- **Visual lift:** logic positions are on the ground (feet). Bullets are drawn 7 px higher and the weapon is held 7 px above the feet, so shots appear to leave the hand (`RENDER` in `shared/config/render.ts`).
+- **HUD:** bars top-left with numbers (♥ health, ◆ shield, ✦ energy). Coins are top-right. On desktop a weapon slot box sits bottom-right with a "Q" hint; on touch the swap button shows the weapon in hand. The debug readout moved behind **F3** (it becomes the performance overlay in step 9).
+- **Test-room helpers (removed or replaced in steps 4–5):** a training dummy (40 HP, respawns 1.5 s after it dies) and, in dev builds only, **F4**, which fires a fan of 5 enemy bullets at the player to test shield, blink and sword cuts.
