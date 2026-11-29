@@ -61,7 +61,7 @@ You don't need Android Studio or Java. Every push to the `main` branch makes Git
 on its own servers with `.github/workflows/android.yml`:
 
 1. installs pnpm + Node 22 and the project's packages,
-2. sets up Java 21 (Temurin) and the Android SDK,
+2. sets up Java 21 (Temurin) and uses the Android SDK that GitHub's build machines already have,
 3. builds the web game and copies it into the Android project (`pnpm --filter @alaa/client android:sync`),
 4. builds a debug APK (`./gradlew assembleDebug` in `apps/client/android`),
 5. attaches `app-debug.apk` to the run as an artifact named **alaa-apk** (kept 30 days).
