@@ -8,7 +8,6 @@ All commands run from the repository root (`Alaa/`) unless a step says otherwise
 |---|---|---|
 | Node.js | 22 or newer | `node --version` |
 | pnpm | 10 | `pnpm --version` (install: `npm install -g pnpm`) |
-| Android Studio (only for the APK) | Narwhal 2025.1 or newer — it bundles the **Java 21** that Capacitor 8 needs | Help → About |
 
 Then install the project's packages once:
 
@@ -56,75 +55,78 @@ so replacing a PNG shows up quickly.
 
 ---
 
-## 2. Android APK
+## 2. Android APK — built for you by GitHub (main way)
 
-The Android app is a Capacitor wrapper around the same web build. The native project lives in
-`apps/client/android/` (open *that* folder in Android Studio, not the repository root).
+You don't need Android Studio or Java. Every push to the `main` branch makes GitHub build the APK
+on its own servers with `.github/workflows/android.yml`:
 
-Already set up for you:
-- app name **Alaa**, app id `com.alaa.game` (change it in `apps/client/capacitor.config.ts` **before** your first store upload — it can never change afterwards);
-- **landscape only** (`sensorLandscape` in `AndroidManifest.xml`);
-- **immersive full screen** — status and navigation bars hidden, swipe from the edge to show them briefly (`MainActivity.java`);
-- **screen stays on** while the app is open (`MainActivity.java`);
-- uses the space next to camera notches;
+1. installs pnpm + Node 22 and the project's packages,
+2. sets up Java 21 (Temurin) and the Android SDK,
+3. builds the web game and copies it into the Android project (`pnpm --filter @alaa/client android:sync`),
+4. builds a debug APK (`./gradlew assembleDebug` in `apps/client/android`),
+5. attaches `app-debug.apk` to the run as an artifact named **alaa-apk** (kept 30 days).
+
+A build takes roughly 5–10 minutes (the first one is the slowest; later ones reuse caches).
+
+### Watch the build and download the APK
+
+1. Open the repository on GitHub: https://github.com/hamidAlhaj/first-JS-game
+2. Click the **Actions** tab (top of the page, between *Pull requests* and *Projects*).
+3. In the left sidebar click **Android APK**. The list shows one run per push, newest at the top,
+   named after the commit message.
+   - Yellow circle = running, green check = done, red cross = failed.
+4. Click the newest run. To watch it live, click the **build-apk** job — each step expands to show its log.
+5. When the run has a green check, scroll down on the run's **Summary** page to **Artifacts** and click
+   **alaa-apk**. This downloads `alaa-apk.zip` (you must be signed in to GitHub).
+6. Unzip it — inside is **app-debug.apk**.
+
+### Install it on a phone
+
+- Copy `app-debug.apk` to the phone (USB, Google Drive, e-mail to yourself…) and tap it.
+- Android asks to allow installing apps from that source (Files / Drive / browser) → allow → **Install**.
+- Works on Android 7.0 and newer. Each new debug APK installs over the previous one; your saved progress stays.
+- Play Protect may warn that the app is from an unknown developer — that's normal for a debug build: tap
+  **More details → Install anyway**.
+
+### Build again without changing code
+
+**Actions → Android APK → Run workflow** (button on the right) **→ Run workflow**.
+
+### If a run fails
+
+Open the failed run → click **build-apk** → the step with the red cross shows the error at the bottom
+of its log. Copy that text into Claude.
+
+### What the app already does
+
+- app name **Alaa**, app id `com.alaa.game` (change it in `apps/client/capacitor.config.ts` **before** your
+  first Google Play upload — it can never change afterwards);
+- **landscape only**, **immersive full screen** (status/navigation bars hidden, swipe from the edge to
+  show them briefly), **screen stays on**, uses the space next to camera notches;
 - **back button**: pauses / resumes a run, goes back to the menu from other screens, exits from the main menu;
 - the run pauses when the app goes to the background;
-- placeholder launcher icon and splash screen (regenerate with `python art-source/tools/make_android_assets.py`, or replace in Android Studio: right-click `app` → **New → Image Asset**).
+- placeholder launcher icon and splash screen (regenerate with `python art-source/tools/make_android_assets.py`).
 
-### Step by step
+### Google Play / release builds (later)
 
-1. **Build the web game and copy it into the Android project** (do this every time you change the game):
+The workflow makes a **debug** APK: fine for testing and sharing with friends, not for Google Play.
+A release build needs a signing key (keystore) stored as GitHub *Secrets*; ask Claude to extend the
+workflow when you get there. Never commit a keystore (`.gitignore` already blocks `*.jks` / `*.keystore`).
 
-   ```powershell
-   pnpm --filter @alaa/client android:sync
-   ```
+### Alternative: build on your own PC (optional)
 
-2. **Open the Android project in Android Studio:**
-
-   ```powershell
-   pnpm --filter @alaa/client android:open
-   ```
-
-   (or in Android Studio: **File → Open** → choose `apps/client/android`).
-   The first open downloads Gradle and libraries — this can take several minutes. Wait until the
-   bottom status bar says the Gradle sync finished.
-
-3. **If Android Studio asks about the JDK:** *File → Settings → Build, Execution, Deployment → Build Tools → Gradle → Gradle JDK* → choose **jbr-21** (Embedded JDK). Capacitor 8 needs Java 21.
-
-4. **Try it on a phone** (optional but recommended): enable *Developer options → USB debugging* on the phone, plug it in, pick it in the device list at the top, press **Run ▶**.
-
-5. **Build an APK:** menu **Build → Build App Bundle(s) / APK(s) → Build APK(s)**.
-   When it finishes, click **locate** in the popup. The file is
-   `apps/client/android/app/build/outputs/apk/debug/app-debug.apk`.
-   You can copy this file to any Android phone (7.0 or newer) and install it
-   (the phone will ask to allow installing from this source).
-
-6. **Release build (for sharing widely or Google Play):**
-   1. **Build → Generate Signed App Bundle / APK…**
-   2. Choose **APK** (for direct install) or **Android App Bundle** (required by Google Play).
-   3. **Create new…** keystore — save the `.jks` file and both passwords somewhere safe and
-      **never commit them** (`.gitignore` already ignores `*.jks` and `*.keystore`). Losing the key
-      means you can never update the app on Google Play.
-   4. Pick **release**, finish. The output path is shown when it's done
-      (`apps/client/android/app/release/`).
-
-### Command-line build (optional)
-
-With Java 21 on your PATH (or `JAVA_HOME` pointing at Android Studio's `jbr` folder) and the
-Android SDK installed:
+Only if you ever want it: install Android Studio (it brings Java 21), then
 
 ```powershell
 pnpm --filter @alaa/client android:sync
 ```
 
 ```powershell
-cd apps/client/android; .\gradlew.bat assembleDebug
+pnpm --filter @alaa/client android:open
 ```
 
-### Changing the game after the app exists
-
-Only step 1 (`android:sync`) and step 5 are needed again. Don't edit files in
-`android/app/src/main/assets/public/` — they are overwritten by every sync.
+and use **Build → Build App Bundle(s) / APK(s) → Build APK(s)**. Don't edit
+`android/app/src/main/assets/public/` — it is overwritten by every sync.
 
 ---
 

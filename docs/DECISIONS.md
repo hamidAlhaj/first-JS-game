@@ -203,3 +203,9 @@ Choices that the design docs did not specify. Change them freely — just update
   - `@capacitor/app` handles the back button (pause/resume → menu → exit) and pauses the run when the app goes to the background. The game also pauses when the page is hidden.
   - Placeholder icon and splash come from `art-source/tools/make_android_assets.py`.
 - **Review fixes:** per-tick system order moved into the shared `Simulation`; game-flow delays moved to `shared/config/flow.ts`; debug cheats moved to `debug/DebugTools.ts`. Full findings are in `docs/PHASE2_REVIEW.md`.
+
+## CI — APK built by GitHub Actions (2026-11-29)
+
+- `.github/workflows/android.yml` builds the debug APK on every push to `main` (and on demand via "Run workflow"): pnpm + Node 22, Temurin Java 21, Android SDK, `android:sync`, `./gradlew assembleDebug`, artifact **alaa-apk** (kept 30 days). This is now the main way to get the APK (no Android Studio needed); see docs/BUILD.md.
+- `gradlew` is stored with the executable bit (it was committed from Windows without it); the workflow also `chmod +x`es it.
+- A newer push to `main` cancels a still-running build of an older push (concurrency group).
