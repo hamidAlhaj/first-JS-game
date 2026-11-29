@@ -14,6 +14,9 @@ export interface HeroConfig {
   readonly shieldRegenPerSecond: number;
   /** Invulnerability after taking a hit, in seconds. */
   readonly hitInvulnerability: number;
+  /** Collision box around the feet (px). The entity position is the centre of this box. */
+  readonly hitboxWidth: number;
+  readonly hitboxHeight: number;
 }
 
 export const HERO_ALAA: HeroConfig = {
@@ -26,4 +29,10 @@ export const HERO_ALAA: HeroConfig = {
   shieldRegenDelay: 3,
   shieldRegenPerSecond: 1,
   hitInvulnerability: 0.6,
+  hitboxWidth: 10,
+  hitboxHeight: 8,
+};
+
+export const HEROES: Readonly<Record<string, HeroConfig>> = {
+  [HERO_ALAA.id]: HERO_ALAA,
 };

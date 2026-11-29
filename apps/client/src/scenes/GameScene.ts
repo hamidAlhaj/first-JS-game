@@ -1,18 +1,43 @@
 import Phaser from 'phaser';
-import { DEFAULT_SEED, FixedTimestep, GAME_HEIGHT, GAME_WIDTH, SeededRng, TILE_SIZE } from '@alaa/shared';
-import { TextureKeys, TileFrame } from '../assets/manifest';
-import { Theme } from '../config/theme';
+import {
+  CAMERA_LERP,
+  DEFAULT_SEED,
+  FixedTimestep,
+  HERO_ALAA,
+  IdGenerator,
+  SeededRng,
+  applyPlayerMovement,
+  createPlayerState,
+  createTestRoom,
+} from '@alaa/shared';
+import type { PlayerState, TileGrid } from '@alaa/shared';
+import { TextureKeys } from '../assets/manifest';
+import { VirtualInputState } from '../input/VirtualInputState';
+import { isTouchMode } from '../input/touchMode';
+import { InputSystem } from '../systems/InputSystem';
+import { PlayerView } from '../views/PlayerView';
+import { renderTileGrid } from '../views/RoomRenderer';
 import { SceneKeys } from './SceneKeys';
 import type { GameOverData } from './GameOverScene';
+import type { UISceneData } from './UIScene';
 
 /**
- * Gameplay scene. Rendering runs every frame; game logic runs in `fixedUpdate`
- * at a fixed rate (LOGIC_HZ) regardless of frame rate.
- * Step 1: an empty test room. The hero and systems arrive in later steps.
+ * Gameplay scene. Logic runs in `fixedUpdate` at LOGIC_HZ on plain state objects;
+ * Phaser objects (views) only display that state, interpolated every render frame.
  */
 export class GameScene extends Phaser.Scene {
   private readonly loop = new FixedTimestep();
-  private rng = new SeededRng(DEFAULT_SEED);
+  private readonly ids = new IdGenerator();
+  private readonly virtualInput = new VirtualInputState();
+
+  /** All players by id — one in Phase 1, up to 4 in Phase 2. */
+  readonly players = new Map<string, PlayerState>();
+  private readonly playerViews = new Map<string, PlayerView>();
+  private localPlayerId = '';
+
+  private grid!: TileGrid;
+  private inputSystem!: InputSystem;
+  private alpha = 0;
 
   constructor() {
     super(SceneKeys.Game);
@@ -23,30 +48,48 @@ export class GameScene extends Phaser.Scene {
     return this.loop.tick;
   }
 
+  get localPlayer(): PlayerState | undefined {
+    return this.players.get(this.localPlayerId);
+  }
+
   create(): void {
     this.loop.reset();
-    this.rng = new SeededRng(DEFAULT_SEED);
-    this.buildTestRoom();
+    this.ids.reset();
+    this.players.clear();
+    this.playerViews.clear();
+    this.virtualInput.reset();
 
-    this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'GameScene\n(the hero arrives in step 2)\n\nESC = back to menu', {
-        fontFamily: Theme.fontFamily,
-        fontSize: '10px',
-        color: Theme.text,
-        align: 'center',
-      })
-      .setOrigin(0.5)
-      .setResolution(4)
-      .setAlpha(0.7);
+    const rng = new SeededRng(DEFAULT_SEED);
+    const room = createTestRoom();
+    this.grid = room.grid;
+    renderTileGrid(this, this.grid, TextureKeys.TilesLevel1, rng.fork('tiles'));
 
-    this.scene.launch(SceneKeys.UI);
+    const player = createPlayerState(this.ids.next('player'), HERO_ALAA, room.spawnX, room.spawnY);
+    this.players.set(player.id, player);
+    this.localPlayerId = player.id;
+    const view = new PlayerView(this, player, HERO_ALAA, TextureKeys.Alaa);
+    this.playerViews.set(player.id, view);
+
+    const worldW = this.grid.cols * this.grid.tileSize;
+    const worldH = this.grid.rows * this.grid.tileSize;
+    const cam = this.cameras.main;
+    cam.setBounds(0, 0, worldW, worldH);
+    cam.startFollow(view.sprite, true, CAMERA_LERP, CAMERA_LERP, 0, 8);
+    cam.centerOn(player.x, player.y);
+
+    const touchMode = isTouchMode(this.game);
+    this.inputSystem = new InputSystem(this, this.virtualInput, touchMode);
+
+    const uiData: UISceneData = { virtualInput: this.virtualInput, touchMode };
+    this.scene.launch(SceneKeys.UI, uiData);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scene.stop(SceneKeys.UI));
 
     this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SceneKeys.Menu));
   }
 
-  override update(_time: number, delta: number): void {
-    this.loop.advance(delta, (dt, tick) => this.fixedUpdate(dt, tick));
+  override update(time: number, delta: number): void {
+    this.alpha = this.loop.advance(delta, (dt, tick) => this.fixedUpdate(dt, tick));
+    for (const view of this.playerViews.values()) view.render(this.alpha, time);
   }
 
   /** Ends the run and shows the results screen. */
@@ -54,29 +97,14 @@ export class GameScene extends Phaser.Scene {
     this.scene.start(SceneKeys.GameOver, data);
   }
 
-  /** Deterministic logic step. Systems (input, movement, combat, AI...) will be stepped here. */
-  private fixedUpdate(_dt: number, _tick: number): void {
-    // intentionally empty in step 1
-  }
+  /** Deterministic logic step: commands in, state out. */
+  private fixedUpdate(dt: number, tick: number): void {
+    for (const view of this.playerViews.values()) view.capturePrevious();
 
-  /** Walls around the screen, floor inside; the seeded RNG picks floor variations. */
-  private buildTestRoom(): void {
-    const cols = Math.ceil(GAME_WIDTH / TILE_SIZE);
-    const rows = Math.ceil(GAME_HEIGHT / TILE_SIZE);
-    const data: number[][] = [];
-    for (let y = 0; y < rows; y++) {
-      const row: number[] = [];
-      for (let x = 0; x < cols; x++) {
-        const isEdge = x === 0 || y === 0 || x === cols - 1 || y === rows - 1;
-        if (isEdge) row.push(TileFrame.Wall);
-        else if (y === 1) row.push(TileFrame.WallTop);
-        else row.push(this.rng.chance(0.15) ? TileFrame.FloorAlt : TileFrame.Floor);
-      }
-      data.push(row);
-    }
-    const map = this.make.tilemap({ data, tileWidth: TILE_SIZE, tileHeight: TILE_SIZE });
-    const tiles = map.addTilesetImage(TextureKeys.TilesLevel1, TextureKeys.TilesLevel1, TILE_SIZE, TILE_SIZE, 0, 0);
-    if (!tiles) throw new Error(`Tileset missing: ${TextureKeys.TilesLevel1}`);
-    map.createLayer(0, tiles, 0, 0);
+    const local = this.localPlayer;
+    if (!local) return;
+    const cmd = this.inputSystem.sample(tick, local.x, local.y);
+    // Phase 2: commands for remote players arrive from the server instead.
+    applyPlayerMovement(local, cmd, HERO_ALAA, this.grid, dt);
   }
 }

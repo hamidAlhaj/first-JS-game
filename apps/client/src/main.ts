@@ -1,3 +1,4 @@
+import './phaserGlobal'; // must stay first: plugins below need the global
 import Phaser from 'phaser';
 import { gameConfig } from './config/gameConfig';
 
