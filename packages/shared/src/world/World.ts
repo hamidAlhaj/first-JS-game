@@ -61,17 +61,20 @@ export function createDungeonWorld(dungeon: Dungeon, gameplaySeed: number | stri
     world.rooms.set(room.id, {
       roomId: room.id,
       visited: false,
-      phase: room.type === 'combat' ? 'idle' : 'cleared',
+      phase: room.type === 'combat' || room.type === 'boss' ? 'idle' : 'cleared',
       wave: 0,
       waveTimer: 0,
       enemyIds: [],
+      bossId: null,
+      bossX: 0,
+      bossY: 0,
     });
     const c = roomCenterPx(room, ts);
     if (room.type === 'chest') {
       world.chests.push({ id: world.ids.next('chest'), roomId: room.id, x: c.x, y: c.y, opened: false, content: null });
     }
-    // Level 3's boss room also gets the portal until the boss exists (step 8).
-    if (room.type === 'exit' || room.type === 'boss') {
+    // The boss room's portal only appears when the boss dies (RoomController).
+    if (room.type === 'exit') {
       world.portal = { roomId: room.id, x: c.x, y: c.y, used: false };
     }
   }

@@ -5,6 +5,7 @@ import { Theme } from '../config/theme';
 import { TouchControls } from '../input/TouchControls';
 import type { VirtualInputState } from '../input/VirtualInputState';
 import { Banner } from '../ui/Banner';
+import { BossBar } from '../ui/BossBar';
 import { TextButton } from '../ui/TextButton';
 import { Hud } from '../ui/Hud';
 import { Minimap } from '../ui/Minimap';
@@ -27,6 +28,7 @@ export class UIScene extends Phaser.Scene {
   private toast!: Phaser.GameObjects.Text;
   private hud!: Hud;
   private minimap: Minimap | null = null;
+  private bossBar!: BossBar;
   private touchControls: TouchControls | null = null;
   private uiData!: UISceneData;
 
@@ -45,7 +47,8 @@ export class UIScene extends Phaser.Scene {
     // coins sit just below the minimap
     this.hud = new Hud(this, !this.uiData.touchMode, this.minimap ? this.minimap.bottom + 7 : undefined);
     // pause button (top-centre): works with touch and mouse; Esc / P on keyboard
-    new TextButton(this, GAME_WIDTH / 2, 10, 'II', () => this.game.events.emit(GameEvents.PauseRequest), {
+    this.bossBar = new BossBar(this);
+    new TextButton(this, 96, 10, 'II', () => this.game.events.emit(GameEvents.PauseRequest), {
       width: 20,
       height: 14,
       fontSize: 8,
@@ -91,6 +94,7 @@ export class UIScene extends Phaser.Scene {
     const game = this.scene.get(SceneKeys.Game) as GameScene;
     const player = game.localPlayer;
     this.hud.update(player);
+    this.bossBar.update(game.bossInfo);
     const source = game.minimapSource;
     if (source && this.minimap) {
       this.minimap.update(source.rooms, source.currentRoomId, Math.floor(this.time.now / MINIMAP.blinkMs) % 2 === 0);

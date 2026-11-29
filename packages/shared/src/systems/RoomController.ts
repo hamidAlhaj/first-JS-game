@@ -1,4 +1,5 @@
 import { CHEST_CONTENTS, ROOMS, ROOM_CLEAR_REWARD } from '../config/dungeon';
+import { BOSS } from '../config/boss';
 import { ENEMY_ROSTER, getEnemy } from '../config/enemies';
 import { LOOT } from '../config/loot';
 import { getLevel } from '../config/levels';
@@ -10,6 +11,7 @@ import { pointInRoom, roomCenterPx } from '../world/Dungeon';
 import type { RoomData } from '../world/Dungeon';
 import { TileType, setTile } from '../world/TileGrid';
 import type { World } from '../world/World';
+import { damageEnemy } from './DamageRules';
 import { dropLoot, spawnPickup } from './drops';
 import { rollElite, spawnEnemy } from './spawnEnemy';
 
@@ -44,7 +46,9 @@ export class RoomController {
 
     for (const room of dungeon.rooms) {
       const st = world.rooms.get(room.id);
-      if (st?.phase === 'active') this.runWaves(world, room, st, dt);
+      if (st?.phase !== 'active') continue;
+      if (room.type === 'boss') this.runBoss(world, room, st);
+      else this.runWaves(world, room, st, dt);
     }
 
     this.updateChests(world);
@@ -65,6 +69,42 @@ export class RoomController {
     st.enemyIds = [];
     setDoors(world, room, TileType.Barrier);
     world.events.push({ type: 'roomLocked', roomId: room.id });
+    if (room.type === 'boss') this.spawnBoss(world, room, st);
+  }
+
+  /** Boss room: Gravemaw appears in the centre, frozen for the intro (name banner + camera pan). */
+  private spawnBoss(world: World, room: RoomData, st: RoomState): void {
+    const c = roomCenterPx(room, world.grid.tileSize);
+    const boss = spawnEnemy(world, BOSS.id, c.x, c.y - world.grid.tileSize * 2);
+    if (!boss) return;
+    boss.spawnTimer = BOSS.introTime;
+    boss.attackTimer = 0.6;
+    st.bossId = boss.id;
+    st.bossX = boss.x;
+    st.bossY = boss.y;
+    world.events.push({ type: 'bossIntro', enemyId: boss.id, x: boss.x, y: boss.y });
+  }
+
+  private runBoss(world: World, room: RoomData, st: RoomState): void {
+    const boss = st.bossId ? world.enemies.get(st.bossId) : undefined;
+    if (boss && boss.state !== 'dead') {
+      st.bossX = boss.x;
+      st.bossY = boss.y;
+      return;
+    }
+    // Gravemaw is down: its minions fall with it, then doors open, coins rain and the portal appears.
+    for (const e of world.enemies.values()) if (e.state === 'alive') damageEnemy(world, e, e.hp, 0, 0);
+    for (const e of world.enemies.values()) if (e.state === 'spawning') e.state = 'dead';
+    st.phase = 'cleared';
+    setDoors(world, room, TileType.Floor);
+    const rain = BOSS.coinRain;
+    for (let i = 0; i < rain.coins; i++) scatterFaster(spawnPickup(world, 'coin', LOOT.coinValue, st.bossX, st.bossY), rain.scatterMultiplier);
+    for (let i = 0; i < rain.energy; i++) scatterFaster(spawnPickup(world, 'energy', LOOT.energyOrbValue, st.bossX, st.bossY), rain.scatterMultiplier);
+    const c = roomCenterPx(room, world.grid.tileSize);
+    world.portal = { roomId: room.id, x: c.x, y: c.y + world.grid.tileSize * 3, used: false };
+    world.events.push({ type: 'bossDefeated', enemyId: st.bossId ?? '', x: st.bossX, y: st.bossY });
+    world.events.push({ type: 'roomCleared', roomId: room.id, x: c.x, y: c.y });
+    st.bossId = null;
   }
 
   private runWaves(world: World, room: RoomData, st: RoomState, dt: number): void {
@@ -148,6 +188,11 @@ export class RoomController {
       return;
     }
   }
+}
+
+function scatterFaster(p: { vx: number; vy: number }, k: number): void {
+  p.vx *= k;
+  p.vy *= k;
 }
 
 function setDoors(world: World, room: RoomData, type: TileType): void {

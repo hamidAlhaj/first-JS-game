@@ -121,3 +121,37 @@ Choices that the design docs did not specify. Change them freely — just update
 - **Pause:** Esc or P, the "II" button at the top centre (touch and mouse), and automatically when the window loses focus. The game and HUD freeze (no logic ticks). Resume clears held keys and the joystick. **Restart starts a new run from the level this run started on**, with a new seed unless `?seed=` is set. **Quit** banks the run's coins and returns to the menu.
 - **Results screen:** Game Over or Victory with run time, kills, coins, the level you fell on, and which levels got a new best time this run. Retry / Play again starts from the run's first level. Between levels, the next level's banner shows "Level N cleared in m:ss (new best!)".
 - **Save (localStorage key `alaa.save.v1`):** `{ unlockedLevel, bestTimes per level (time spent in that level), totalCoins (banked at death, victory or quit), settings }`. The shape is `SaveData` in `shared/types/SaveData.ts`, so Phase 2 can store it in Profile. Every read goes through `sanitizeSave`: corrupt or tampered data falls back to defaults or clamped values, and blocked storage never stops the game.
+
+## Step 8 — Gravemaw boss (2026-11-29)
+
+- **Boss art (your design):** `apps/client/public/assets/bosses/crimson_boss.png`, loaded with `useFile: true`. The file you provided was 1209×1301 RGB with a checkerboard *painted into* the image (no real transparency). Processing:
+  - The background was removed by flood-filling inward from the image edges, taking only near-grey pixels brighter than 200; the dark outline stopped it, so the white hair is untouched.
+  - One enclosed checker pocket (between the left flame and the arm, 1,220 px) was removed separately. 24 smaller candidates were checked by eye and turned out to be armour highlights, so they were kept.
+  - The result was cropped to the figure and scaled with nearest-neighbor to fit 48×48 *keeping proportions* (41×48, centred, feet on the bottom edge), with hard 0/255 alpha.
+
+  Your original is kept in `art-source/bosses/crimson_boss_source.png` (not shipped with the game). Note: at 1/27 scale, nearest-neighbor keeps the silhouette, hair, face and eyes but turns the armour detail into noise. A 96×96 version drawn at half scale (like the Pyre Fiend), or a smoothing downscale, would look cleaner. That's your call.
+- **Unchanged from GAME_DESIGN:** name "Gravemaw, the Rust Colossus", HP 260, phase 2 below 50% (30% faster), and the attacks Chain Slam, Furnace Spray, Summon (3 Rust Drones every 20 s), Spiral Burst, Charge (wall → 1.5 s self-stun).
+- **State machine:** walk toward the nearest player → pick an attack (never the same one twice in a row) → telegraph → release → recover → rest (1.1 s in phase 1, 0.8 s in phase 2).
+  - Phase 1 alternates Chain Slam and Furnace Spray, with Summon on its own 20 s timer (first after 10 s, skipped while 3 minions are alive).
+  - Phase 2 picks from Slam, Spray, Spiral Burst and Charge; Summon stops. GAME_DESIGN lists Summon under phase 1 only.
+- **Telegraphs and numbers I chose:**
+
+  | Attack | Telegraph | What happens |
+  |---|---|---|
+  | Chain Slam | 0.7 s rise + filling red circle (radius 30) on the target, at most 110 px away | 1 damage inside the circle + a 16-bullet shockwave ring |
+  | Furnace Spray | 0.6 s orange cone | 12 bullets swept across 90° in 0.6 s |
+  | Summon | 0.8 s purple rings where the drones appear | 3 Rust Drones |
+  | Spiral Burst | 0.6 s growing ring | 3-arm spiral for 3 s (a volley every 0.1 s) |
+  | Charge | 0.8 s red lane, as wide as Gravemaw, drawn to the wall it will hit | dash at 220 px/s, at most 1.2 s |
+
+  Boss bullets are a separate crimson bullet kind.
+- **The boss ignores knockback and stuns** (the Golden Surge chain still damages it). Its HP is not multiplied by the level's HP multiplier, since 260 is the design number. Touching it deals 1 damage.
+- **Room flow:** the boss room locks like a combat room and Gravemaw appears with a 2.2 s intro. During the intro it can't act or be hurt. The camera pans to it and back, the name banner shows, and the HP bar fades in. When it dies, the drones die too, the doors open, there's an explosion, 30 coins and 10 energy orbs rain out, and the portal appears. The portal leads to the Victory screen.
+- **Fake animation:** heavy walk bob with stomp-squash and sway; rise and stretch while Chain Slam winds up, then squash on impact (plus dust ring and shake); puff-up before Summon and Spiral; wobble and dizzy stars when stunned; fade-in during the intro; a crimson additive glow pulse that is stronger and faster in phase 2; white hit flash. **Glow colour:** crimson to match your art, instead of the green furnace in the old placeholder text.
+- **HUD:** boss bar at the top with name and title, with a marker at the phase-2 threshold and recent damage shown in white. The pause button moved next to the health bars.
+- **Debug F2** (dev builds): jump to the boss room, switching to level 3 first if needed.
+- **Beatable with only pistol/sword (checked by simulation, real damage, no Golden Surge):** a scripted player that only circles and steps out of slam circles and charge lanes, without dodging bullets:
+  - **Pistol:** won 3 of 4 runs in about 26 s with 3–4 HP left. The loss left the boss at 2 HP.
+  - **Sword:** won 1 of 3 runs.
+
+  A human dodging bullets (or cutting them with the sword) should do clearly better.

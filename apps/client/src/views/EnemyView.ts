@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { ENEMY_SPAWN_TIME, GOLDEN_SURGE_COLORS, RENDER, SURGE_FX, beamEnd, getEnemy } from '@alaa/shared';
 import type { EnemyConfig, EnemyState, TileGrid } from '@alaa/shared';
 import { enemyVisual } from '../assets/entityTextures';
+import type { EnemyLikeView } from './EnemyLikeView';
 
 const HP_BAR_WIDTH = 16;
 const TELEGRAPH_RED = 0xff2e2e;
@@ -14,7 +15,7 @@ const SPAWN_COLOR = 0xc89bff;
  * walk bob (+ slight tilt), hover for flyers, squash/stretch on attacks, white hit flash,
  * red enrage flash, spawn-in, and per-enemy telegraphs (drawn from the logic state).
  */
-export class EnemyView {
+export class EnemyView implements EnemyLikeView {
   private readonly sprite: Phaser.GameObjects.Image;
   private readonly shadow: Phaser.GameObjects.Ellipse;
   private readonly overlay: Phaser.GameObjects.Graphics;

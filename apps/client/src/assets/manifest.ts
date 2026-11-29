@@ -32,6 +32,7 @@ export const TextureKeys = {
   BulletArrow: 'bullet_arrow',
   BulletFireball: 'bullet_fireball',
   BulletEmber: 'bullet_ember',
+  BulletBoss: 'bullet_boss',
   // pickups & props
   Coin: 'pickup_coin',
   EnergyOrb: 'pickup_energy',
@@ -170,10 +171,13 @@ export const TEXTURE_MANIFEST: readonly TextureEntry[] = [
     displayScale: 0.5,
   },
 
-  // rusted iron golem: iron, rust, furnace glow, moss
-  entry(TextureKeys.Gravemaw, 'bosses/gravemaw.png', 'aseprite', [48, 48], 'boss', [
-    OUTLINE, '#6d6a6a', '#9c5a2e', '#57ff7a', '#4f7d3a',
-  ]),
+  // REAL ART: Gravemaw boss — user's own design, 48×48 (placeholder only if the file fails to load)
+  {
+    ...entry(TextureKeys.Gravemaw, 'bosses/crimson_boss.png', 'image', [48, 48], 'boss', [
+      OUTLINE, '#2b2a2e', '#8b1a1a', '#ff3b3b', '#f2f2f2',
+    ]),
+    useFile: true,
+  },
 
   entry(TextureKeys.OldPistol, 'weapons/old_pistol.png', 'image', [16, 8], 'pistol', [OUTLINE, '#7d7f86', '#6b4423']),
   entry(TextureKeys.IronSword, 'weapons/iron_sword.png', 'image', [24, 12], 'sword', [OUTLINE, '#cfd6dd', '#6b4423']),
@@ -182,6 +186,7 @@ export const TEXTURE_MANIFEST: readonly TextureEntry[] = [
   entry(TextureKeys.BulletEnemy, 'fx/bullet_enemy.png', 'image', [8, 8], 'bullet', [OUTLINE, '#ff3df2', '#ffffff']),
   entry(TextureKeys.BulletArrow, 'fx/bullet_arrow.png', 'image', [10, 4], 'arrow', [OUTLINE, '#f4f1e6', '#ff5ad1']),
   entry(TextureKeys.BulletFireball, 'fx/bullet_fireball.png', 'image', [8, 8], 'bullet', [OUTLINE, '#ff4a1c', '#ffd27a']),
+  entry(TextureKeys.BulletBoss, 'fx/bullet_boss.png', 'image', [8, 8], 'bullet', [OUTLINE, '#ff2a4a', '#ffffff']),
   entry(TextureKeys.BulletEmber, 'fx/bullet_ember.png', 'image', [8, 8], 'bullet', [OUTLINE, '#ffb21c', '#fff6c2']),
 
   entry(TextureKeys.Coin, 'pickups/coin.png', 'image', [8, 8], 'coin', [OUTLINE, '#ffcc33', '#fff2a8']),

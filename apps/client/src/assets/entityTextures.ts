@@ -2,6 +2,7 @@ import {
   BONE_ARCHER,
   CAVE_BAT,
   EMBER_WISP,
+  GRAVEMAW,
   IRON_SWORD,
   MINI_SLIME,
   MOSS_SLIME,
@@ -35,6 +36,7 @@ const ENEMY_VISUALS: Readonly<Record<string, EnemyVisual>> = {
   [EMBER_WISP.id]: { key: TextureKeys.EmberWisp, scale: 1 },
   [RUST_DRONE.id]: { key: TextureKeys.RustDrone, scale: 1 },
   [PYRE_FIEND.id]: { key: TextureKeys.PyreFiend, scale: 1 },
+  [GRAVEMAW.id]: { key: TextureKeys.Gravemaw, scale: 1 },
 };
 
 const BULLET_TEXTURES: Readonly<Record<BulletKind, TextureKey>> = {
@@ -43,6 +45,7 @@ const BULLET_TEXTURES: Readonly<Record<BulletKind, TextureKey>> = {
   arrow: TextureKeys.BulletArrow,
   fireball: TextureKeys.BulletFireball,
   ember: TextureKeys.BulletEmber,
+  boss: TextureKeys.BulletBoss,
 };
 
 const PICKUP_TEXTURES: Readonly<Record<PickupKind, TextureKey>> = {

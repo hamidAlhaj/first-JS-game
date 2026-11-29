@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import {
+  BOSS,
   BulletSystem,
   CAMERA_LERP,
   DungeonGenerator,
@@ -41,7 +42,9 @@ import { InputSystem } from '../systems/InputSystem';
 import { TickScheduler } from '../systems/TickScheduler';
 import { BulletViews } from '../views/BulletViews';
 import { CombatEffects } from '../views/CombatEffects';
+import { BossView } from '../views/BossView';
 import { EnemyView } from '../views/EnemyView';
+import type { EnemyLikeView } from '../views/EnemyLikeView';
 import { PickupViews } from '../views/PickupViews';
 import { PlayerView } from '../views/PlayerView';
 import { PropViews } from '../views/PropViews';
@@ -83,6 +86,8 @@ export interface GameSceneData {
   newBests?: number[];
   /** Shown under the level banner (e.g. "Level 1 best 2:31"). */
   notice?: string;
+  /** Debug (F2): jump to the boss room right after the level is built. */
+  debugToBoss?: boolean;
 }
 
 /** What the HUD needs to draw the minimap. */
@@ -111,7 +116,7 @@ export class GameScene extends Phaser.Scene {
   private runSeed = '';
   private localPlayerId = '';
   private readonly playerViews = new Map<string, PlayerView>();
-  private readonly enemyViews = new Map<string, EnemyView>();
+  private readonly enemyViews = new Map<string, EnemyLikeView>();
   private tiles!: TileGridRenderer;
   private bulletViews!: BulletViews;
   private pickupViews!: PickupViews;
@@ -205,7 +210,7 @@ export class GameScene extends Phaser.Scene {
     const view = new PlayerView(this, player, HERO_ALAA, TextureKeys.Alaa);
     this.playerViews.set(player.id, view);
 
-    this.propViews = new PropViews(this, this.world.chests, this.world.portal);
+    this.propViews = new PropViews(this, this.world.chests, () => this.world.portal);
     this.bulletViews = new BulletViews(this, this.world.bullets);
     this.pickupViews = new PickupViews(this, this.world.pickups);
     this.effects = new CombatEffects(this);
@@ -233,6 +238,7 @@ export class GameScene extends Phaser.Scene {
       ),
     );
 
+    if (this.initData.debugToBoss) this.debugToBoss();
     this.input.keyboard?.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard?.on('keydown-P', () => this.pauseGame());
     this.game.events.on(GameEvents.PauseRequest, this.pauseGame, this);
@@ -336,6 +342,30 @@ export class GameScene extends Phaser.Scene {
       case 'portalEntered':
         this.onPortal();
         break;
+      case 'bossIntro':
+        this.bossIntro(e.x, e.y);
+        break;
+      case 'bossPhase':
+        this.enemyViews.get(e.enemyId)?.enrage();
+        this.cameras.main.shake(300, 0.006);
+        this.game.events.emit(GameEvents.Banner, `${BOSS.name} is enraged!`, 'it moves faster and fights harder', '#ff5a5a');
+        break;
+      case 'bossAttack':
+        if (e.stage === 'release' && e.attack === 'slam') {
+          this.enemyViews.get(e.enemyId)?.squash();
+          const b = this.world.enemies.get(e.enemyId)?.boss;
+          if (b) this.effects.slamDust(b.targetX, b.targetY, BOSS.chainSlam.radius);
+          this.cameras.main.shake(160, 0.008);
+        } else if (e.stage === 'wall') {
+          this.cameras.main.shake(220, 0.01);
+        }
+        break;
+      case 'bossDefeated':
+        this.effects.explosion(e.x, e.y - 16);
+        this.cameras.main.shake(500, 0.012);
+        this.cameras.main.flash(250, 255, 255, 255);
+        this.game.events.emit(GameEvents.Banner, `${BOSS.name} defeated!`, 'step into the portal', '#ffd54a');
+        break;
       case 'skillStarted':
         this.cameras.main.shake(60, 0.002);
         break;
@@ -346,6 +376,32 @@ export class GameScene extends Phaser.Scene {
       default:
         break;
     }
+  }
+
+  /** Boss health for the HUD bar (null when no boss is in the world). */
+  get bossInfo(): { hp: number; maxHp: number; phase: 1 | 2; appear: number } | null {
+    for (const e of this.world.enemies.values()) {
+      if (!e.boss || e.state === 'dead') continue;
+      const appear = e.state === 'spawning' ? 1 - e.spawnTimer / BOSS.introTime : 1;
+      return { hp: e.hp, maxHp: e.maxHp, phase: e.boss.phase, appear };
+    }
+    return null;
+  }
+
+  /** Boss intro: pan the camera to Gravemaw, show the name, pan back to the player. */
+  private bossIntro(x: number, y: number): void {
+    const cam = this.cameras.main;
+    const view = this.playerViews.get(this.localPlayerId);
+    cam.stopFollow();
+    cam.pan(x, y - 10, 500, 'Sine.easeInOut');
+    this.game.events.emit(GameEvents.Banner, BOSS.name.toUpperCase(), BOSS.title, '#ff5a5a');
+    this.time.delayedCall(1400, () => {
+      const p = this.localPlayer;
+      if (!p || !view) return;
+      cam.pan(p.x, p.y - 8, 450, 'Sine.easeInOut', false, (_c: Phaser.Cameras.Scene2D.Camera, progress: number) => {
+        if (progress >= 1) cam.startFollow(view.sprite, true, CAMERA_LERP, CAMERA_LERP, 0, 8);
+      });
+    });
   }
 
   /** Skill cooldown for the HUD: seconds left and the full cooldown. */
@@ -377,7 +433,9 @@ export class GameScene extends Phaser.Scene {
       }
     }
     for (const enemy of this.world.enemies.values()) {
-      if (!this.enemyViews.has(enemy.id)) this.enemyViews.set(enemy.id, new EnemyView(this, enemy, this.world.grid));
+      if (this.enemyViews.has(enemy.id)) continue;
+      const view = enemy.typeId === BOSS.id ? new BossView(this, enemy, this.world.grid) : new EnemyView(this, enemy, this.world.grid);
+      this.enemyViews.set(enemy.id, view);
     }
   }
 
@@ -487,10 +545,55 @@ export class GameScene extends Phaser.Scene {
       if (e.shiftKey) this.debugSpawnAll();
       else this.debugSpawnNext(e.altKey);
     });
+    this.input.keyboard?.on('keydown-F2', (e: KeyboardEvent) => {
+      e.preventDefault();
+      this.debugToBoss();
+    });
     this.input.keyboard?.on('keydown-F4', (e: KeyboardEvent) => {
       e.preventDefault();
       this.debugEnemyVolley();
     });
+  }
+
+  /** F2: go to the boss room (switching to level 3 first if needed). */
+  debugToBoss(): void {
+    const p = this.localPlayer;
+    if (!p) return;
+    if (this.level.number !== 3) {
+      const data: GameSceneData = {
+        level: 3,
+        startLevel: this.startLevel,
+        runSeed: this.runSeed,
+        newBests: this.newBests,
+        debugToBoss: true,
+        carry: {
+          hp: p.hp,
+          shield: p.shield,
+          energy: p.energy,
+          coins: p.coins,
+          weapons: [...p.weapons],
+          activeSlot: p.activeSlot,
+          kills: this.kills,
+          timeSeconds: this.runTime,
+        },
+      };
+      this.scene.restart(data);
+      return;
+    }
+    const d = this.world.dungeon;
+    const room = d?.rooms.find((r) => r.type === 'boss');
+    if (!d || !room) return;
+    for (const st of this.world.rooms.values()) st.visited = true;
+    // stand just inside the boss room's door, so walking one step triggers the fight
+    const door = room.doors[0];
+    const tile = door?.tiles[Math.floor(door.tiles.length / 2)];
+    const ts = d.grid.tileSize;
+    if (!door || !tile) return;
+    const inward: Record<typeof door.dir, readonly [number, number]> = { n: [0, 1], s: [0, -1], e: [-1, 0], w: [1, 0] };
+    const [ix, iy] = inward[door.dir];
+    p.x = (tile[0] + ix * 2 + 0.5) * ts;
+    p.y = (tile[1] + iy * 2 + 0.5) * ts;
+    this.game.events.emit(GameEvents.DebugToast, 'F2: boss room');
   }
 
   /** F1: spawn the next of the 7 enemy types near the player (Alt+F1: as an elite). */

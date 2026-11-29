@@ -1,4 +1,4 @@
-import { KNOCKBACK_DECAY } from '../config/enemies';
+import { KNOCKBACK_DECAY, getEnemy } from '../config/enemies';
 import { HEROES } from '../config/player';
 import type { EnemyState } from '../types/EnemyState';
 import type { PlayerState } from '../types/PlayerState';
@@ -56,7 +56,7 @@ export function damageEnemy(world: World, enemy: EnemyState, amount: number, ang
     });
     return true;
   }
-  applyKnockback(enemy, angle, knockback);
+  if (!getEnemy(enemy.typeId)?.boss) applyKnockback(enemy, angle, knockback); // bosses don't budge
   return false;
 }
 

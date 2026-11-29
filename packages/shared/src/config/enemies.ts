@@ -1,3 +1,4 @@
+import { GRAVEMAW } from './boss';
 /**
  * Enemy definitions — docs/GAME_DESIGN.md is the source of truth for HP and behaviour.
  * Behaviour-specific numbers live in each enemy's `ai` block.
@@ -108,7 +109,12 @@ export interface PyreFiendAI {
   readonly enragedFanCount: number;
 }
 
-export type EnemyAIConfig = SlimeAI | BatAI | ArcherAI | BeetleAI | WispAI | DroneAI | PyreFiendAI;
+/** The level 3 boss (see config/boss.ts for its numbers). */
+export interface BossAI {
+  readonly behaviour: 'boss';
+}
+
+export type EnemyAIConfig = SlimeAI | BatAI | ArcherAI | BeetleAI | WispAI | DroneAI | PyreFiendAI | BossAI;
 
 export interface EnemyConfig {
   readonly id: string;
@@ -120,6 +126,8 @@ export interface EnemyConfig {
   readonly contactDamage: number;
   /** Flies over hazards; drawn hovering above its shadow. */
   readonly flying: boolean;
+  /** Bosses ignore knockback and stuns. */
+  readonly boss?: boolean;
   readonly drops: DropTable;
   /** Level number → spawn rule. Missing level = never spawns there. */
   readonly spawn: Readonly<Partial<Record<1 | 2 | 3, SpawnRule>>>;
@@ -293,6 +301,7 @@ export const ENEMIES: Readonly<Record<string, EnemyConfig>> = {
   [EMBER_WISP.id]: EMBER_WISP,
   [RUST_DRONE.id]: RUST_DRONE,
   [PYRE_FIEND.id]: PYRE_FIEND,
+  [GRAVEMAW.id]: GRAVEMAW,
 };
 
 /** The 7 spawnable enemy types, in GAME_DESIGN order (debug spawner cycles through these). */

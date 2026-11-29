@@ -1,4 +1,5 @@
 import { MOVE_DEADZONE } from '../config/controls';
+import { getEnemy } from '../config/enemies';
 import { getSkill } from '../config/skills';
 import type { DashChainSkill, SkillConfig, SkillKind } from '../config/skills';
 import { HEROES } from '../config/player';
@@ -122,7 +123,8 @@ function chainLightning(world: World, p: PlayerState, s: DashChainSkill): void {
     targetIds.push(best.id);
     points.push({ x: best.x, y: best.y });
     const died = damageEnemy(world, best, s.chainDamage, Math.atan2(best.y - fromY, best.x - fromX), 0);
-    if (!died) best.stunTimer = Math.max(best.stunTimer, s.stunDuration);
+    // bosses are immune to stuns
+    if (!died && !getEnemy(best.typeId)?.boss) best.stunTimer = Math.max(best.stunTimer, s.stunDuration);
     fromX = best.x;
     fromY = best.y;
   }

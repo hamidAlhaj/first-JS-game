@@ -14,6 +14,10 @@ export interface RoomState {
   waveTimer: number;
   /** Enemies of the current wave still in the world. */
   enemyIds: string[];
+  /** Boss room: the boss's id while it lives, and where it was last seen. */
+  bossId: string | null;
+  bossX: number;
+  bossY: number;
 }
 
 export interface ChestState {

@@ -68,6 +68,29 @@ export const SURGE_FX = {
   stunSparks: 3,
 } as const;
 
+/** Gravemaw visuals (fake animation until real frames exist). */
+export const BOSS_FX = {
+  /** Heavy, slow walk bob (px) and step rate. */
+  walkBobPx: 2.5,
+  walkBobSpeed: 0.009,
+  walkTiltDeg: 2,
+  /** Chain Slam: rise this much (px) and stretch while winding up, then squash on impact. */
+  slamRaisePx: 6,
+  slamStretch: 0.14,
+  slamSquash: 0.22,
+  slamSquashMs: 220,
+  /** Glow pulse (crimson, additive). Phase 2 is brighter and faster. */
+  glowColor: 0xff2a2a,
+  glowAlpha: [0.18, 0.42] as const,
+  glowPulse: [0.004, 0.009] as const,
+  glowRadius: 26,
+  telegraphRed: 0xff2e2e,
+  telegraphOrange: 0xff9f1c,
+  introFadeMs: 900,
+  explosionMs: 700,
+  explosionRadius: 60,
+} as const;
+
 /** Minimap (top-right): one layout cell = `cell` px, rooms drawn `room` px square. */
 export const MINIMAP = {
   right: 474,

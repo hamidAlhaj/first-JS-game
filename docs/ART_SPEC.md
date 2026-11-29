@@ -37,7 +37,8 @@ enemies/cave_bat.png ...
 enemies/pyre_fiend.png         (48x48, single frame for now: white three-legged fiend, red flame mane,
                                three blue eyes, black teeth. Until frames exist the game fakes
                                walk bob, squash/stretch on fire, hit flash and death pop)
-bosses/gravemaw.png            + .json
+bosses/crimson_boss.png        (Gravemaw: 48x48 single frame, user's own design; source art in art-source/bosses/.
+                               Until frames exist the game fakes walk bob, slam raise/squash, glow pulse, hit flash)
 weapons/old_pistol.png
 weapons/iron_sword.png
 fx/golden_surge.png            (lightning frames)

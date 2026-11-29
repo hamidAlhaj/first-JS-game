@@ -10,6 +10,7 @@ import { beetleBehaviour } from './ai/beetleAI';
 import { buildContext, setAction, stop } from './ai/common';
 import type { AIContext } from './ai/common';
 import { droneBehaviour } from './ai/droneAI';
+import { gravemawBehaviour } from './ai/gravemawAI';
 import { pyreFiendBehaviour } from './ai/pyreFiendAI';
 import { slimeBehaviour } from './ai/slimeAI';
 import { wispBehaviour } from './ai/wispAI';
@@ -150,6 +151,9 @@ function runBehaviour(ctx: AIContext): void {
       break;
     case 'pyreFiend':
       pyreFiendBehaviour(ctx, ai);
+      break;
+    case 'boss':
+      gravemawBehaviour(ctx);
       break;
   }
 }

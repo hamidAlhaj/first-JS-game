@@ -11,6 +11,7 @@ export * from './config/levels';
 export * from './config/dungeon';
 export * from './config/skills';
 export * from './config/hazards';
+export * from './config/boss';
 export * from './rng/SeededRng';
 export * from './loop/FixedTimestep';
 export * from './types/InputCommand';

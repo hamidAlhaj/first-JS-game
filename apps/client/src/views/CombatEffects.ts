@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { DEG_TO_RAD, RENDER } from '@alaa/shared';
+import { BOSS_FX, DEG_TO_RAD, RENDER } from '@alaa/shared';
 import type { CombatEvent, PickupKind } from '@alaa/shared';
 
 const SLASH_COLOR = 0xf2f4ff;
@@ -67,6 +67,35 @@ export class CombatEffects {
     for (let i = 0; i < RENDER.deathPool; i++) {
       this.ghosts.push(scene.add.image(0, 0, '__WHITE').setOrigin(0.5, 1).setDepth(9_000).setVisible(false));
     }
+  }
+
+  /** Big boss explosion: white flash core, crimson shock rings, a storm of sparks. */
+  explosion(x: number, y: number): void {
+    const R = BOSS_FX.explosionRadius;
+    const core = this.scene.add.circle(x, y, 10, 0xffffff, 1).setDepth(9_800).setBlendMode('ADD');
+    this.scene.tweens.add({ targets: core, scale: R / 6, alpha: 0, duration: BOSS_FX.explosionMs * 0.6, onComplete: () => core.destroy() });
+    for (let i = 0; i < 3; i++) {
+      const ring = this.scene.add.circle(x, y, 8, 0x000000, 0).setStrokeStyle(3, i === 1 ? 0xffd54a : BOSS_FX.glowColor, 1).setDepth(9_800);
+      this.scene.tweens.add({
+        targets: ring,
+        scale: (R / 8) * (1 + i * 0.35),
+        alpha: 0,
+        delay: i * 120,
+        duration: BOSS_FX.explosionMs,
+        onComplete: () => ring.destroy(),
+      });
+    }
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      const d = 20 + (i % 3) * 14;
+      this.spark(x, y, i % 2 ? 0xffd54a : 0xff3b3b, 3, Math.cos(a) * d, Math.sin(a) * d);
+    }
+  }
+
+  /** Chain Slam impact: dust ring on the floor. */
+  slamDust(x: number, y: number, radius: number): void {
+    const ring = this.scene.add.ellipse(x, y, radius * 2, radius, 0x000000, 0).setStrokeStyle(2, 0xd9c7b0, 0.9).setDepth(y + 1);
+    this.scene.tweens.add({ targets: ring, scale: 1.6, alpha: 0, duration: 280, onComplete: () => ring.destroy() });
   }
 
   /** Death pop: the sprite flashes white, swells and fades, with a burst of particles. */

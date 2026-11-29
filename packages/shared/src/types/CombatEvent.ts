@@ -1,5 +1,6 @@
 import type { ChestContent } from '../config/dungeon';
 import type { RoomType } from '../world/Dungeon';
+import type { BossAttack } from './EnemyState';
 import type { PickupKind } from './PickupState';
 
 /** Which attack an enemy just performed (renderer: squash/stretch, sounds). */
@@ -31,6 +32,11 @@ export type CombatEvent =
   | { type: 'roomCleared'; roomId: string; x: number; y: number }
   | { type: 'chestOpened'; chestId: string; content: ChestContent; x: number; y: number }
   | { type: 'portalEntered'; playerId: string }
+  | { type: 'bossIntro'; enemyId: string; x: number; y: number }
+  | { type: 'bossPhase'; enemyId: string; phase: 2; x: number; y: number }
+  /** telegraph = wind-up starts, release = the attack happens, wall = Charge hit a wall. */
+  | { type: 'bossAttack'; enemyId: string; attack: BossAttack; stage: 'telegraph' | 'release' | 'wall'; x: number; y: number }
+  | { type: 'bossDefeated'; enemyId: string; x: number; y: number }
   | { type: 'skillStarted'; playerId: string; skillId: string; x: number; y: number; angle: number }
   | { type: 'skillEnded'; playerId: string; skillId: string; x: number; y: number }
   /** Chain lightning path: points[0] is the caster, then each enemy hit in order. */

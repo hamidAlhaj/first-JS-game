@@ -1,3 +1,4 @@
+import { BOSS } from '../config/boss';
 import { ENEMY_SPAWN_TIME, ELITE } from '../config/enemies';
 import type { EnemyConfig } from '../config/enemies';
 import type { EntityState } from './EntityState';
@@ -45,6 +46,28 @@ export interface EnemyState extends EntityState {
   enraged: boolean;
   /** Seconds of stun left (Golden Surge, step 6). */
   stunTimer: number;
+  /** Boss-only state machine data (null for normal enemies). */
+  boss: BossRuntime | null;
+}
+
+export type BossAttack = 'slam' | 'spray' | 'summon' | 'spiral' | 'charge';
+
+/** Serializable boss state (Gravemaw). */
+export interface BossRuntime {
+  phase: 1 | 2;
+  attack: BossAttack | null;
+  lastAttack: BossAttack | null;
+  /** Per-attack counters/timers (bullets fired, sub-step clock). */
+  step: number;
+  timer: number;
+  /** Locked target point (slam impact) and direction (spray sweep, charge). */
+  targetX: number;
+  targetY: number;
+  angle: number;
+  /** Seconds until the next Summon is allowed. */
+  summonTimer: number;
+  /** Set when a Charge ended against a wall (stunned damage window). */
+  hitWall: boolean;
 }
 
 export interface EnemySpawnOptions {
@@ -92,6 +115,9 @@ export function createEnemyState(
     attackCount: 0,
     enraged: false,
     stunTimer: 0,
+    boss: config.boss
+      ? { phase: 1, attack: null, lastAttack: null, step: 0, timer: 0, targetX: x, targetY: y, angle: 0, summonTimer: BOSS.summon.every / 2, hitWall: false }
+      : null,
   };
 }
 
