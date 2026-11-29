@@ -1,0 +1,25 @@
+# Netlify: build the game client from the monorepo root.
+[build]
+  command = "pnpm --filter @alaa/client build"
+  publish = "apps/client/dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Hashed bundles never change → cache forever.
+[[headers]]
+  for = "/static/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Game art keeps stable file names → short cache so new art shows up.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

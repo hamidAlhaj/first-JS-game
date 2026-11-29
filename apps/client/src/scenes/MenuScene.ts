@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '@alaa/shared';
-import { TextureKeys } from '../assets/manifest';
+import { TextureKeys, textureDisplayScale } from '../assets/manifest';
 import { AudioSystem } from '../audio/AudioSystem';
 import { Theme } from '../config/theme';
 import { TextButton } from '../ui/TextButton';
@@ -53,12 +53,14 @@ export class MenuScene extends Phaser.Scene {
       TextureKeys.Gravemaw,
       TextureKeys.EmberWisp,
       TextureKeys.RustDrone,
+      TextureKeys.PyreFiend,
       TextureKeys.Chest,
     ];
     const spacing = 44;
     const startX = GAME_WIDTH / 2 - ((keys.length - 1) * spacing) / 2;
     keys.forEach((key, i) => {
-      this.add.image(startX + i * spacing, GAME_HEIGHT - 12, key, 0).setOrigin(0.5, 1).setAlpha(0.85);
+      // displayScale: art drawn at 2× (boss, Pyre Fiend) shows at game size
+      this.add.image(startX + i * spacing, GAME_HEIGHT - 12, key, 0).setOrigin(0.5, 1).setScale(textureDisplayScale(key)).setAlpha(0.85);
     });
   }
 

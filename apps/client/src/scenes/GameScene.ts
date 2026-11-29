@@ -1,38 +1,27 @@
 import Phaser from 'phaser';
 import {
   BOSS,
-  BulletSystem,
   CAMERA_LERP,
   DungeonGenerator,
-  ENEMY_BULLET,
-  ENEMY_ROSTER,
-  EnemyAISystem,
   FixedTimestep,
   HERO_ALAA,
   LEVEL_COUNT,
   LOGIC_HZ,
   JUICE,
-  LootSystem,
-  PlayerController,
+  RUN_FLOW,
   SURGE_FX,
-  RoomController,
+  Simulation,
   STARTING_LOADOUT,
   SeededRng,
-  boxHitsWall,
   createDungeonWorld,
   createPlayerState,
-  getEnemy,
   getSkill,
   getLevel,
-  hasLineOfSight,
-  pointInWall,
   roomCenterPx,
-  spawnBullet,
-  spawnEnemy,
   TileType,
   tileAtPx,
 } from '@alaa/shared';
-import type { CombatEvent, Dungeon, LevelConfig, PlayerState, RoomData, RoomState, World } from '@alaa/shared';
+import type { CombatEvent, InputCommand, Dungeon, LevelConfig, PlayerState, RoomData, RoomState, World } from '@alaa/shared';
 import { TextureKeys } from '../assets/manifest';
 import { AudioSystem } from '../audio/AudioSystem';
 import { SoundDirector } from '../audio/SoundDirector';
@@ -56,19 +45,12 @@ import { PlayerView } from '../views/PlayerView';
 import { PropViews } from '../views/PropViews';
 import { SkillEffects } from '../views/SkillEffects';
 import { TileGridRenderer } from '../views/RoomRenderer';
+import { DebugTools } from '../debug/DebugTools';
 import { SceneKeys } from './SceneKeys';
 import type { GameOverData } from './GameOverScene';
 import type { UISceneData } from './UIScene';
 import type { PauseSceneData } from './PauseScene';
 
-/** Logic seconds between the player's death and the Game Over screen. */
-const DEATH_SCREEN_DELAY = 1.2;
-/** Logic seconds of fade-out after stepping into the portal. */
-const PORTAL_DELAY = 0.6;
-/** Debug (F4): enemy bullets fired at the player from this distance. */
-const DEBUG_VOLLEY = { distance: 110, count: 5, spreadDeg: 24 } as const;
-/** Debug (F1): spawn distances tried around the player, px. */
-const DEBUG_SPAWN_DISTANCES = [80, 64, 100, 48] as const;
 
 /** Player progress carried from one level to the next within a run. */
 export interface RunCarry {
@@ -110,11 +92,14 @@ export interface MinimapSource {
 export class GameScene extends Phaser.Scene {
   private readonly loop = new FixedTimestep();
   private readonly virtualInput = new VirtualInputState();
-  private readonly playerController = new PlayerController();
-  private readonly bulletSystem = new BulletSystem();
-  private readonly enemyAI = new EnemyAISystem();
-  private readonly loot = new LootSystem();
-  private readonly roomController = new RoomController();
+  private readonly simulation = new Simulation();
+  private readonly commands = new Map<string, InputCommand>();
+  /** Dev-only cheats (F1 spawner, F4 volley). */
+  readonly debug = new DebugTools(
+    () => this.world,
+    () => this.localPlayer,
+    (msg) => this.game.events.emit(GameEvents.DebugToast, msg),
+  );
   private readonly scheduler = new TickScheduler();
 
   private world!: World;
@@ -144,7 +129,6 @@ export class GameScene extends Phaser.Scene {
   /** Run time carried from earlier levels, s. */
   private timeOffset = 0;
   private ending = false;
-  private debugSpawnIndex = 0;
   private currentRoomId: string | null = null;
   private initData: GameSceneData = {};
   private startLevel = 1;
@@ -193,7 +177,6 @@ export class GameScene extends Phaser.Scene {
     this.enemyViews.clear();
     this.freeEnemyViews.length = 0;
     this.ending = false;
-    this.debugSpawnIndex = 0;
     this.currentRoomId = null;
 
     const params = readRunParams();
@@ -266,9 +249,11 @@ export class GameScene extends Phaser.Scene {
     this.game.events.on(GameEvents.PauseRequest, this.pauseGame, this);
     // pause automatically when the tab/app loses focus (phone call, app switch)
     this.game.events.on(Phaser.Core.Events.BLUR, this.pauseGame, this);
+    this.game.events.on(Phaser.Core.Events.HIDDEN, this.pauseGame, this); // tab/app hidden
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.game.events.off(GameEvents.PauseRequest, this.pauseGame, this);
       this.game.events.off(Phaser.Core.Events.BLUR, this.pauseGame, this);
+      this.game.events.off(Phaser.Core.Events.HIDDEN, this.pauseGame, this);
     });
     if (import.meta.env.DEV) this.bindDebugKeys();
   }
@@ -301,22 +286,17 @@ export class GameScene extends Phaser.Scene {
     for (const v of this.enemyViews.values()) v.capturePrevious();
     this.bulletViews.capturePrevious();
 
+    // Only the local player's command exists in Phase 1; online, the server feeds every player's.
     const local = this.localPlayer;
-    if (local) {
-      const cmd = this.inputSystem.sample(tick, local.x, local.y);
-      const x0 = local.x;
-      const y0 = local.y;
-      const wasDashing = local.skillTimer > 0;
-      // Phase 2: commands for remote players arrive from the server instead.
-      this.playerController.step(this.world, local, cmd, dt);
-      if (wasDashing || local.skillTimer > 0) this.dashTrail(local, x0, y0, tick);
-    }
-    this.roomController.update(this.world, dt);
-    this.enemyAI.update(this.world, dt);
-    this.bulletSystem.update(this.world, dt);
-    this.loot.update(this.world, dt);
+    this.commands.clear();
+    const x0 = local?.x ?? 0;
+    const y0 = local?.y ?? 0;
+    const wasDashing = (local?.skillTimer ?? 0) > 0;
+    if (local) this.commands.set(local.id, this.inputSystem.sample(tick, local.x, local.y));
+    this.simulation.step(this.world, this.commands, dt, tick);
+    if (local && (wasDashing || local.skillTimer > 0)) this.dashTrail(local, x0, y0, tick);
     this.scheduler.run(tick);
-    if (local) this.currentRoomId = this.roomController.roomAt(this.world, local.x, local.y)?.id ?? null;
+    if (local) this.currentRoomId = this.simulation.roomAt(this.world, local.x, local.y)?.id ?? null;
 
     this.meleeThisTick = false;
     this.sounds.swordHitThisTick = false;
@@ -548,7 +528,7 @@ export class GameScene extends Phaser.Scene {
     this.ending = true;
     const coins = this.localPlayer?.coins ?? 0;
     SaveManager.addCoins(coins);
-    this.scheduler.after(this.loop.tick, DEATH_SCREEN_DELAY, () => {
+    this.scheduler.after(this.loop.tick, RUN_FLOW.deathScreenDelay, () => {
       this.endRun(this.result(false, coins));
     });
   }
@@ -557,11 +537,11 @@ export class GameScene extends Phaser.Scene {
   private onPortal(): void {
     if (this.ending) return;
     this.ending = true;
-    this.cameras.main.fadeOut(PORTAL_DELAY * 1000, 20, 10, 40);
+    this.cameras.main.fadeOut(RUN_FLOW.portalDelay * 1000, 20, 10, 40);
     const levelTime = this.loop.tick / LOGIC_HZ;
     const isBest = SaveManager.completeLevel(this.level.number, levelTime);
     if (isBest) this.newBests.push(this.level.number);
-    this.scheduler.after(this.loop.tick, PORTAL_DELAY, () => {
+    this.scheduler.after(this.loop.tick, RUN_FLOW.portalDelay, () => {
       const p = this.localPlayer;
       if (!p) return;
       if (this.level.number >= LEVEL_COUNT) {
@@ -646,8 +626,8 @@ export class GameScene extends Phaser.Scene {
   private bindDebugKeys(): void {
     this.input.keyboard?.on('keydown-F1', (e: KeyboardEvent) => {
       e.preventDefault();
-      if (e.shiftKey) this.debugSpawnAll();
-      else this.debugSpawnNext(e.altKey);
+      if (e.shiftKey) this.debug.spawnAll();
+      else this.debug.spawnNext(e.altKey);
     });
     this.input.keyboard?.on('keydown-F2', (e: KeyboardEvent) => {
       e.preventDefault();
@@ -655,7 +635,7 @@ export class GameScene extends Phaser.Scene {
     });
     this.input.keyboard?.on('keydown-F4', (e: KeyboardEvent) => {
       e.preventDefault();
-      this.debugEnemyVolley();
+      this.debug.enemyVolley();
     });
   }
 
@@ -700,79 +680,6 @@ export class GameScene extends Phaser.Scene {
     this.game.events.emit(GameEvents.DebugToast, 'F2: boss room');
   }
 
-  /** F1: spawn the next of the 7 enemy types near the player (Alt+F1: as an elite). */
-  debugSpawnNext(elite = false): void {
-    const slot = this.debugSpawnIndex % ENEMY_ROSTER.length;
-    const typeId = ENEMY_ROSTER[slot];
-    this.debugSpawnIndex++;
-    if (!typeId) return;
-    const spot = this.findSpawnSpot(typeId, this.debugSpawnIndex);
-    if (!spot) return;
-    spawnEnemy(this.world, typeId, spot.x, spot.y, { elite });
-    const name = getEnemy(typeId)?.name ?? typeId;
-    this.game.events.emit(GameEvents.DebugToast, `F1: ${elite ? 'Elite ' : ''}${name} (${slot + 1}/${ENEMY_ROSTER.length})`);
-  }
-
-  /** Shift+F1: one of each of the 7 types in a ring around the player. */
-  debugSpawnAll(): void {
-    ENEMY_ROSTER.forEach((typeId, i) => {
-      const spot = this.findSpawnSpot(typeId, i);
-      if (spot) spawnEnemy(this.world, typeId, spot.x, spot.y);
-    });
-    this.game.events.emit(GameEvents.DebugToast, `F1: all ${ENEMY_ROSTER.length} enemy types`);
-  }
-
-  /** A floor spot near the player with room for the enemy and a clear line to the player. */
-  private findSpawnSpot(typeId: string, seedIndex: number): { x: number; y: number } | null {
-    const p = this.localPlayer;
-    const r = getEnemy(typeId)?.radius ?? 6;
-    if (!p) return null;
-    for (const dist of DEBUG_SPAWN_DISTANCES) {
-      for (let k = 0; k < 8; k++) {
-        const a = ((seedIndex * 3 + k) % 8) * (Math.PI / 4);
-        const x = p.x + Math.cos(a) * dist;
-        const y = p.y + Math.sin(a) * dist;
-        if (!boxHitsWall(this.world.grid, x, y, r, r) && hasLineOfSight(this.world.grid, x, y, p.x, p.y)) return { x, y };
-      }
-    }
-    return null;
-  }
-
-  /** F4: fan of enemy bullets aimed at the player, to test shield, blink and sword cuts. */
-  debugEnemyVolley(): void {
-    const p = this.localPlayer;
-    if (!p || p.state !== 'alive') return;
-    // first of 8 directions (starting at the aim) with open floor and a clear line to the player
-    let sx = p.x;
-    let sy = p.y;
-    for (let i = 0; i < 8; i++) {
-      const a = p.aimAngle + (i * Math.PI) / 4;
-      const x = p.x + Math.cos(a) * DEBUG_VOLLEY.distance;
-      const y = p.y + Math.sin(a) * DEBUG_VOLLEY.distance;
-      if (!pointInWall(this.world.grid, x, y) && hasLineOfSight(this.world.grid, x, y, p.x, p.y)) {
-        sx = x;
-        sy = y;
-        break;
-      }
-    }
-    if (sx === p.x && sy === p.y) return;
-    const toPlayer = Math.atan2(p.y - sy, p.x - sx);
-    const step = (DEBUG_VOLLEY.spreadDeg * Math.PI) / 180 / (DEBUG_VOLLEY.count - 1);
-    for (let i = 0; i < DEBUG_VOLLEY.count; i++) {
-      spawnBullet(this.world, {
-        team: 'enemy',
-        kind: 'enemy',
-        ownerId: 'debug',
-        x: sx,
-        y: sy,
-        angle: toPlayer - (step * (DEBUG_VOLLEY.count - 1)) / 2 + step * i,
-        speed: ENEMY_BULLET.speed,
-        damage: ENEMY_BULLET.damage,
-        radius: ENEMY_BULLET.radius,
-        lifetime: ENEMY_BULLET.lifetime,
-      });
-    }
-  }
 }
 
 function chestText(content: string): string {

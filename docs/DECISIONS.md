@@ -193,3 +193,13 @@ Choices that the design docs did not specify. Change them freely — just update
   - pickups, display objects, and the audio state (voices, current track).
 - **Measured** (desktop CPU, worst case of a phase-2 boss, 14 enemies, 93 bullets, 56 particles, 730 objects): **0.9 ms per frame on average, 1.5 ms at the 95th percentile, 4.1 ms worst**, against a 16.7 ms budget. That leaves ~4× headroom for a mid-range phone (GPU time not included).
 - **End-to-end check:** a scripted bot (pathfinding between rooms, avoiding lava, pistol plus sword against Shield Beetles, invulnerable so it tests flow, not difficulty) played seed "bot1" from level 1 to Victory: 15 combat rooms, 29 waves, 229 kills, chests opened, Gravemaw defeated, portals working. There were no errors, no stuck rooms, and no enemy or player inside a wall. No game bugs were found. Its first attempt stalled because the bot itself only used the pistol against Shield Beetles, whose armour blocks frontal shots as designed.
+
+## Step 10 — web deploy, Android APK, review (2026-11-29)
+
+- **Web:** `vercel.json` and `netlify.toml` at the repo root build the client from the monorepo (`pnpm --filter @alaa/client build`, output `apps/client/dist`). Vite now puts hashed bundles in `dist/static/` (cached forever) so they don't mix with the game art in `dist/assets/` (stable names, cached 1 hour). Phaser is in its own chunk; the rex joystick plugin must stay in the main chunk (see the comment in `vite.config.ts`).
+- **Android:**
+  - Capacitor 8 (`apps/client/capacitor.config.ts`, native project in `apps/client/android/`, committed). App id `com.alaa.game` — change it before the first store upload.
+  - Landscape lock via `sensorLandscape` in the manifest. Immersive sticky full screen, keep-screen-on and notch area are set in `MainActivity.java`, so no plugins are needed for them.
+  - `@capacitor/app` handles the back button (pause/resume → menu → exit) and pauses the run when the app goes to the background. The game also pauses when the page is hidden.
+  - Placeholder icon and splash come from `art-source/tools/make_android_assets.py`.
+- **Review fixes:** per-tick system order moved into the shared `Simulation`; game-flow delays moved to `shared/config/flow.ts`; debug cheats moved to `debug/DebugTools.ts`. Full findings are in `docs/PHASE2_REVIEW.md`.

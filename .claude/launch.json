@@ -4,8 +4,25 @@
     {
       "name": "client",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "@alaa/client", "dev"],
+      "runtimeArgs": [
+        "--filter",
+        "@alaa/client",
+        "dev"
+      ],
       "port": 5173
+    },
+    {
+      "name": "client-prod",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@alaa/client",
+        "preview",
+        "--port",
+        "4173",
+        "--strictPort"
+      ],
+      "port": 4173
     }
   ]
 }
