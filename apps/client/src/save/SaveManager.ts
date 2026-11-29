@@ -1,0 +1,85 @@
+import { LEVEL_COUNT, createDefaultSave, sanitizeSave } from '@alaa/shared';
+import type { SaveData, Settings } from '@alaa/shared';
+
+const STORAGE_KEY = 'alaa.save.v1';
+
+/**
+ * Progress + settings in localStorage (Phase 1). Every access is guarded: private mode,
+ * blocked storage or a corrupt value fall back to defaults and the game keeps running.
+ * Phase 2: the same SaveData shape is synced to the API when logged in.
+ */
+class SaveManagerImpl {
+  private data: SaveData = createDefaultSave();
+
+  constructor() {
+    this.load();
+  }
+
+  get(): Readonly<SaveData> {
+    return this.data;
+  }
+
+  get settings(): Readonly<Settings> {
+    return this.data.settings;
+  }
+
+  isUnlocked(level: number): boolean {
+    return level >= 1 && level <= this.data.unlockedLevel;
+  }
+
+  bestTime(level: number): number | undefined {
+    return this.data.bestTimes[String(level) as '1' | '2' | '3'];
+  }
+
+  /**
+   * Level finished in `seconds`: unlocks the next one and records a best time.
+   * Returns true if it is a new best.
+   */
+  completeLevel(level: number, seconds: number): boolean {
+    this.data.unlockedLevel = Math.max(this.data.unlockedLevel, Math.min(LEVEL_COUNT, level + 1));
+    const key = String(level) as '1' | '2' | '3';
+    const prev = this.data.bestTimes[key];
+    const isBest = prev === undefined || seconds < prev;
+    if (isBest) this.data.bestTimes[key] = seconds;
+    this.save();
+    return isBest;
+  }
+
+  /** End of a run (death or victory): bank the coins. */
+  addCoins(coins: number): void {
+    this.data.totalCoins += Math.max(0, Math.floor(coins));
+    this.save();
+  }
+
+  updateSettings(patch: Partial<Settings>): void {
+    this.data.settings = sanitizeSave({ ...this.data, settings: { ...this.data.settings, ...patch } }).settings;
+    this.save();
+  }
+
+  /** Wipe progress (keeps settings). */
+  resetProgress(): void {
+    const settings = this.data.settings;
+    this.data = createDefaultSave();
+    this.data.settings = settings;
+    this.save();
+  }
+
+  private load(): void {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      this.data = raw ? sanitizeSave(JSON.parse(raw)) : createDefaultSave();
+    } catch {
+      this.data = createDefaultSave();
+    }
+  }
+
+  private save(): void {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
+    } catch {
+      // storage unavailable (private mode / quota): keep playing with in-memory data
+    }
+  }
+}
+
+export const SaveManager = new SaveManagerImpl();

@@ -10,6 +10,7 @@ export interface TextButtonOptions {
 /** Simple pixel-style button (rectangle + label) that works with mouse and touch. */
 export class TextButton extends Phaser.GameObjects.Container {
   private readonly bg: Phaser.GameObjects.Rectangle;
+  private readonly text: Phaser.GameObjects.Text;
 
   constructor(
     scene: Phaser.Scene,
@@ -24,7 +25,7 @@ export class TextButton extends Phaser.GameObjects.Container {
     const height = options.height ?? 22;
 
     this.bg = scene.add.rectangle(0, 0, width, height, Theme.buttonFill).setStrokeStyle(1, Theme.buttonStroke);
-    const text = scene.add
+    this.text = scene.add
       .text(0, 0, label, {
         fontFamily: Theme.fontFamily,
         fontSize: `${options.fontSize ?? 12}px`,
@@ -33,7 +34,7 @@ export class TextButton extends Phaser.GameObjects.Container {
       .setOrigin(0.5)
       .setResolution(4);
 
-    this.add([this.bg, text]);
+    this.add([this.bg, this.text]);
     this.setSize(width, height);
     this.setInteractive({ useHandCursor: true });
     this.on('pointerover', () => this.bg.setFillStyle(Theme.buttonFillHover));
@@ -41,5 +42,10 @@ export class TextButton extends Phaser.GameObjects.Container {
     this.on('pointerup', onClick);
 
     scene.add.existing(this);
+  }
+
+  setText(value: string): this {
+    this.text.setText(value);
+    return this;
   }
 }

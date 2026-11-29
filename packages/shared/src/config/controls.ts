@@ -16,6 +16,9 @@ export const JOYSTICK = {
   activeAlpha: 0.9,
 } as const;
 
+/** Joystick size setting → scale of the joystick (radius and art). */
+export const JOYSTICK_SIZE_SCALE = { small: 0.8, medium: 1, large: 1.25 } as const;
+
 /** On-screen buttons, bottom-right. Positions are button centres. */
 export const TOUCH_BUTTONS = {
   attack: { x: 432, y: 222, radius: 26 },

@@ -32,7 +32,8 @@ export class MenuScene extends Phaser.Scene {
     const hero = this.add.image(cx, 128, TextureKeys.Alaa).setScale(2);
     this.tweens.add({ targets: hero, y: 124, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
-    new TextButton(this, cx, 180, 'PLAY', () => this.startGame(), { width: 110, height: 26, fontSize: 14 });
+    new TextButton(this, cx, 172, 'PLAY', () => this.startGame(), { width: 110, height: 24, fontSize: 14 });
+    new TextButton(this, cx, 200, 'SETTINGS', () => this.scene.start(SceneKeys.Settings), { width: 110, height: 18, fontSize: 10 });
 
     this.addCastLineup();
 
@@ -59,7 +60,8 @@ export class MenuScene extends Phaser.Scene {
     });
   }
 
+  /** Play → level select (levels unlock as you clear them). */
   private startGame(): void {
-    this.scene.start(SceneKeys.Game);
+    this.scene.start(SceneKeys.LevelSelect);
   }
 }

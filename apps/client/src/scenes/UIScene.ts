@@ -5,6 +5,7 @@ import { Theme } from '../config/theme';
 import { TouchControls } from '../input/TouchControls';
 import type { VirtualInputState } from '../input/VirtualInputState';
 import { Banner } from '../ui/Banner';
+import { TextButton } from '../ui/TextButton';
 import { Hud } from '../ui/Hud';
 import { Minimap } from '../ui/Minimap';
 import { SceneKeys } from './SceneKeys';
@@ -43,6 +44,12 @@ export class UIScene extends Phaser.Scene {
     this.minimap = source ? new Minimap(this, source.dungeon) : null;
     // coins sit just below the minimap
     this.hud = new Hud(this, !this.uiData.touchMode, this.minimap ? this.minimap.bottom + 7 : undefined);
+    // pause button (top-centre): works with touch and mouse; Esc / P on keyboard
+    new TextButton(this, GAME_WIDTH / 2, 10, 'II', () => this.game.events.emit(GameEvents.PauseRequest), {
+      width: 20,
+      height: 14,
+      fontSize: 8,
+    });
     const banner = new Banner(this);
     const showBanner = (title: string, subtitle?: string, color?: string): void => banner.show(title, subtitle, color);
     this.game.events.on(GameEvents.Banner, showBanner);

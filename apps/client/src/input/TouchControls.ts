@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import VirtualJoystick from 'phaser3-rex-plugins/plugins/virtualjoystick.js';
-import { GAME_WIDTH, JOYSTICK, TOUCH_BUTTONS } from '@alaa/shared';
+import { GAME_WIDTH, JOYSTICK, JOYSTICK_SIZE_SCALE, TOUCH_BUTTONS } from '@alaa/shared';
+import { SaveManager } from '../save/SaveManager';
 import { TextureKeys } from '../assets/manifest';
 import { TouchButton } from '../ui/TouchButton';
 import type { VirtualInputState } from './VirtualInputState';
@@ -17,6 +18,7 @@ interface TouchCursorInternals {
  */
 export class TouchControls {
   private readonly joystick: VirtualJoystick;
+  private readonly sizeScale: number;
   private readonly base: Phaser.GameObjects.Image;
   private readonly thumb: Phaser.GameObjects.Image;
   private readonly attack: TouchButton;
@@ -27,12 +29,14 @@ export class TouchControls {
     private readonly scene: Phaser.Scene,
     private readonly state: VirtualInputState,
   ) {
-    this.base = scene.add.image(0, 0, TextureKeys.JoystickBase);
-    this.thumb = scene.add.image(0, 0, TextureKeys.JoystickThumb);
+    // joystick size from Settings (small / medium / large)
+    this.sizeScale = JOYSTICK_SIZE_SCALE[SaveManager.settings.joystickSize];
+    this.base = scene.add.image(0, 0, TextureKeys.JoystickBase).setScale(this.sizeScale);
+    this.thumb = scene.add.image(0, 0, TextureKeys.JoystickThumb).setScale(this.sizeScale);
     this.joystick = new VirtualJoystick(scene, {
       x: JOYSTICK.restX,
       y: JOYSTICK.restY,
-      radius: JOYSTICK.radius,
+      radius: JOYSTICK.radius * this.sizeScale,
       base: this.base,
       thumb: this.thumb,
       forceMin: 0,
@@ -62,7 +66,8 @@ export class TouchControls {
 
   /** Call every frame. */
   update(): void {
-    const force = Math.min(this.joystick.force, JOYSTICK.radius) / JOYSTICK.radius;
+    const radius = JOYSTICK.radius * this.sizeScale;
+    const force = Math.min(this.joystick.force, radius) / radius;
     if (this.joystick.pointer && force > 0) {
       this.state.moveX = Math.cos(this.joystick.rotation) * force;
       this.state.moveY = Math.sin(this.joystick.rotation) * force;

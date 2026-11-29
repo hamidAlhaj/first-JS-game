@@ -80,7 +80,9 @@ export type PlaceholderKind =
   | 'potion'
   | 'chest'
   | 'lightning'
-  | 'tileset'
+  | 'tilesetCrypt'
+  | 'tilesetIce'
+  | 'tilesetForge'
   | 'iconSkill'
   | 'iconSwap'
   | 'joystickBase'
@@ -192,14 +194,18 @@ export const TEXTURE_MANIFEST: readonly TextureEntry[] = [
   entry(TextureKeys.GoldenSurge, 'fx/golden_surge.png', 'spritesheet', [32, 16], 'lightning', ['#ff9f1c', '#ffd54a', '#ffffff'], 4),
 
   // floor, floorAlt, wall, wallTop, hazard, barrier
-  entry(TextureKeys.TilesLevel1, 'tiles/level1_crypt.png', 'spritesheet', [16, 16], 'tileset', [
-    '#4a4f4a', '#555b52', '#2f3330', '#6b706a', '#4f7d3a', '#c9a227',
+  // [floor, floorAlt, wall, wallTop, hazard, barrier, accent, hazardDark]
+  // Level 1 — Mossy Crypt: grey stone, green moss
+  entry(TextureKeys.TilesLevel1, 'tiles/level1_crypt.png', 'spritesheet', [16, 16], 'tilesetCrypt', [
+    '#4a4f4a', '#4d524b', '#2f3330', '#666b64', '#4f7d3a', '#c9a227', '#5f8f3e', '#2f4a24',
   ], TILESET_FRAMES),
-  entry(TextureKeys.TilesLevel2, 'tiles/level2_ice.png', 'spritesheet', [16, 16], 'tileset', [
-    '#9fc6dd', '#b5d6e8', '#4d6f8a', '#e8f4fb', '#d8f0ff', '#c9a227',
+  // Level 2 — Frozen Halls: icy blue, white
+  entry(TextureKeys.TilesLevel2, 'tiles/level2_ice.png', 'spritesheet', [16, 16], 'tilesetIce', [
+    '#7fa9c4', '#86b0ca', '#3e5c75', '#cfe3ef', '#c9ecff', '#c9a227', '#f4fbff', '#8fc3e0',
   ], TILESET_FRAMES),
-  entry(TextureKeys.TilesLevel3, 'tiles/level3_forge.png', 'spritesheet', [16, 16], 'tileset', [
-    '#3a1e1e', '#452424', '#1e0f0f', '#5e2a22', '#ff6a00', '#c9a227',
+  // Level 3 — Ember Forge: dark red, orange lava cracks
+  entry(TextureKeys.TilesLevel3, 'tiles/level3_forge.png', 'spritesheet', [16, 16], 'tilesetForge', [
+    '#3a1e1e', '#3d2020', '#1e0f0f', '#5e2a22', '#ff6a00', '#c9a227', '#ff8a2a', '#7a1f0a',
   ], TILESET_FRAMES),
 
   entry(TextureKeys.IconSkill, 'ui/icon_skill.png', 'image', [32, 32], 'iconSkill', [OUTLINE, '#ffd54a', '#ff9f1c']),

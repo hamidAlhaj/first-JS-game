@@ -1,7 +1,8 @@
 import { DUNGEON } from '../config/dungeon';
+import { HAZARD_PATCHES } from '../config/hazards';
 import { TILE_SIZE } from '../config/game';
 import { getLevel } from '../config/levels';
-import type { LevelNumber } from '../config/levels';
+import type { LevelHazard, LevelNumber } from '../config/levels';
 import { SeededRng } from '../rng/SeededRng';
 import type { Direction, Dungeon, RoomData, RoomType } from './Dungeon';
 import { TileType, createTileGrid, fillTiles, getTile, setTile } from './TileGrid';
@@ -36,7 +37,7 @@ export class DungeonGenerator {
       const layout = this.growLayout(rng, size, roomCount);
       const types = this.assignTypes(rng, layout, cfg.chestRooms, cfg.end === 'boss' ? 'boss' : 'exit');
       if (!types) continue;
-      return this.build(rng, seed, level, layout, types, cfg.wavesMin, cfg.wavesMax);
+      return this.build(rng, seed, level, layout, types, cfg.wavesMin, cfg.wavesMax, cfg.hazard);
     }
     throw new Error(`DungeonGenerator: no valid layout for seed "${seed}" level ${level}`);
   }
@@ -116,6 +117,7 @@ export class DungeonGenerator {
     types: RoomType[],
     wavesMin: number,
     wavesMax: number,
+    hazard: LevelHazard,
   ): Dungeon {
     // trim the layout to the used cells
     const minGx = Math.min(...layout.cells.map((c) => c.gx));
@@ -155,6 +157,7 @@ export class DungeonGenerator {
       if (ra && rb) this.connect(grid, ra, rb);
     }
     for (const r of rooms) if (r.type === 'combat') this.addPillars(rng, grid, r);
+    if (hazard !== 'none') for (const r of rooms) if (r.type === 'combat') this.addHazards(rng, grid, r, hazard);
 
     const start = rooms[0];
     return { seed, level, grid, rooms, startRoomId: start?.id ?? 'room_0', layoutW, layoutH };
@@ -201,6 +204,28 @@ export class DungeonGenerator {
       if (!free) continue;
       for (let yy = y; yy <= y + 1; yy++) for (let xx = x; xx <= x + 1; xx++) setTile(grid, xx, yy, TileType.Wall);
       i++;
+    }
+  }
+
+  /** Ice or lava patches on plain floor; lava keeps the doorway lanes free so every path stays safe. */
+  private addHazards(rng: SeededRng, grid: Dungeon['grid'], r: RoomData, hazard: Exclude<LevelHazard, 'none'>): void {
+    const rule = HAZARD_PATCHES[hazard];
+    const tile = hazard === 'ice' ? TileType.Ice : TileType.Lava;
+    const cx = Math.floor((r.x0 + r.x1) / 2);
+    const cy = Math.floor((r.y0 + r.y1) / 2);
+    const lane = rule.keepLanesClear;
+    const count = rng.int(rule.count[0], rule.count[1]);
+    for (let i = 0; i < count; i++) {
+      const w = rng.int(rule.size[0], rule.size[1]);
+      const h = rng.int(rule.size[0], rule.size[1]);
+      const x = rng.int(r.x0 + 1, Math.max(r.x0 + 1, r.x1 - w));
+      const y = rng.int(r.y0 + 1, Math.max(r.y0 + 1, r.y1 - h));
+      for (let yy = y; yy < y + h; yy++) {
+        for (let xx = x; xx < x + w; xx++) {
+          if (lane > 0 && (Math.abs(xx - cx) <= lane || Math.abs(yy - cy) <= lane)) continue;
+          if (getTile(grid, xx, yy) === TileType.Floor) setTile(grid, xx, yy, tile);
+        }
+      }
     }
   }
 }

@@ -31,9 +31,11 @@ import {
 import type { CombatEvent, Dungeon, LevelConfig, PlayerState, RoomData, RoomState, World } from '@alaa/shared';
 import { TextureKeys } from '../assets/manifest';
 import { GameEvents } from '../config/gameEvents';
-import { LEVEL_TILESETS } from '../config/levelArt';
+import { LEVEL_BACKGROUNDS, LEVEL_TILESETS } from '../config/levelArt';
 import { randomSeed, readRunParams } from '../config/runParams';
 import { VirtualInputState } from '../input/VirtualInputState';
+import { SaveManager } from '../save/SaveManager';
+import { formatTime } from '../ui/format';
 import { isTouchMode } from '../input/touchMode';
 import { InputSystem } from '../systems/InputSystem';
 import { TickScheduler } from '../systems/TickScheduler';
@@ -48,6 +50,7 @@ import { TileGridRenderer } from '../views/RoomRenderer';
 import { SceneKeys } from './SceneKeys';
 import type { GameOverData } from './GameOverScene';
 import type { UISceneData } from './UIScene';
+import type { PauseSceneData } from './PauseScene';
 
 /** Logic seconds between the player's death and the Game Over screen. */
 const DEATH_SCREEN_DELAY = 1.2;
@@ -72,8 +75,14 @@ export interface RunCarry {
 
 export interface GameSceneData {
   level?: number;
+  /** Level this run started on (Restart/Retry go back here). */
+  startLevel?: number;
   runSeed?: string;
   carry?: RunCarry;
+  /** Levels cleared with a new best time so far in this run. */
+  newBests?: number[];
+  /** Shown under the level banner (e.g. "Level 1 best 2:31"). */
+  notice?: string;
 }
 
 /** What the HUD needs to draw the minimap. */
@@ -117,6 +126,9 @@ export class GameScene extends Phaser.Scene {
   private debugSpawnIndex = 0;
   private currentRoomId: string | null = null;
   private initData: GameSceneData = {};
+  private startLevel = 1;
+  private newBests: number[] = [];
+  private paused = false;
 
   constructor() {
     super(SceneKeys.Game);
@@ -165,6 +177,10 @@ export class GameScene extends Phaser.Scene {
     const params = readRunParams();
     const carry = this.initData.carry;
     this.level = getLevel(this.initData.level ?? params.level ?? 1);
+    this.startLevel = this.initData.startLevel ?? this.level.number;
+    this.newBests = [...(this.initData.newBests ?? [])];
+    this.paused = false;
+    this.cameras.main.setBackgroundColor(LEVEL_BACKGROUNDS[this.level.number]);
     this.runSeed = this.initData.runSeed ?? params.seed ?? randomSeed();
     this.kills = carry?.kills ?? 0;
     this.timeOffset = carry?.timeSeconds ?? 0;
@@ -210,10 +226,22 @@ export class GameScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scene.stop(SceneKeys.UI));
     // UIScene listens once it has been created (next frame)
     this.time.delayedCall(50, () =>
-      this.game.events.emit(GameEvents.Banner, `Level ${this.level.number}: ${this.level.name}`, this.level.difficulty),
+      this.game.events.emit(
+        GameEvents.Banner,
+        `Level ${this.level.number}: ${this.level.name}`,
+        this.initData.notice ?? this.level.difficulty,
+      ),
     );
 
-    this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SceneKeys.Menu));
+    this.input.keyboard?.on('keydown-ESC', () => this.pauseGame());
+    this.input.keyboard?.on('keydown-P', () => this.pauseGame());
+    this.game.events.on(GameEvents.PauseRequest, this.pauseGame, this);
+    // pause automatically when the tab/app loses focus (phone call, app switch)
+    this.game.events.on(Phaser.Core.Events.BLUR, this.pauseGame, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.game.events.off(GameEvents.PauseRequest, this.pauseGame, this);
+      this.game.events.off(Phaser.Core.Events.BLUR, this.pauseGame, this);
+    });
     if (import.meta.env.DEV) this.bindDebugKeys();
   }
 
@@ -361,8 +389,9 @@ export class GameScene extends Phaser.Scene {
     if (this.ending) return;
     this.ending = true;
     const coins = this.localPlayer?.coins ?? 0;
+    SaveManager.addCoins(coins);
     this.scheduler.after(this.loop.tick, DEATH_SCREEN_DELAY, () => {
-      this.endRun({ victory: false, timeSeconds: this.runTime, kills: this.kills, coins });
+      this.endRun(this.result(false, coins));
     });
   }
 
@@ -371,15 +400,22 @@ export class GameScene extends Phaser.Scene {
     if (this.ending) return;
     this.ending = true;
     this.cameras.main.fadeOut(PORTAL_DELAY * 1000, 20, 10, 40);
+    const levelTime = this.loop.tick / LOGIC_HZ;
+    const isBest = SaveManager.completeLevel(this.level.number, levelTime);
+    if (isBest) this.newBests.push(this.level.number);
     this.scheduler.after(this.loop.tick, PORTAL_DELAY, () => {
       const p = this.localPlayer;
       if (!p) return;
       if (this.level.number >= LEVEL_COUNT) {
-        this.endRun({ victory: true, timeSeconds: this.runTime, kills: this.kills, coins: p.coins });
+        SaveManager.addCoins(p.coins);
+        this.endRun(this.result(true, p.coins));
         return;
       }
       const next: GameSceneData = {
         level: this.level.number + 1,
+        startLevel: this.startLevel,
+        newBests: this.newBests,
+        notice: `Level ${this.level.number} cleared in ${formatTime(levelTime)}${isBest ? ' (new best!)' : ''}`,
         runSeed: this.runSeed,
         carry: {
           hp: p.hp,
@@ -394,6 +430,53 @@ export class GameScene extends Phaser.Scene {
       };
       this.scene.restart(next);
     });
+  }
+
+  private result(victory: boolean, coins: number): GameOverData {
+    return {
+      victory,
+      timeSeconds: this.runTime,
+      kills: this.kills,
+      coins,
+      levelReached: this.level.number,
+      startLevel: this.startLevel,
+      newBests: this.newBests,
+    };
+  }
+
+  // ---- pause ----
+
+  /** Freeze the game and show Resume / Restart / Quit. */
+  pauseGame(): void {
+    if (this.paused || this.ending || !this.scene.isActive()) return;
+    this.paused = true;
+    this.scene.pause();
+    this.scene.pause(SceneKeys.UI);
+    const data: PauseSceneData = {
+      onResume: () => this.resumeGame(),
+      onRestart: () => {
+        this.scene.stop(SceneKeys.Pause);
+        const fresh: GameSceneData = { level: this.startLevel, startLevel: this.startLevel };
+        this.scene.start(SceneKeys.Game, fresh);
+      },
+      onQuit: () => {
+        SaveManager.addCoins(this.localPlayer?.coins ?? 0);
+        this.scene.stop(SceneKeys.Pause);
+        this.scene.stop(SceneKeys.UI);
+        this.scene.start(SceneKeys.Menu);
+      },
+    };
+    this.scene.launch(SceneKeys.Pause, data);
+    this.scene.bringToTop(SceneKeys.Pause);
+  }
+
+  private resumeGame(): void {
+    this.scene.stop(SceneKeys.Pause);
+    this.scene.resume(SceneKeys.UI);
+    this.scene.resume();
+    this.virtualInput.reset(); // no stuck joystick / buttons from before the pause
+    this.input.keyboard?.resetKeys();
+    this.paused = false;
   }
 
   // ---- debug tools (dev builds only) ----

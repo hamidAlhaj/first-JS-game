@@ -53,6 +53,8 @@ export interface PlayerState extends EntityState {
   skillDirY: number;
   /** Damage is ignored while true (Golden Surge dash). */
   skillInvulnerable: boolean;
+  /** Seconds spent on lava since the last burn (level 3 hazard). */
+  lavaTimer: number;
 }
 
 export function createPlayerState(
@@ -95,5 +97,6 @@ export function createPlayerState(
     skillDirX: 1,
     skillDirY: 0,
     skillInvulnerable: false,
+    lavaTimer: 0,
   };
 }

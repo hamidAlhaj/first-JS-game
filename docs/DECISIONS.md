@@ -99,3 +99,25 @@ Choices that the design docs did not specify. Change them freely — just update
 - **Chain lightning** starts where the dash ends. It jumps to the nearest living enemy within **96 px of the previous point** (Alaa, then each enemy in turn), needing line of sight, up to 4 enemies. Each hit deals 4 damage with no knockback and stuns for 0.5 s. Stunned enemies don't move, attack or deal contact damage, and show gold sparks circling over their heads. Enemies still spawning can't be hit.
 - **Cooldown:** 8 s, counted from activation (measured: usable again after 481 ticks). The touch skill button and a new desktop skill slot (left of the weapon slot, "SPC" hint) both show a radial fill: a dark pie for the time left, shrinking clockwise from 12 o'clock, with a gold rim that fills up and a short gold flash when ready.
 - **Visuals, gold/amber only** (`GOLDEN_SURGE_COLORS`: core #FFD54A, glow #FF9F1C, white sparks): a crackling jagged trail along the dash, gold afterimages every 2 ticks, Alaa tinted gold while dashing, and flickering chain bolts with white sparks on each hit. A small camera shake when the chain hits.
+
+## Step 7 — three levels and progression (2026-11-29)
+
+- **Palettes:** each level's placeholder tileset has its own style.
+  - L1 Mossy Crypt: grey stone with green moss tufts.
+  - L2 Frozen Halls: icy blue with white frost and snowy ledges.
+  - L3 Ember Forge: dark red stone with glowing orange cracks.
+
+  The background outside the walls is tinted per level. Tileset palettes are now 8 colours: floor, floorAlt, wall, wallTop, hazard, barrier, accent, hazardDark.
+- **Hazards are tiles:** `TileType.Ice` (3) and `TileType.Lava` (4) are walkable (`isSolid` now means Wall or Barrier only). The generator places them only in combat rooms:
+  - Ice: 2–4 patches of 3–6 tiles.
+  - Lava: 3–4 patches of 3–5 tiles, never on the doorway lanes (centre cross ± 2 tiles).
+
+  Checked: over 200–300 seeds per level, every room can be reached without stepping on lava.
+- **Ice:** on ice the player's velocity eases toward the input (rate 2.5/s) instead of snapping, so you speed up slowly and keep sliding after letting go. The carried speed is capped at walking speed, so landing from a dash doesn't fling you. Enemies are not affected (kept simple). Tune with `ICE.acceleration`.
+- **Lava:** 1 damage per full second of standing on it (shield first, normal invulnerability). Stepping off resets the timer. The Golden Surge dash is safe, and enemies aren't burned.
+- **Order per player step:** skill → movement → combat → hazards (`PlayerController`).
+- **Level select:** Menu → Play → three cards (tile preview, name, difficulty colour, best time). Level 1 is always open. Clearing level N (walking into its portal) unlocks N+1. Locked cards show a lock and "clear level N". Keys 1/2/3 start, Esc goes back. Starting from level 2 or 3 begins a fresh run there (base stats).
+- **Settings:** sound and music volume in 10% steps (stored now, used in step 9), joystick size small/medium/large (×0.8/×1/×1.25, applied to the touch joystick), and Reset progress (asks for a second tap).
+- **Pause:** Esc or P, the "II" button at the top centre (touch and mouse), and automatically when the window loses focus. The game and HUD freeze (no logic ticks). Resume clears held keys and the joystick. **Restart starts a new run from the level this run started on**, with a new seed unless `?seed=` is set. **Quit** banks the run's coins and returns to the menu.
+- **Results screen:** Game Over or Victory with run time, kills, coins, the level you fell on, and which levels got a new best time this run. Retry / Play again starts from the run's first level. Between levels, the next level's banner shows "Level N cleared in m:ss (new best!)".
+- **Save (localStorage key `alaa.save.v1`):** `{ unlockedLevel, bestTimes per level (time spent in that level), totalCoins (banked at death, victory or quit), settings }`. The shape is `SaveData` in `shared/types/SaveData.ts`, so Phase 2 can store it in Profile. Every read goes through `sanitizeSave`: corrupt or tampered data falls back to defaults or clamped values, and blocked storage never stops the game.

@@ -4,6 +4,10 @@ export const TileType = {
   Wall: 1,
   /** Closed room door: solid like a wall until the room is cleared. */
   Barrier: 2,
+  /** Walkable hazard (level 2): slippery. */
+  Ice: 3,
+  /** Walkable hazard (level 3): burns players standing on it. */
+  Lava: 4,
 } as const;
 export type TileType = (typeof TileType)[keyof typeof TileType];
 
@@ -37,7 +41,13 @@ export function setTile(grid: TileGrid, col: number, row: number, type: TileType
 }
 
 export function isSolid(grid: TileGrid, col: number, row: number): boolean {
-  return getTile(grid, col, row) !== TileType.Floor;
+  const t = getTile(grid, col, row);
+  return t === TileType.Wall || t === TileType.Barrier;
+}
+
+/** Tile type under a world position (px). */
+export function tileAtPx(grid: TileGrid, x: number, y: number): TileType {
+  return getTile(grid, Math.floor(x / grid.tileSize), Math.floor(y / grid.tileSize));
 }
 
 /** Fill a rectangle of tiles. */

@@ -50,9 +50,11 @@ export class TileGridRenderer {
   private frameAt(c: number, r: number): number {
     const t = getTile(this.grid, c, r);
     if (t === TileType.Barrier) return TileFrame.Barrier;
+    if (t === TileType.Ice || t === TileType.Lava) return TileFrame.Hazard;
     if (t === TileType.Wall) {
       const below = r + 1 < this.grid.rows ? getTile(this.grid, c, r + 1) : TileType.Wall;
-      return below === TileType.Wall ? TileFrame.WallTop : TileFrame.Wall;
+      // brick face only where you can stand in front of the wall
+      return below === TileType.Wall || below === TileType.Barrier ? TileFrame.WallTop : TileFrame.Wall;
     }
     return this.floorVariant[r * this.grid.cols + c] ? TileFrame.FloorAlt : TileFrame.Floor;
   }

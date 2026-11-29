@@ -7,6 +7,9 @@ import { MenuScene } from '../scenes/MenuScene';
 import { GameScene } from '../scenes/GameScene';
 import { UIScene } from '../scenes/UIScene';
 import { GameOverScene } from '../scenes/GameOverScene';
+import { LevelSelectScene } from '../scenes/LevelSelectScene';
+import { PauseScene } from '../scenes/PauseScene';
+import { SettingsScene } from '../scenes/SettingsScene';
 
 export const gameConfig: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -23,5 +26,5 @@ export const gameConfig: Phaser.Types.Core.GameConfig = {
   input: {
     activePointers: 3, // joystick + attack + skill at once on touch screens
   },
-  scene: [BootScene, PreloadScene, MenuScene, GameScene, UIScene, GameOverScene],
+  scene: [BootScene, PreloadScene, MenuScene, LevelSelectScene, SettingsScene, GameScene, UIScene, PauseScene, GameOverScene],
 };

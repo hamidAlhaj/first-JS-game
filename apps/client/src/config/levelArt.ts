@@ -8,3 +8,10 @@ export const LEVEL_TILESETS: Readonly<Record<LevelNumber, TextureKey>> = {
   2: TextureKeys.TilesLevel2,
   3: TextureKeys.TilesLevel3,
 };
+
+/** Camera background (outside the walls) per level. */
+export const LEVEL_BACKGROUNDS: Readonly<Record<LevelNumber, string>> = {
+  1: '#101411',
+  2: '#0c1620',
+  3: '#160808',
+};

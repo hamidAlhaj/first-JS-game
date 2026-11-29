@@ -2,7 +2,9 @@ import { MOVE_DEADZONE } from '../config/controls';
 import type { HeroConfig } from '../config/player';
 import type { InputCommand } from '../types/InputCommand';
 import type { PlayerState } from '../types/PlayerState';
+import { TileType, tileAtPx } from '../world/TileGrid';
 import type { TileGrid } from '../world/TileGrid';
+import { ICE } from '../config/hazards';
 import { moveAndCollide } from './collideBox';
 import type { Box } from './collideBox';
 
@@ -37,11 +39,24 @@ export function applyPlayerMovement(
   const startX = player.x;
   const startY = player.y;
   const box: Box = { x: player.x, y: player.y, halfW: hero.hitboxWidth / 2, halfH: hero.hitboxHeight / 2 };
-  moveAndCollide(grid, box, mx * hero.speed * dt, my * hero.speed * dt);
+  let vx = mx * hero.speed;
+  let vy = my * hero.speed;
+  if (tileAtPx(grid, player.x, player.y) === TileType.Ice) {
+    // slippery: velocity eases toward the wanted one (keeps sliding when input stops)
+    const k = 1 - Math.exp(-ICE.acceleration * dt);
+    // carried speed never exceeds walking speed (e.g. landing from a Golden Surge dash)
+    const carried = Math.hypot(player.vx, player.vy);
+    const cap = carried > hero.speed ? hero.speed / carried : 1;
+    const pvx = player.vx * cap;
+    const pvy = player.vy * cap;
+    vx = pvx + (vx - pvx) * k;
+    vy = pvy + (vy - pvy) * k;
+  }
+  moveAndCollide(grid, box, vx * dt, vy * dt);
   player.x = box.x;
   player.y = box.y;
   player.vx = (player.x - startX) / dt;
   player.vy = (player.y - startY) / dt;
-  player.moving = mx !== 0 || my !== 0;
+  player.moving = mx !== 0 || my !== 0 || Math.hypot(player.vx, player.vy) > 5;
   // Aim and facing are resolved by the CombatSystem (it knows about auto-aim targets).
 }

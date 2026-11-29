@@ -4,4 +4,6 @@ export const GameEvents = {
   DebugToast: 'debug-toast',
   /** (title: string, subtitle?: string, color?: string) centre banner */
   Banner: 'banner',
+  /** () the HUD's pause button was pressed */
+  PauseRequest: 'pause-request',
 } as const;
