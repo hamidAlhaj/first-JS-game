@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '@alaa/shared';
 import { TextureKeys } from '../assets/manifest';
+import { AudioSystem } from '../audio/AudioSystem';
 import { Theme } from '../config/theme';
 import { TextButton } from '../ui/TextButton';
 import { SceneKeys } from './SceneKeys';
@@ -12,6 +13,7 @@ export class MenuScene extends Phaser.Scene {
 
   create(): void {
     const cx = GAME_WIDTH / 2;
+    AudioSystem.playMusic('menu');
 
     this.add
       .text(cx, 50, 'ALAA', {

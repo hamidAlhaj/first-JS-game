@@ -19,29 +19,51 @@ export class EnemyView implements EnemyLikeView {
   private readonly sprite: Phaser.GameObjects.Image;
   private readonly shadow: Phaser.GameObjects.Ellipse;
   private readonly overlay: Phaser.GameObjects.Graphics;
-  private readonly config: EnemyConfig | undefined;
-  private readonly baseScale: number;
-  private prevX: number;
-  private prevY: number;
+  private state!: EnemyState;
+  private config: EnemyConfig | undefined;
+  private baseScale = 1;
+  private prevX = 0;
+  private prevY = 0;
   private flashUntil = 0;
   private enrageUntil = 0;
   private squashStart = -1;
-  private readonly phase: number;
+  private phase = 0;
 
   constructor(
     private readonly scene: Phaser.Scene,
-    private readonly state: EnemyState,
+    state: EnemyState,
     private readonly grid: TileGrid,
   ) {
+    this.shadow = scene.add.ellipse(0, 0, 4, 4, 0x000000, 0.35);
+    this.sprite = scene.add.image(0, 0, enemyVisual(state.typeId).key).setOrigin(0.5, 1);
+    this.overlay = scene.add.graphics();
+    this.bind(state);
+  }
+
+  /** Point this (possibly recycled) view at an enemy and reset its look. */
+  bind(state: EnemyState): this {
+    this.state = state;
     this.config = getEnemy(state.typeId);
     const visual = enemyVisual(state.typeId);
     this.baseScale = visual.scale * (state.elite ? RENDER.eliteScale : 1);
     this.prevX = state.x;
     this.prevY = state.y;
+    this.flashUntil = 0;
+    this.enrageUntil = 0;
+    this.squashStart = -1;
     this.phase = (state.x * 13 + state.y * 7) % 1000; // desync bobbing between enemies
-    this.shadow = scene.add.ellipse(state.x, state.y, state.radius * 2 + 2, 4, 0x000000, 0.35);
-    this.sprite = scene.add.image(state.x, state.y, visual.key).setOrigin(0.5, 1).setScale(this.baseScale);
-    this.overlay = scene.add.graphics();
+    this.shadow.setSize(state.radius * 2 + 2, 4).setVisible(true);
+    this.shadow.setDisplaySize(state.radius * 2 + 2, 4);
+    this.sprite.setTexture(visual.key).setScale(this.baseScale).clearTint().setAngle(0).setVisible(true);
+    this.overlay.clear().setVisible(true);
+    return this;
+  }
+
+  /** Hide for reuse (object pool) instead of destroying. */
+  release(): void {
+    this.sprite.setVisible(false);
+    this.shadow.setVisible(false);
+    this.overlay.clear().setVisible(false);
   }
 
   get id(): string {

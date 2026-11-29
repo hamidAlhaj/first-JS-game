@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '@alaa/shared';
 import type { JoystickSize } from '@alaa/shared';
+import { AudioSystem } from '../audio/AudioSystem';
+import { SoundKeys } from '../audio/soundBank';
 import { Theme } from '../config/theme';
 import { SaveManager } from '../save/SaveManager';
 import { TextButton } from '../ui/TextButton';
@@ -23,8 +25,15 @@ export class SettingsScene extends Phaser.Scene {
     this.resetArmed = false;
     label(this, GAME_WIDTH / 2, 28, 'SETTINGS', { size: 16, color: Theme.accent, bold: true, stroke: true });
 
-    this.volumeRow('Sound', ROW_Y[0], () => SaveManager.settings.soundVolume, (v) => SaveManager.updateSettings({ soundVolume: v }));
-    this.volumeRow('Music', ROW_Y[1], () => SaveManager.settings.musicVolume, (v) => SaveManager.updateSettings({ musicVolume: v }));
+    this.volumeRow('Sound', ROW_Y[0], () => SaveManager.settings.soundVolume, (v) => {
+      SaveManager.updateSettings({ soundVolume: v });
+      AudioSystem.applySettings();
+      AudioSystem.play(SoundKeys.Coin); // preview at the new volume
+    });
+    this.volumeRow('Music', ROW_Y[1], () => SaveManager.settings.musicVolume, (v) => {
+      SaveManager.updateSettings({ musicVolume: v });
+      AudioSystem.applySettings();
+    });
 
     label(this, 150, ROW_Y[2], 'Joystick size', { size: 10 }).setOrigin(0, 0.5);
     const size = new TextButton(this, 318, ROW_Y[2], this.sizeText(), () => {

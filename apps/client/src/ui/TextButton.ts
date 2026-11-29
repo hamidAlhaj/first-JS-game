@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { AudioSystem } from '../audio/AudioSystem';
+import { SoundKeys } from '../audio/soundBank';
 import { Theme } from '../config/theme';
 
 export interface TextButtonOptions {
@@ -39,7 +41,10 @@ export class TextButton extends Phaser.GameObjects.Container {
     this.setInteractive({ useHandCursor: true });
     this.on('pointerover', () => this.bg.setFillStyle(Theme.buttonFillHover));
     this.on('pointerout', () => this.bg.setFillStyle(Theme.buttonFill));
-    this.on('pointerup', onClick);
+    this.on('pointerup', () => {
+      AudioSystem.play(SoundKeys.UiClick);
+      onClick();
+    });
 
     scene.add.existing(this);
   }

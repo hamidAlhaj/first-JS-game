@@ -11,6 +11,7 @@ import {
   HERO_ALAA,
   LEVEL_COUNT,
   LOGIC_HZ,
+  JUICE,
   LootSystem,
   PlayerController,
   SURGE_FX,
@@ -28,9 +29,13 @@ import {
   roomCenterPx,
   spawnBullet,
   spawnEnemy,
+  TileType,
+  tileAtPx,
 } from '@alaa/shared';
 import type { CombatEvent, Dungeon, LevelConfig, PlayerState, RoomData, RoomState, World } from '@alaa/shared';
 import { TextureKeys } from '../assets/manifest';
+import { AudioSystem } from '../audio/AudioSystem';
+import { SoundDirector } from '../audio/SoundDirector';
 import { GameEvents } from '../config/gameEvents';
 import { LEVEL_BACKGROUNDS, LEVEL_TILESETS } from '../config/levelArt';
 import { randomSeed, readRunParams } from '../config/runParams';
@@ -45,6 +50,7 @@ import { CombatEffects } from '../views/CombatEffects';
 import { BossView } from '../views/BossView';
 import { EnemyView } from '../views/EnemyView';
 import type { EnemyLikeView } from '../views/EnemyLikeView';
+import { Particles } from '../views/Particles';
 import { PickupViews } from '../views/PickupViews';
 import { PlayerView } from '../views/PlayerView';
 import { PropViews } from '../views/PropViews';
@@ -117,12 +123,22 @@ export class GameScene extends Phaser.Scene {
   private localPlayerId = '';
   private readonly playerViews = new Map<string, PlayerView>();
   private readonly enemyViews = new Map<string, EnemyLikeView>();
+  private readonly freeEnemyViews: EnemyView[] = [];
   private tiles!: TileGridRenderer;
   private bulletViews!: BulletViews;
   private pickupViews!: PickupViews;
   private propViews!: PropViews;
   private effects!: CombatEffects;
   private skillEffects!: SkillEffects;
+  private particles!: Particles;
+  private sounds!: SoundDirector;
+  /** Game feel: real time (ms) until which the action is frozen (sword hit-stop). */
+  private hitStopUntil = 0;
+  private meleeThisTick = false;
+  /** Last frame's simulation time, for the F3 overlay. */
+  readonly perf = { logicMs: 0 };
+  private footDistance = 0;
+  private lastFoot = { x: 0, y: 0 };
   private inputSystem!: InputSystem;
   private kills = 0;
   /** Run time carried from earlier levels, s. */
@@ -175,6 +191,7 @@ export class GameScene extends Phaser.Scene {
     this.virtualInput.reset();
     this.playerViews.clear();
     this.enemyViews.clear();
+    this.freeEnemyViews.length = 0;
     this.ending = false;
     this.debugSpawnIndex = 0;
     this.currentRoomId = null;
@@ -214,6 +231,11 @@ export class GameScene extends Phaser.Scene {
     this.bulletViews = new BulletViews(this, this.world.bullets);
     this.pickupViews = new PickupViews(this, this.world.pickups);
     this.effects = new CombatEffects(this);
+    this.particles = new Particles(this);
+    this.sounds = new SoundDirector(() => this.localPlayer);
+    this.hitStopUntil = 0;
+    this.lastFoot = { x: player.x, y: player.y };
+    AudioSystem.playMusic(`level${this.level.number}` as 'level1' | 'level2' | 'level3');
     this.skillEffects = new SkillEffects(this);
 
     const cam = this.cameras.main;
@@ -252,7 +274,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   override update(time: number, delta: number): void {
-    const alpha = this.loop.advance(delta, (dt, tick) => this.fixedUpdate(dt, tick));
+    // hit-stop: the action freezes for a few frames (rendering keeps going)
+    const frozen = performance.now() < this.hitStopUntil;
+    const step = frozen ? 0 : delta;
+    const t0 = performance.now();
+    const alpha = this.loop.advance(step, (dt, tick) => this.fixedUpdate(dt, tick));
+    this.perf.logicMs = performance.now() - t0;
+    this.particles.update(step / 1000);
+    this.footsteps();
     for (const v of this.playerViews.values()) v.render(alpha, time);
     for (const v of this.enemyViews.values()) v.render(alpha, time);
     this.bulletViews.render(alpha);
@@ -289,7 +318,12 @@ export class GameScene extends Phaser.Scene {
     this.scheduler.run(tick);
     if (local) this.currentRoomId = this.roomController.roomAt(this.world, local.x, local.y)?.id ?? null;
 
-    for (const e of this.world.events) this.onEvent(e);
+    this.meleeThisTick = false;
+    this.sounds.swordHitThisTick = false;
+    for (const e of this.world.events) {
+      this.onEvent(e);
+      this.sounds.handle(e);
+    }
     this.world.events.length = 0;
     this.syncEnemyViews();
   }
@@ -302,9 +336,23 @@ export class GameScene extends Phaser.Scene {
         break;
       case 'melee':
         this.playerViews.get(e.ownerId)?.playSwing(e.angle, e.arcDeg);
+        this.meleeThisTick = e.ownerId === this.localPlayerId;
         break;
       case 'enemyHit':
         this.enemyViews.get(e.targetId)?.flash();
+        this.particles.burst(e.x, e.y, { count: 4, color: 0xffffff, speed: [40, 90], life: [0.12, 0.25], angle: e.angle, spread: 1.4, z: 8 });
+        if (this.meleeThisTick) {
+          // sword connected: freeze a moment + tiny shake (sold as weight)
+          this.sounds.swordHitThisTick = true;
+          this.hitStop(JUICE.hitStopMs);
+          this.cameras.main.shake(JUICE.shakeSwordHit[0], JUICE.shakeSwordHit[1]);
+        }
+        break;
+      case 'bulletWall':
+        this.particles.burst(e.x, e.y, { count: 3, color: 0xd9d0c0, speed: [20, 50], life: [0.15, 0.3], z: 6, lift: [20, 50], fade: false });
+        break;
+      case 'bulletCut':
+        this.particles.burst(e.x, e.y, { count: 5, color: 0xffd54a, speed: [40, 100], life: [0.15, 0.3], z: 7 });
         break;
       case 'enemyAttack':
         this.enemyViews.get(e.enemyId)?.squash();
@@ -317,10 +365,15 @@ export class GameScene extends Phaser.Scene {
         this.kills++;
         const view = this.enemyViews.get(e.targetId);
         if (view) this.effects.deathPop({ ...view.snapshot, elite: e.elite });
+        this.particles.burst(e.x, e.y, { count: 10, color: e.elite ? 0xff9c9c : 0x8a8f98, speed: [30, 90], life: [0.3, 0.6], z: 6, lift: [40, 90], fade: false, size: 2 });
+        if (this.meleeThisTick) this.hitStop(JUICE.hitStopKillMs);
+        if (e.elite) this.cameras.main.shake(JUICE.shakeEliteKill[0], JUICE.shakeEliteKill[1]);
         break;
       }
       case 'playerHit':
-        this.cameras.main.shake(80, 0.004);
+        if (e.hpDamage > 0) this.cameras.main.shake(JUICE.shakeHurt[0], JUICE.shakeHurt[1]);
+        else this.cameras.main.shake(JUICE.shakeShield[0], JUICE.shakeShield[1]);
+        this.particles.burst(e.x, e.y, { count: 6, color: e.hpDamage > 0 ? 0xe63946 : 0xc8d0dc, speed: [40, 80], life: [0.2, 0.4], z: 10 });
         break;
       case 'playerDied':
         if (e.targetId === this.localPlayerId) this.onLocalPlayerDied();
@@ -378,6 +431,42 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  /** Freeze the action for `ms` (keeps the longest pending freeze). */
+  private hitStop(ms: number): void {
+    this.hitStopUntil = Math.max(this.hitStopUntil, performance.now() + ms);
+  }
+
+  /** Dust puffs under the feet while walking (white snow on ice, embers on lava). */
+  private footsteps(): void {
+    const p = this.localPlayer;
+    if (!p || p.state !== 'alive') return;
+    this.footDistance += Math.hypot(p.x - this.lastFoot.x, p.y - this.lastFoot.y);
+    this.lastFoot = { x: p.x, y: p.y };
+    if (this.footDistance < JUICE.footstepEveryPx || p.skillTimer > 0) return;
+    this.footDistance = 0;
+    const tile = tileAtPx(this.world.grid, p.x, p.y);
+    const color = tile === TileType.Ice ? 0xeaf6ff : tile === TileType.Lava ? 0xff8a2a : 0x9a958a;
+    this.particles.burst(p.x, p.y + 4, { count: 2, color, speed: [8, 20], life: [0.25, 0.4], lift: [8, 16], fade: true });
+  }
+
+  get pickupCount(): number {
+    return this.world.pickups.size;
+  }
+
+  get bulletPoolSize(): number {
+    return this.world.bullets.items.length;
+  }
+
+  /** Objects in the game scene's display list (performance overlay). */
+  get displayObjectCount(): number {
+    return this.children.length;
+  }
+
+  /** Particles in use / capacity (performance overlay). */
+  get particleStats(): { active: number; capacity: number } {
+    return { active: this.particles.activeCount, capacity: this.particles.capacity };
+  }
+
   /** Boss health for the HUD bar (null when no boss is in the world). */
   get bossInfo(): { hp: number; maxHp: number; phase: 1 | 2; appear: number } | null {
     for (const e of this.world.enemies.values()) {
@@ -424,23 +513,34 @@ export class GameScene extends Phaser.Scene {
     this.tiles.refresh(room.doors.flatMap((d) => d.tiles));
   }
 
-  /** Create views for new enemies, destroy views of removed ones. */
+  /** Create views for new enemies, release views of removed ones (normal enemy views are pooled). */
   private syncEnemyViews(): void {
     for (const [id, view] of this.enemyViews) {
-      if (!this.world.enemies.has(id)) {
+      if (this.world.enemies.has(id)) continue;
+      if (view instanceof EnemyView) {
+        view.release();
+        this.freeEnemyViews.push(view);
+      } else {
         view.destroy();
-        this.enemyViews.delete(id);
       }
+      this.enemyViews.delete(id);
     }
     for (const enemy of this.world.enemies.values()) {
       if (this.enemyViews.has(enemy.id)) continue;
-      const view = enemy.typeId === BOSS.id ? new BossView(this, enemy, this.world.grid) : new EnemyView(this, enemy, this.world.grid);
+      let view: EnemyLikeView;
+      if (enemy.typeId === BOSS.id) view = new BossView(this, enemy, this.world.grid);
+      else view = this.freeEnemyViews.pop()?.bind(enemy) ?? new EnemyView(this, enemy, this.world.grid);
       this.enemyViews.set(enemy.id, view);
     }
   }
 
   private get runTime(): number {
     return this.timeOffset + this.loop.tick / LOGIC_HZ;
+  }
+
+  /** Views alive / pooled (performance overlay). */
+  get enemyViewStats(): { active: number; pooled: number } {
+    return { active: this.enemyViews.size, pooled: this.freeEnemyViews.length };
   }
 
   private onLocalPlayerDied(): void {
@@ -513,22 +613,26 @@ export class GameScene extends Phaser.Scene {
     const data: PauseSceneData = {
       onResume: () => this.resumeGame(),
       onRestart: () => {
+        AudioSystem.duck(false);
         this.scene.stop(SceneKeys.Pause);
         const fresh: GameSceneData = { level: this.startLevel, startLevel: this.startLevel };
         this.scene.start(SceneKeys.Game, fresh);
       },
       onQuit: () => {
+        AudioSystem.duck(false);
         SaveManager.addCoins(this.localPlayer?.coins ?? 0);
         this.scene.stop(SceneKeys.Pause);
         this.scene.stop(SceneKeys.UI);
         this.scene.start(SceneKeys.Menu);
       },
     };
+    AudioSystem.duck(true);
     this.scene.launch(SceneKeys.Pause, data);
     this.scene.bringToTop(SceneKeys.Pause);
   }
 
   private resumeGame(): void {
+    AudioSystem.duck(false);
     this.scene.stop(SceneKeys.Pause);
     this.scene.resume(SceneKeys.UI);
     this.scene.resume();

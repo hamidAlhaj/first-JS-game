@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH, LOGIC_HZ, MINIMAP } from '@alaa/shared';
+import { GAME_WIDTH, MINIMAP } from '@alaa/shared';
 import { GameEvents } from '../config/gameEvents';
 import { Theme } from '../config/theme';
 import { TouchControls } from '../input/TouchControls';
@@ -9,6 +9,7 @@ import { BossBar } from '../ui/BossBar';
 import { TextButton } from '../ui/TextButton';
 import { Hud } from '../ui/Hud';
 import { Minimap } from '../ui/Minimap';
+import { PerfOverlay } from '../ui/PerfOverlay';
 import { SceneKeys } from './SceneKeys';
 import type { GameScene } from './GameScene';
 
@@ -24,7 +25,7 @@ export interface UISceneData {
  * Bars, coins, weapon slot, touch controls, and a debug readout (F3).
  */
 export class UIScene extends Phaser.Scene {
-  private debugText!: Phaser.GameObjects.Text;
+  private perfOverlay!: PerfOverlay;
   private toast!: Phaser.GameObjects.Text;
   private hud!: Hud;
   private minimap: Minimap | null = null;
@@ -59,12 +60,7 @@ export class UIScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(GameEvents.Banner, showBanner));
     this.touchControls = this.uiData.touchMode ? new TouchControls(this, this.uiData.virtualInput) : null;
 
-    this.debugText = this.add
-      .text(6, GAME_HEIGHT - 6, '', { fontFamily: Theme.fontFamily, fontSize: '7px', color: Theme.text })
-      .setOrigin(0, 1)
-      .setResolution(4)
-      .setAlpha(0.8)
-      .setVisible(false);
+    this.perfOverlay = new PerfOverlay(this);
     this.toast = this.add
       .text(GAME_WIDTH / 2, 84, '', {
         fontFamily: Theme.fontFamily,
@@ -86,11 +82,11 @@ export class UIScene extends Phaser.Scene {
 
     this.input.keyboard?.on('keydown-F3', (e: KeyboardEvent) => {
       e.preventDefault();
-      this.debugText.setVisible(!this.debugText.visible);
+      this.perfOverlay.toggle();
     });
   }
 
-  override update(): void {
+  override update(_time: number, delta: number): void {
     const game = this.scene.get(SceneKeys.Game) as GameScene;
     const player = game.localPlayer;
     this.hud.update(player);
@@ -105,12 +101,7 @@ export class UIScene extends Phaser.Scene {
     const left = cd.total > 0 ? cd.left / cd.total : 0;
     this.hud.setSkillCooldown(left);
     this.touchControls?.skill.setCooldown(left);
+    this.perfOverlay.update(game, delta);
 
-    if (this.debugText.visible) {
-      const pos = player ? `${player.x.toFixed(0)},${player.y.toFixed(0)}` : '-';
-      this.debugText.setText(
-        `fps ${Math.round(this.game.loop.actualFps)}  tick ${game.logicTick} @${LOGIC_HZ}Hz  pos ${pos}  bullets ${game.activeBullets}  enemies ${game.enemyCount}`,
-      );
-    }
   }
 }

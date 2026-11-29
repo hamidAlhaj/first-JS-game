@@ -40,6 +40,8 @@ export class CombatEffects {
   private nextNumber = 0;
   private nextSpark = 0;
   private nextGhost = 0;
+  private readonly dustRings: Phaser.GameObjects.Ellipse[] = [];
+  private nextDust = 0;
 
   constructor(private readonly scene: Phaser.Scene) {
     for (let i = 0; i < RENDER.damageNumberPool; i++) {
@@ -92,10 +94,19 @@ export class CombatEffects {
     }
   }
 
-  /** Chain Slam impact: dust ring on the floor. */
+  /** Chain Slam impact: dust ring on the floor (pooled). */
   slamDust(x: number, y: number, radius: number): void {
-    const ring = this.scene.add.ellipse(x, y, radius * 2, radius, 0x000000, 0).setStrokeStyle(2, 0xd9c7b0, 0.9).setDepth(y + 1);
-    this.scene.tweens.add({ targets: ring, scale: 1.6, alpha: 0, duration: 280, onComplete: () => ring.destroy() });
+    if (this.dustRings.length === 0) {
+      for (let i = 0; i < 3; i++) {
+        this.dustRings.push(this.scene.add.ellipse(0, 0, 2, 1, 0x000000, 0).setStrokeStyle(2, 0xd9c7b0, 0.9).setVisible(false));
+      }
+    }
+    const ring = this.dustRings[this.nextDust];
+    this.nextDust = (this.nextDust + 1) % this.dustRings.length;
+    if (!ring) return;
+    this.scene.tweens.killTweensOf(ring);
+    ring.setPosition(x, y).setSize(radius * 2, radius).setDisplaySize(radius * 2, radius).setScale(1).setAlpha(1).setDepth(y + 1).setVisible(true);
+    this.scene.tweens.add({ targets: ring, scale: 1.6, alpha: 0, duration: 280, onComplete: () => ring.setVisible(false) });
   }
 
   /** Death pop: the sprite flashes white, swells and fades, with a burst of particles. */

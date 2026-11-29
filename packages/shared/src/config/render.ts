@@ -91,6 +91,27 @@ export const BOSS_FX = {
   explosionRadius: 60,
 } as const;
 
+/** Pooled square particles (hit sparks, debris, dust). */
+export const PARTICLES = {
+  poolSize: 256,
+  drag: 5,
+  gravity: 260,
+} as const;
+
+/** Game feel (client only; presentation, no effect on the simulation's results). */
+export const JUICE = {
+  /** Freeze the action briefly when the sword connects / kills (ms). */
+  hitStopMs: 55,
+  hitStopKillMs: 85,
+  /** Footstep dust every this many px walked. */
+  footstepEveryPx: 14,
+  /** Camera shake: duration ms, intensity. */
+  shakeHurt: [140, 0.006] as const,
+  shakeShield: [80, 0.003] as const,
+  shakeEliteKill: [120, 0.004] as const,
+  shakeSwordHit: [50, 0.0015] as const,
+} as const;
+
 /** Minimap (top-right): one layout cell = `cell` px, rooms drawn `room` px square. */
 export const MINIMAP = {
   right: 474,

@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, getLevel } from '@alaa/shared';
+import { AudioSystem } from '../audio/AudioSystem';
+import { SoundKeys } from '../audio/soundBank';
 import { Theme } from '../config/theme';
 import { TextButton } from '../ui/TextButton';
 import { formatTime } from '../ui/format';
@@ -47,6 +49,8 @@ export class GameOverScene extends Phaser.Scene {
     const cx = GAME_WIDTH / 2;
     const r = this.result;
     const level = getLevel(r.levelReached);
+    AudioSystem.stopMusic();
+    AudioSystem.play(r.victory ? SoundKeys.Victory : SoundKeys.GameOver);
 
     label(this, cx, 46, r.victory ? 'VICTORY' : 'GAME OVER', {
       size: 28,

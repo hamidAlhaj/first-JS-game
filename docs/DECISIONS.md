@@ -161,3 +161,35 @@ Choices that the design docs did not specify. Change them freely — just update
   - **Sword:** won 1 of 3 runs.
 
   A human dodging bullets (or cutting them with the sword) should do clearly better.
+
+## Step 9 — juice, sound and polish (2026-11-29)
+
+- **Audio runs on the Web Audio API directly** (`apps/client/src/audio/`), not Phaser's sound manager. This gives full control over synthesis, music scheduling and mixing. The context starts on boot, plays after the first click/tap/key (browser rule), suspends while the tab is hidden, and the game works silently if audio is unavailable.
+- **33 placeholder sound effects are synthesized at startup** by a small jsfxr-style synth (`Synth.ts`). They're defined as data in `soundBank.ts`; giving an entry a `file` (under `public/assets/audio/`) switches it to real audio later. Each sound has a minimum gap (no walls of sound from bullet spam) and random pitch jitter. Enemy sounds fade with distance (360 px), and at most 24 effects play at once.
+- **Music:** a lookahead step sequencer (`MusicPlayer.ts`) plays chiptune loops defined in `music.ts`, cross-fading between them:
+
+  | Track | Key | Tempo |
+  |---|---|---|
+  | Menu | C minor | 84 bpm |
+  | L1 Mossy Crypt | A minor | 104 bpm |
+  | L2 Frozen Halls | E minor, glassy | 90 bpm |
+  | L3 Ember Forge | D minor, driving | 132 bpm |
+  | Gravemaw (from the boss intro until his death) | C minor | 150 bpm |
+
+  The results screens stop the music and play a jingle. Music is mixed at 55% under the effects, and the pause menu ducks it to 35%.
+- **The Sound and Music volumes from Settings apply live**: the Sound setting plays a sample coin at the new volume.
+- **Event → sound mapping lives in one place** (`SoundDirector.ts`), for example: a sword hit sounds different from a bullet hit, the room-clear jingle is a rising arpeggio, Gravemaw roars on the intro, and his death is an explosion.
+- **Hit-stop:** the action freezes for 55 ms when the sword connects (85 ms on a sword kill), with a tiny camera shake. Rendering keeps going. **Phase 2 note:** this pauses the local simulation, which is fine single-player. Online it must become visual-only, because the server can't stop for one player.
+- **Particles:** a pooled system of 256 square particles (`Particles.ts`), updated by hand without tweens. It covers:
+  - hit sparks in the shot direction, wall impact debris, gold bits from cut bullets;
+  - death debris that falls to the floor (pink for elites), and player-hit sparks (red for health, grey for shield);
+  - footstep dust every 14 px (grey on stone, white on ice, orange embers on lava).
+- **Screen shake:** stronger when health is lost than when only shield is hit; also on elite kills, enemy enrage, Chain Slam, Charge into a wall and the boss explosion (some existed already).
+- **Pooling:** bullets, bullet sprites, pickups, particles, damage numbers, sparks, afterimages, lasers, slam dust and enemy views (recycled with `bind`/`release`) are all pooled. Only rare one-off effects create objects: the boss view and explosion (once per run), and the level-start tilemap.
+- **F3 performance overlay:**
+  - FPS, plus frame / logic / render time (average and worst over the last ~1.5 s);
+  - a frame-time graph with the 16.7 ms line;
+  - bullets / particles / enemy views in use against their pools;
+  - pickups, display objects, and the audio state (voices, current track).
+- **Measured** (desktop CPU, worst case of a phase-2 boss, 14 enemies, 93 bullets, 56 particles, 730 objects): **0.9 ms per frame on average, 1.5 ms at the 95th percentile, 4.1 ms worst**, against a 16.7 ms budget. That leaves ~4× headroom for a mid-range phone (GPU time not included).
+- **End-to-end check:** a scripted bot (pathfinding between rooms, avoiding lava, pistol plus sword against Shield Beetles, invulnerable so it tests flow, not difficulty) played seed "bot1" from level 1 to Victory: 15 combat rooms, 29 waves, 229 kills, chests opened, Gravemaw defeated, portals working. There were no errors, no stuck rooms, and no enemy or player inside a wall. No game bugs were found. Its first attempt stalled because the bot itself only used the pistol against Shield Beetles, whose armour blocks frontal shots as designed.
