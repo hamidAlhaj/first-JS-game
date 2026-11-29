@@ -1,0 +1,29 @@
+/** Hero stats — values from docs/GAME_DESIGN.md. */
+
+export interface HeroConfig {
+  readonly id: string;
+  readonly name: string;
+  readonly maxHealth: number;
+  readonly maxShield: number;
+  readonly maxEnergy: number;
+  /** Movement speed in px/s. */
+  readonly speed: number;
+  /** Shield regenerates after this many seconds without damage. */
+  readonly shieldRegenDelay: number;
+  /** Shield points regenerated per second. */
+  readonly shieldRegenPerSecond: number;
+  /** Invulnerability after taking a hit, in seconds. */
+  readonly hitInvulnerability: number;
+}
+
+export const HERO_ALAA: HeroConfig = {
+  id: 'alaa',
+  name: 'Alaa',
+  maxHealth: 7,
+  maxShield: 4,
+  maxEnergy: 200,
+  speed: 90,
+  shieldRegenDelay: 3,
+  shieldRegenPerSecond: 1,
+  hitInvulnerability: 0.6,
+};
