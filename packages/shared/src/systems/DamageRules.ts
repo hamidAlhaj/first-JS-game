@@ -10,7 +10,7 @@ import type { World } from '../world/World';
  * Returns true if the hit landed.
  */
 export function damagePlayer(world: World, player: PlayerState, amount: number): boolean {
-  if (player.state !== 'alive' || player.invulnTimer > 0 || amount <= 0) return false;
+  if (player.state !== 'alive' || player.invulnTimer > 0 || player.skillInvulnerable || amount <= 0) return false;
   const hero = HEROES[player.heroId];
 
   const shieldDamage = Math.min(player.shield, amount);

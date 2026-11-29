@@ -41,6 +41,18 @@ export interface PlayerState extends EntityState {
   timeSinceHit: number;
   /** Fractional shield regen accumulated towards the next point. */
   shieldRegenProgress: number;
+
+  /** Skill id (from the hero). */
+  skillId: string;
+  /** Seconds until the skill can be used again (0 = ready). */
+  skillCooldown: number;
+  /** Seconds left of the skill's active phase (e.g. the dash). Movement and attacks wait. */
+  skillTimer: number;
+  /** Direction of the active skill (unit vector). */
+  skillDirX: number;
+  skillDirY: number;
+  /** Damage is ignored while true (Golden Surge dash). */
+  skillInvulnerable: boolean;
 }
 
 export function createPlayerState(
@@ -77,5 +89,11 @@ export function createPlayerState(
     invulnTimer: 0,
     timeSinceHit: 0,
     shieldRegenProgress: 0,
+    skillId: hero.skillId,
+    skillCooldown: 0,
+    skillTimer: 0,
+    skillDirX: 1,
+    skillDirY: 0,
+    skillInvulnerable: false,
   };
 }

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ENEMY_SPAWN_TIME, RENDER, beamEnd, getEnemy } from '@alaa/shared';
+import { ENEMY_SPAWN_TIME, GOLDEN_SURGE_COLORS, RENDER, SURGE_FX, beamEnd, getEnemy } from '@alaa/shared';
 import type { EnemyConfig, EnemyState, TileGrid } from '@alaa/shared';
 import { enemyVisual } from '../assets/entityTextures';
 
@@ -141,6 +141,7 @@ export class EnemyView {
     else this.sprite.clearTint();
 
     this.drawTelegraph(x, feetY - lift, timeMs);
+    this.drawStun(x, feetY - lift, timeMs);
     this.drawHpBar(x, feetY - lift);
   }
 
@@ -197,6 +198,18 @@ export class EnemyView {
       }
       default:
         break;
+    }
+  }
+
+  /** Stunned (Golden Surge): little gold sparks circling above the head. */
+  private drawStun(x: number, bodyBottom: number, timeMs: number): void {
+    if (this.state.stunTimer <= 0 || this.state.state !== 'alive') return;
+    const top = bodyBottom - this.sprite.displayHeight - 2;
+    const g = this.overlay;
+    for (let i = 0; i < SURGE_FX.stunSparks; i++) {
+      const a = timeMs * 0.012 + (i / SURGE_FX.stunSparks) * Math.PI * 2;
+      g.fillStyle(i === 0 ? GOLDEN_SURGE_COLORS.spark : GOLDEN_SURGE_COLORS.core, 1);
+      g.fillCircle(x + Math.cos(a) * 5, top + Math.sin(a) * 1.5, 1);
     }
   }
 

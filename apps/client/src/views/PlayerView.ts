@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { DEG_TO_RAD, RENDER, getWeapon } from '@alaa/shared';
+import { DEG_TO_RAD, RENDER, SURGE_FX, getWeapon } from '@alaa/shared';
 import type { HeroConfig, PlayerState } from '@alaa/shared';
 import { weaponTexture } from '../assets/entityTextures';
 
@@ -80,8 +80,12 @@ export class PlayerView {
     this.sprite.setDepth(feetY);
     this.sprite.setAngle(dead && !this.hasAnims ? 90 : 0);
     // invulnerability blink
-    const blinkOff = s.invulnTimer > 0 && Math.floor(timeMs / RENDER.blinkPeriodMs) % 2 === 0;
+    const dashing = s.skillTimer > 0;
+    const blinkOff = !dashing && s.invulnTimer > 0 && Math.floor(timeMs / RENDER.blinkPeriodMs) % 2 === 0;
     this.sprite.setAlpha(blinkOff ? 0.25 : 1);
+    // golden glow while the Golden Surge dash is active
+    if (dashing) this.sprite.setTint(SURGE_FX.dashTint);
+    else this.sprite.clearTint();
     this.shadow.setPosition(x, feetY);
     this.shadow.setDepth(feetY - 0.5);
 

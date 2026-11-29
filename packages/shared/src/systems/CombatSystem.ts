@@ -34,7 +34,8 @@ export class CombatSystem {
       this.cutBullets(world, player, weapon);
     }
 
-    if (!cmd.attack || !weapon || player.attackCooldown > 0) return;
+    // no attacks while a skill drives the body (e.g. mid-dash)
+    if (!cmd.attack || !weapon || player.attackCooldown > 0 || player.skillTimer > 0) return;
     if (player.energy < weapon.energyCost) return;
     player.energy -= weapon.energyCost;
     player.attackCooldown = 1 / weapon.fireRate;

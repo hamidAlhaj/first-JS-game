@@ -30,4 +30,8 @@ export type CombatEvent =
   | { type: 'waveStarted'; roomId: string; wave: number; waves: number }
   | { type: 'roomCleared'; roomId: string; x: number; y: number }
   | { type: 'chestOpened'; chestId: string; content: ChestContent; x: number; y: number }
-  | { type: 'portalEntered'; playerId: string };
+  | { type: 'portalEntered'; playerId: string }
+  | { type: 'skillStarted'; playerId: string; skillId: string; x: number; y: number; angle: number }
+  | { type: 'skillEnded'; playerId: string; skillId: string; x: number; y: number }
+  /** Chain lightning path: points[0] is the caster, then each enemy hit in order. */
+  | { type: 'chainLightning'; playerId: string; points: { x: number; y: number }[]; targetIds: string[] };

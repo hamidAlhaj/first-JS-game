@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import {
   BulletSystem,
   CAMERA_LERP,
-  CombatSystem,
   DungeonGenerator,
   ENEMY_BULLET,
   ENEMY_ROSTER,
@@ -12,14 +11,16 @@ import {
   LEVEL_COUNT,
   LOGIC_HZ,
   LootSystem,
+  PlayerController,
+  SURGE_FX,
   RoomController,
   STARTING_LOADOUT,
   SeededRng,
-  applyPlayerMovement,
   boxHitsWall,
   createDungeonWorld,
   createPlayerState,
   getEnemy,
+  getSkill,
   getLevel,
   hasLineOfSight,
   pointInWall,
@@ -42,6 +43,7 @@ import { EnemyView } from '../views/EnemyView';
 import { PickupViews } from '../views/PickupViews';
 import { PlayerView } from '../views/PlayerView';
 import { PropViews } from '../views/PropViews';
+import { SkillEffects } from '../views/SkillEffects';
 import { TileGridRenderer } from '../views/RoomRenderer';
 import { SceneKeys } from './SceneKeys';
 import type { GameOverData } from './GameOverScene';
@@ -88,7 +90,7 @@ export interface MinimapSource {
 export class GameScene extends Phaser.Scene {
   private readonly loop = new FixedTimestep();
   private readonly virtualInput = new VirtualInputState();
-  private readonly combat = new CombatSystem();
+  private readonly playerController = new PlayerController();
   private readonly bulletSystem = new BulletSystem();
   private readonly enemyAI = new EnemyAISystem();
   private readonly loot = new LootSystem();
@@ -106,6 +108,7 @@ export class GameScene extends Phaser.Scene {
   private pickupViews!: PickupViews;
   private propViews!: PropViews;
   private effects!: CombatEffects;
+  private skillEffects!: SkillEffects;
   private inputSystem!: InputSystem;
   private kills = 0;
   /** Run time carried from earlier levels, s. */
@@ -190,6 +193,7 @@ export class GameScene extends Phaser.Scene {
     this.bulletViews = new BulletViews(this, this.world.bullets);
     this.pickupViews = new PickupViews(this, this.world.pickups);
     this.effects = new CombatEffects(this);
+    this.skillEffects = new SkillEffects(this);
 
     const cam = this.cameras.main;
     const ts = dungeon.grid.tileSize;
@@ -220,6 +224,7 @@ export class GameScene extends Phaser.Scene {
     this.bulletViews.render(alpha);
     this.pickupViews.render(time);
     this.propViews.render(time);
+    this.skillEffects.render(time);
   }
 
   /** Ends the run and shows the results screen. */
@@ -236,9 +241,12 @@ export class GameScene extends Phaser.Scene {
     const local = this.localPlayer;
     if (local) {
       const cmd = this.inputSystem.sample(tick, local.x, local.y);
+      const x0 = local.x;
+      const y0 = local.y;
+      const wasDashing = local.skillTimer > 0;
       // Phase 2: commands for remote players arrive from the server instead.
-      applyPlayerMovement(local, cmd, HERO_ALAA, this.world.grid, dt);
-      this.combat.updatePlayer(this.world, local, cmd, dt);
+      this.playerController.step(this.world, local, cmd, dt);
+      if (wasDashing || local.skillTimer > 0) this.dashTrail(local, x0, y0, tick);
     }
     this.roomController.update(this.world, dt);
     this.enemyAI.update(this.world, dt);
@@ -300,9 +308,30 @@ export class GameScene extends Phaser.Scene {
       case 'portalEntered':
         this.onPortal();
         break;
+      case 'skillStarted':
+        this.cameras.main.shake(60, 0.002);
+        break;
+      case 'chainLightning':
+        this.skillEffects.addChain(e.points);
+        if (e.targetIds.length > 0) this.cameras.main.shake(120, 0.004);
+        break;
       default:
         break;
     }
+  }
+
+  /** Skill cooldown for the HUD: seconds left and the full cooldown. */
+  get skillCooldown(): { left: number; total: number } {
+    const p = this.localPlayer;
+    const total = getSkill(p?.skillId)?.cooldown ?? 1;
+    return { left: p?.skillCooldown ?? 0, total };
+  }
+
+  /** Golden Surge trail for one logic step of the dash, plus an afterimage every few ticks. */
+  private dashTrail(p: PlayerState, x0: number, y0: number, tick: number): void {
+    this.skillEffects.addTrail(x0, y0, p.x, p.y);
+    const view = this.playerViews.get(p.id);
+    if (view && tick % SURGE_FX.ghostEveryTicks === 0) this.skillEffects.addGhost(view.sprite);
   }
 
   private refreshDoors(roomId: string): void {

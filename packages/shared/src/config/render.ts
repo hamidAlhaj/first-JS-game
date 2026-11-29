@@ -49,6 +49,25 @@ export const RENDER = {
   pickupPool: 64,
 } as const;
 
+/** Golden Surge visuals. */
+export const SURGE_FX = {
+  /** Lightning is drawn this high above the ground (body height). */
+  lift: 8,
+  trailLifeMs: 260,
+  boltLifeMs: 300,
+  /** Jagged segment length and sideways jitter, px. */
+  segment: 6,
+  jitter: 3,
+  /** Re-jag the bolts this often for flicker, ms. */
+  flickerMs: 45,
+  ghostEveryTicks: 2,
+  ghostLifeMs: 220,
+  ghostPool: 8,
+  /** Gold tint on Alaa while dashing. */
+  dashTint: 0xffe08a,
+  stunSparks: 3,
+} as const;
+
 /** Minimap (top-right): one layout cell = `cell` px, rooms drawn `room` px square. */
 export const MINIMAP = {
   right: 474,

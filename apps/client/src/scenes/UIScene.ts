@@ -90,6 +90,10 @@ export class UIScene extends Phaser.Scene {
     }
     this.touchControls?.update();
     if (player) this.touchControls?.swap.setIcon(Hud.weaponIconFor(player));
+    const cd = game.skillCooldown;
+    const left = cd.total > 0 ? cd.left / cd.total : 0;
+    this.hud.setSkillCooldown(left);
+    this.touchControls?.skill.setCooldown(left);
 
     if (this.debugText.visible) {
       const pos = player ? `${player.x.toFixed(0)},${player.y.toFixed(0)}` : '-';

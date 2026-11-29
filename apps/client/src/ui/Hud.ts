@@ -4,6 +4,7 @@ import type { PlayerState } from '@alaa/shared';
 import { TextureKeys } from '../assets/manifest';
 import { weaponTexture } from '../assets/entityTextures';
 import { Theme } from '../config/theme';
+import { CooldownRadial } from './CooldownRadial';
 
 interface BarStyle {
   fill: number;
@@ -30,6 +31,7 @@ export class Hud {
   private readonly coinText: Phaser.GameObjects.Text;
   private readonly weaponIcon: Phaser.GameObjects.Image | null = null;
   private readonly weaponHint: Phaser.GameObjects.Text | null = null;
+  private readonly skillRadial: CooldownRadial | null = null;
   private lastKey = '';
 
   constructor(scene: Phaser.Scene, showWeaponSlot: boolean, coinY: number = HUD.coinY) {
@@ -88,7 +90,22 @@ export class Hud {
         })
         .setOrigin(1, 1)
         .setResolution(4);
+
+      // skill slot (left of the weapon slot) with radial cooldown
+      const sx = HUD.weaponSlotX - s - 4;
+      scene.add.rectangle(sx, HUD.weaponSlotY, s, s, 0x000000, 0.45).setStrokeStyle(1, 0xffd54a, 0.5);
+      scene.add.image(sx, HUD.weaponSlotY - 1, TextureKeys.IconSkill).setScale(0.75);
+      this.skillRadial = new CooldownRadial(scene, sx, HUD.weaponSlotY - 1, s / 2 - 3);
+      scene.add
+        .text(sx + s / 2 - 2, HUD.weaponSlotY + s / 2 - 1, 'SPC', { fontFamily: Theme.fontFamily, fontSize: '6px', color: Theme.textDim })
+        .setOrigin(1, 1)
+        .setResolution(4);
     }
+  }
+
+  /** Desktop skill slot cooldown: `left` = 0 ready … 1 just used. */
+  setSkillCooldown(left: number): void {
+    this.skillRadial?.set(left);
   }
 
   update(player: PlayerState | undefined): void {

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { CooldownRadial } from './CooldownRadial';
 
 export interface TouchButtonConfig {
   x: number;
@@ -19,6 +20,8 @@ export class TouchButton extends Phaser.GameObjects.Container {
   private readonly bg: Phaser.GameObjects.Arc;
   private icon: Phaser.GameObjects.Image | null = null;
   private readonly iconMaxSize: number;
+  private readonly radius: number;
+  private cooldown: CooldownRadial | null = null;
 
   /** Fired on press (for edge-triggered actions such as skill/swap). */
   onPress: (() => void) | null = null;
@@ -27,6 +30,7 @@ export class TouchButton extends Phaser.GameObjects.Container {
     super(scene, config.x, config.y);
     this.bg = scene.add.circle(0, 0, config.radius, config.color, 0.35).setStrokeStyle(2, 0xffffff, 0.6);
     this.add(this.bg);
+    this.radius = config.radius;
     this.iconMaxSize = config.radius * 1.3;
     if (config.icon) {
       this.icon = scene.add.image(0, 0, config.icon);
@@ -55,6 +59,12 @@ export class TouchButton extends Phaser.GameObjects.Container {
 
   get isHeld(): boolean {
     return this.pointerId !== null;
+  }
+
+  /** Radial cooldown overlay (created on first use). `left` = 0 ready … 1 just used. */
+  setCooldown(left: number): void {
+    if (!this.cooldown) this.cooldown = new CooldownRadial(this.scene, 0, 0, this.radius, this);
+    this.cooldown.set(left);
   }
 
   /** Replace the icon texture (e.g. current weapon on the swap button). */
