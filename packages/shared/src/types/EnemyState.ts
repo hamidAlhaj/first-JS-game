@@ -1,18 +1,103 @@
-import type { EntityState } from './EntityState';
+import { ENEMY_SPAWN_TIME, ELITE } from '../config/enemies';
 import type { EnemyConfig } from '../config/enemies';
+import type { EntityState } from './EntityState';
 
-export type EnemyLifeState = 'alive' | 'dead';
+/** spawning → alive → dead. Spawning enemies are untargetable and harmless. */
+export type EnemyLifeState = 'spawning' | 'alive' | 'dead';
 
-/** Serializable enemy state (step 4 adds AI fields). */
+/** What the AI is doing right now (renderers use it for telegraphs). */
+export type EnemyAction = 'idle' | 'move' | 'windup' | 'attack' | 'cooldown';
+
+/** Serializable enemy state. */
 export interface EnemyState extends EntityState {
   typeId: string;
   hp: number;
   maxHp: number;
   radius: number;
   state: EnemyLifeState;
+  elite: boolean;
+  /** Seconds left in the spawn effect. */
+  spawnTimer: number;
+
+  /** Desired velocity chosen by the AI this step, px/s. */
+  moveX: number;
+  moveY: number;
+  /** Knockback velocity, decays over time, px/s. */
+  kbX: number;
+  kbY: number;
+  /** Actual movement last step (for animation), px/s. */
+  vx: number;
+  vy: number;
+  facing: 1 | -1;
+  /** Aim / heading in radians (beetle armor direction, drone laser, fans). */
+  aimAngle: number;
+
+  action: EnemyAction;
+  /** Seconds left in the current action. */
+  actionTimer: number;
+  /** Seconds until the next attack may start. */
+  attackTimer: number;
+  /** Generic per-behaviour timer (bat wobble, wisp drift change...). */
+  auxTimer: number;
+  targetId: string | null;
+  /** Attacks performed so far (patterns that alternate). */
+  attackCount: number;
+  enraged: boolean;
+  /** Seconds of stun left (Golden Surge, step 6). */
+  stunTimer: number;
 }
 
-export function createEnemyState(id: string, config: EnemyConfig, x: number, y: number, hpMultiplier = 1): EnemyState {
-  const hp = Math.round(config.hp * hpMultiplier);
-  return { id, typeId: config.id, x, y, hp, maxHp: hp, radius: config.radius, state: 'alive' };
+export interface EnemySpawnOptions {
+  hpMultiplier?: number;
+  elite?: boolean;
+  /** Skip the spawn effect (e.g. mini slimes from a split). */
+  instant?: boolean;
+}
+
+export function createEnemyState(
+  id: string,
+  config: EnemyConfig,
+  x: number,
+  y: number,
+  options: EnemySpawnOptions = {},
+): EnemyState {
+  const elite = options.elite ?? false;
+  const hp = Math.max(1, Math.round(config.hp * (options.hpMultiplier ?? 1) * (elite ? ELITE.hpMultiplier : 1)));
+  const instant = options.instant ?? false;
+  return {
+    id,
+    typeId: config.id,
+    x,
+    y,
+    hp,
+    maxHp: hp,
+    radius: config.radius,
+    state: instant ? 'alive' : 'spawning',
+    elite,
+    spawnTimer: instant ? 0 : ENEMY_SPAWN_TIME,
+    moveX: 0,
+    moveY: 0,
+    kbX: 0,
+    kbY: 0,
+    vx: 0,
+    vy: 0,
+    facing: 1,
+    aimAngle: 0,
+    action: 'idle',
+    actionTimer: 0,
+    // stagger first attacks so a wave doesn't fire in sync
+    attackTimer: 0.8 + (hashId(id) % 100) / 100,
+    auxTimer: 0,
+    targetId: null,
+    attackCount: 0,
+    enraged: false,
+    stunTimer: 0,
+  };
+}
+
+/** Small deterministic hash so the stagger is the same on every machine. */
+function hashId(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return h;
 }

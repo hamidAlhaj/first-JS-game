@@ -42,3 +42,30 @@ Choices that the design docs did not specify. Change them freely — just update
 - **Visual lift:** logic positions are on the ground (feet). Bullets are drawn 7 px higher and the weapon is held 7 px above the feet, so shots appear to leave the hand (`RENDER` in `shared/config/render.ts`).
 - **HUD:** bars top-left with numbers (♥ health, ◆ shield, ✦ energy). Coins are top-right. On desktop a weapon slot box sits bottom-right with a "Q" hint; on touch the swap button shows the weapon in hand. The debug readout moved behind **F3** (it becomes the performance overlay in step 9).
 - **Test-room helpers (removed or replaced in steps 4–5):** a training dummy (40 HP, respawns 1.5 s after it dies) and, in dev builds only, **F4**, which fires a fan of 5 enemy bullets at the player to test shield, blink and sword cuts.
+
+## Step 4 — enemies (2026-11-29)
+
+- **7th enemy "Pyre Fiend"** (requested): added to GAME_DESIGN.md, ART_SPEC.md, `shared/config/enemies.ts` and the manifest. It's the first real art: `public/assets/enemies/pyre_fiend.png` (48×48, loaded with `useFile: true`, drawn at 24×24 via the new manifest field `displayScale: 0.5` with nearest-neighbor filtering). The PNG was made from the pasted 576×576 image (an exact 12× upscale), scaled down with nearest-neighbor, with the flat background cleared by flood fill from the edges.
+- **Fake animation for all enemies** until real frames exist: walk bob + slight tilt, hover bob for flyers, squash/stretch when an attack is released (plus anticipation squash during the windup), white hit flash, a red flash when the Pyre Fiend enrages, and a death pop (white silhouette swells and fades, with a particle burst).
+- **Mini Slime** (2 HP, hidden 8th config) is what a Moss Slime splits into. It reuses the slime art at 0.6 scale and drops less (0–1 energy, 20% coin, no potion), so one slime doesn't flood the floor.
+- **Contact damage 1:** slime, mini slime, bat, beetle, Pyre Fiend. Archer, wisp and drone are harmless to touch (they keep their distance).
+- **Every attack is telegraphed** (STYLE_REFERENCE):
+  - Slime: squash before each hop.
+  - Bat: hover-and-shake for 0.35 s before diving.
+  - Archer: glowing bow tip for 0.35 s.
+  - Wisp: growing ring for 0.6 s.
+  - Drone: locked red line for 0.8 s.
+  - Pyre Fiend: stops and glows for 0.35 s.
+- **Attack intervals include the telegraph**, so the archer shoots every 1.5 s, the Pyre Fiend fires every 2 s and the wisp rings every 3 s, as written in GAME_DESIGN. Measured cadences can run 1 tick (17 ms) long.
+- **Numbers the design left open:**
+  - Speeds (px/s): slime hop 70, bat 55 cruise / 160 dive, archer 35, beetle 28, wisp 18, drone 32, Pyre Fiend 32.
+  - Bullet speeds (px/s): arrows 75, embers 55, fireballs 65.
+  - Beetle armor covers a 120° front arc and turns at 1.5 rad/s, so you can circle it.
+  - The drone keeps ~110 px away, its beam reaches 240 px and stops at walls.
+  - Wisp rings alternate their rotation, so standing in a gap isn't always safe.
+- **Hit reactions:** pistol hits push enemies 3 px, sword hits 8 px (knockback decays smoothly; walls stop it). Pistol bullets into the beetle's front deal 0 (a "0" pops up); the sword ignores the armor.
+- **Loot:** an energy orb restores 4 energy, a coin is worth 1, a small potion heals 2 HP. Pickups scatter, then fly to any living player within 40 px. Potions are only picked up when hurt. Elites drop twice. Pickups don't expire yet.
+- **Spawning:** enemies spend 0.5 s spawning (flickering grow-in, ring on the floor). During that time they can't be targeted and are harmless. Their first attack is staggered by a deterministic per-id offset, so a group doesn't fire in sync.
+- **Level data is ready but not used yet:** each enemy has `spawn` rules per level (Pyre Fiend: L2 weight 0.3 with `maxPerWave: 1`, L3 weight 1), and elites (L2+, 10%, 2× HP, 2× drops) roll from `world.level`. The room/wave spawner (steps 5 and 7) reads these.
+- **Debug (dev builds only):** **F1** spawns the next of the 7 types near the player (toast shows "F1: Cave Bat (2/7)"), **Shift+F1** spawns all 7 at once, **Alt+F1** spawns the next one as an elite. F4 (enemy bullet fan) stays.
+- **Test room:** the training dummy is gone. The room starts with 2 Moss Slimes, a Cave Bat and a Bone Archer so the build stays playable until real rooms arrive in step 5.

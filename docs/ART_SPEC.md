@@ -8,7 +8,7 @@ The game runs at **480×270** pixels and is scaled up with sharp pixels (no smoo
 | Floor/wall tiles | 16×16 | Tileset PNG, grid 16, no spacing |
 | Hero | 16×24 (frame) | Feet at bottom-center |
 | Small enemies (slime, bat) | 16×16 | |
-| Medium enemies (archer, beetle, wisp, drone) | 24×24 | |
+| Medium enemies (archer, beetle, wisp, drone, pyre fiend) | 24×24 | Pyre Fiend art is drawn at 48×48 (2×) and shown at 24×24 with nearest-neighbor scaling |
 | Boss | 48×48 (frame) | |
 | Weapons (held) | 16×8 to 24×12 | Drawn pointing RIGHT; the game rotates them. Handle/pivot marked in notes |
 | Bullets | 4×4 to 8×8 | Very bright, high contrast |
@@ -34,6 +34,9 @@ Style: 1 px dark outline, limited palette per level, light from top-left. Charac
 characters/alaa.png            + alaa.json   (sheet + frame data, e.g. Aseprite JSON export)
 enemies/moss_slime.png         + .json
 enemies/cave_bat.png ...
+enemies/pyre_fiend.png         (48x48, single frame for now: white three-legged fiend, red flame mane,
+                               three blue eyes, black teeth. Until frames exist the game fakes
+                               walk bob, squash/stretch on fire, hit flash and death pop)
 bosses/gravemaw.png            + .json
 weapons/old_pistol.png
 weapons/iron_sword.png

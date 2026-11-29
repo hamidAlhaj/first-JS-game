@@ -23,6 +23,30 @@ export const RENDER = {
   /** Short spark when a bullet hits a wall or is cut. */
   sparkMs: 120,
   sparkPool: 32,
+
+  /** Enemy fake animation (until real frames exist). */
+  enemyBobPx: 1.5,
+  enemyBobSpeed: 0.018,
+  enemyTiltDeg: 4,
+  /** Flying enemies hover this high above their shadow, with a gentle bob. */
+  flyLift: 6,
+  flyBobPx: 1.5,
+  /** Squash/stretch when an enemy attacks. */
+  squashMs: 180,
+  squashAmount: 0.28,
+  /** Anticipation squash while winding up. */
+  windupSquash: 0.12,
+  enrageFlashMs: 260,
+  /** Death pop: scale up and fade. */
+  deathPopMs: 200,
+  deathPopScale: 1.6,
+  deathParticles: 8,
+  deathPool: 12,
+  laserMs: 160,
+  eliteTint: 0xff9c9c,
+  eliteScale: 1.15,
+  pickupBobPx: 1,
+  pickupPool: 64,
 } as const;
 
 /** HUD layout (480x270 screen px). */

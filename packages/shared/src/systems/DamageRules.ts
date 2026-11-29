@@ -1,3 +1,4 @@
+import { KNOCKBACK_DECAY } from '../config/enemies';
 import { HEROES } from '../config/player';
 import type { EnemyState } from '../types/EnemyState';
 import type { PlayerState } from '../types/PlayerState';
@@ -28,16 +29,34 @@ export function damagePlayer(world: World, player: PlayerState, amount: number):
   return true;
 }
 
-/** Damage to an enemy. Returns true if it died from this hit. */
-export function damageEnemy(world: World, enemy: EnemyState, amount: number): boolean {
+/** Push an enemy `distance` px (in total, decaying) in direction `angle`. */
+export function applyKnockback(enemy: EnemyState, angle: number, distance: number): void {
+  if (distance <= 0) return;
+  enemy.kbX += Math.cos(angle) * distance * KNOCKBACK_DECAY;
+  enemy.kbY += Math.sin(angle) * distance * KNOCKBACK_DECAY;
+}
+
+/**
+ * Damage to an enemy, hit from direction `angle` (the direction the hit travels).
+ * Returns true if it died from this hit.
+ */
+export function damageEnemy(world: World, enemy: EnemyState, amount: number, angle: number, knockback: number): boolean {
   if (enemy.state !== 'alive' || amount <= 0) return false;
   enemy.hp = Math.max(0, enemy.hp - amount);
-  world.events.push({ type: 'enemyHit', targetId: enemy.id, damage: amount, x: enemy.x, y: enemy.y });
+  world.events.push({ type: 'enemyHit', targetId: enemy.id, damage: amount, x: enemy.x, y: enemy.y, angle });
   if (enemy.hp <= 0) {
     enemy.state = 'dead';
-    world.events.push({ type: 'enemyKilled', targetId: enemy.id, typeId: enemy.typeId, x: enemy.x, y: enemy.y });
+    world.events.push({
+      type: 'enemyKilled',
+      targetId: enemy.id,
+      typeId: enemy.typeId,
+      elite: enemy.elite,
+      x: enemy.x,
+      y: enemy.y,
+    });
     return true;
   }
+  applyKnockback(enemy, angle, knockback);
   return false;
 }
 

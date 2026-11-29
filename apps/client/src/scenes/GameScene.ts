@@ -5,22 +5,26 @@ import {
   CombatSystem,
   DEFAULT_SEED,
   ENEMY_BULLET,
+  ENEMY_ROSTER,
+  EnemyAISystem,
   FixedTimestep,
   HERO_ALAA,
   LOGIC_HZ,
+  LootSystem,
   STARTING_LOADOUT,
   SeededRng,
-  TRAINING_DUMMY,
   applyPlayerMovement,
-  createEnemyState,
+  boxHitsWall,
   createPlayerState,
   createTestRoom,
   createWorld,
+  getEnemy,
   hasLineOfSight,
   pointInWall,
   spawnBullet,
+  spawnEnemy,
 } from '@alaa/shared';
-import type { CombatEvent, EnemyState, PlayerState, World } from '@alaa/shared';
+import type { CombatEvent, PlayerState, World } from '@alaa/shared';
 import { TextureKeys } from '../assets/manifest';
 import { VirtualInputState } from '../input/VirtualInputState';
 import { isTouchMode } from '../input/touchMode';
@@ -29,6 +33,7 @@ import { TickScheduler } from '../systems/TickScheduler';
 import { BulletViews } from '../views/BulletViews';
 import { CombatEffects } from '../views/CombatEffects';
 import { EnemyView } from '../views/EnemyView';
+import { PickupViews } from '../views/PickupViews';
 import { PlayerView } from '../views/PlayerView';
 import { renderTileGrid } from '../views/RoomRenderer';
 import { SceneKeys } from './SceneKeys';
@@ -37,10 +42,20 @@ import type { UISceneData } from './UIScene';
 
 /** Logic seconds between the player's death and the Game Over screen. */
 const DEATH_SCREEN_DELAY = 1.2;
-/** Debug: training dummy respawn delay (logic seconds). */
-const DUMMY_RESPAWN_DELAY = 1.5;
 /** Debug (F4): enemy bullets fired at the player from this distance. */
 const DEBUG_VOLLEY = { distance: 110, count: 5, spreadDeg: 24 } as const;
+/** Debug (F1): spawn distances tried around the player, px. */
+const DEBUG_SPAWN_DISTANCES = [80, 64, 100, 48] as const;
+/** Test-room starter group (replaced by real room waves in step 5), tile coordinates. */
+const STARTER_GROUP: readonly (readonly [string, number, number])[] = [
+  ['moss_slime', 12, 15],
+  ['moss_slime', 31, 16],
+  ['cave_bat', 22, 20],
+  ['bone_archer', 36, 13],
+];
+
+/** Game event name used to show a short debug message on the HUD. */
+export const DEBUG_TOAST_EVENT = 'debug-toast';
 
 /**
  * Gameplay scene. Logic runs in `fixedUpdate` at LOGIC_HZ on the plain `World`;
@@ -51,6 +66,8 @@ export class GameScene extends Phaser.Scene {
   private readonly virtualInput = new VirtualInputState();
   private readonly combat = new CombatSystem();
   private readonly bulletSystem = new BulletSystem();
+  private readonly enemyAI = new EnemyAISystem();
+  private readonly loot = new LootSystem();
   private readonly scheduler = new TickScheduler();
 
   private world!: World;
@@ -58,10 +75,12 @@ export class GameScene extends Phaser.Scene {
   private readonly playerViews = new Map<string, PlayerView>();
   private readonly enemyViews = new Map<string, EnemyView>();
   private bulletViews!: BulletViews;
+  private pickupViews!: PickupViews;
   private effects!: CombatEffects;
   private inputSystem!: InputSystem;
   private kills = 0;
   private ending = false;
+  private debugSpawnIndex = 0;
 
   constructor() {
     super(SceneKeys.Game);
@@ -80,6 +99,10 @@ export class GameScene extends Phaser.Scene {
     return this.world.bullets.activeCount;
   }
 
+  get enemyCount(): number {
+    return this.world.enemies.size;
+  }
+
   create(): void {
     this.loop.reset();
     this.scheduler.clear();
@@ -88,10 +111,11 @@ export class GameScene extends Phaser.Scene {
     this.enemyViews.clear();
     this.kills = 0;
     this.ending = false;
+    this.debugSpawnIndex = 0;
 
     const levelRng = new SeededRng(DEFAULT_SEED);
     const room = createTestRoom();
-    this.world = createWorld(room.grid, levelRng.int(0, 0xffffffff));
+    this.world = createWorld(room.grid, levelRng.int(0, 0xffffffff), 1);
     renderTileGrid(this, room.grid, TextureKeys.TilesLevel1, levelRng.fork('tiles'));
 
     const player = createPlayerState(this.world.ids.next('player'), HERO_ALAA, room.spawnX, room.spawnY, STARTING_LOADOUT);
@@ -100,13 +124,17 @@ export class GameScene extends Phaser.Scene {
     const view = new PlayerView(this, player, HERO_ALAA, TextureKeys.Alaa);
     this.playerViews.set(player.id, view);
 
-    this.spawnTrainingDummy(room.spawnX + 96, room.spawnY + 24);
+    const ts = room.grid.tileSize;
+    for (const [type, c, r] of STARTER_GROUP) spawnEnemy(this.world, type, (c + 0.5) * ts, (r + 0.5) * ts);
+    this.world.events.length = 0;
+    this.syncEnemyViews();
 
     this.bulletViews = new BulletViews(this, this.world.bullets);
+    this.pickupViews = new PickupViews(this, this.world.pickups);
     this.effects = new CombatEffects(this);
 
     const cam = this.cameras.main;
-    cam.setBounds(0, 0, room.grid.cols * room.grid.tileSize, room.grid.rows * room.grid.tileSize);
+    cam.setBounds(0, 0, room.grid.cols * ts, room.grid.rows * ts);
     cam.startFollow(view.sprite, true, CAMERA_LERP, CAMERA_LERP, 0, 8);
     cam.centerOn(player.x, player.y);
 
@@ -118,12 +146,7 @@ export class GameScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scene.stop(SceneKeys.UI));
 
     this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SceneKeys.Menu));
-    if (import.meta.env.DEV) {
-      this.input.keyboard?.on('keydown-F4', (e: KeyboardEvent) => {
-        e.preventDefault();
-        this.debugEnemyVolley();
-      });
-    }
+    if (import.meta.env.DEV) this.bindDebugKeys();
   }
 
   override update(time: number, delta: number): void {
@@ -131,6 +154,7 @@ export class GameScene extends Phaser.Scene {
     for (const v of this.playerViews.values()) v.render(alpha, time);
     for (const v of this.enemyViews.values()) v.render(alpha, time);
     this.bulletViews.render(alpha);
+    this.pickupViews.render(time);
   }
 
   /** Ends the run and shows the results screen. */
@@ -151,11 +175,14 @@ export class GameScene extends Phaser.Scene {
       applyPlayerMovement(local, cmd, HERO_ALAA, this.world.grid, dt);
       this.combat.updatePlayer(this.world, local, cmd, dt);
     }
+    this.enemyAI.update(this.world, dt);
     this.bulletSystem.update(this.world, dt);
+    this.loot.update(this.world, dt);
     this.scheduler.run(tick);
 
     for (const e of this.world.events) this.onEvent(e);
     this.world.events.length = 0;
+    this.syncEnemyViews();
   }
 
   private onEvent(e: CombatEvent): void {
@@ -170,10 +197,19 @@ export class GameScene extends Phaser.Scene {
       case 'enemyHit':
         this.enemyViews.get(e.targetId)?.flash();
         break;
-      case 'enemyKilled':
-        this.kills++;
-        if (e.typeId === TRAINING_DUMMY.id) this.respawnDummyLater(e.targetId);
+      case 'enemyAttack':
+        this.enemyViews.get(e.enemyId)?.squash();
         break;
+      case 'enemyEnraged':
+        this.enemyViews.get(e.enemyId)?.enrage();
+        this.cameras.main.shake(120, 0.003);
+        break;
+      case 'enemyKilled': {
+        this.kills++;
+        const view = this.enemyViews.get(e.targetId);
+        if (view) this.effects.deathPop({ ...view.snapshot, elite: e.elite });
+        break;
+      }
       case 'playerHit':
         this.cameras.main.shake(80, 0.004);
         break;
@@ -182,6 +218,19 @@ export class GameScene extends Phaser.Scene {
         break;
       default:
         break;
+    }
+  }
+
+  /** Create views for new enemies, destroy views of removed ones. */
+  private syncEnemyViews(): void {
+    for (const [id, view] of this.enemyViews) {
+      if (!this.world.enemies.has(id)) {
+        view.destroy();
+        this.enemyViews.delete(id);
+      }
+    }
+    for (const enemy of this.world.enemies.values()) {
+      if (!this.enemyViews.has(enemy.id)) this.enemyViews.set(enemy.id, new EnemyView(this, enemy, this.world.grid));
     }
   }
 
@@ -194,28 +243,60 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  // ---- test-room helpers (replaced by real rooms/enemies in steps 4–5) ----
+  // ---- debug tools (dev builds only) ----
 
-  private spawnTrainingDummy(x: number, y: number): EnemyState {
-    const dummy = createEnemyState(this.world.ids.next('enemy'), TRAINING_DUMMY, x, y);
-    this.world.enemies.set(dummy.id, dummy);
-    this.enemyViews.set(dummy.id, new EnemyView(this, dummy));
-    return dummy;
-  }
-
-  private respawnDummyLater(id: string): void {
-    this.scheduler.after(this.loop.tick, DUMMY_RESPAWN_DELAY, () => {
-      const old = this.world.enemies.get(id);
-      if (!old) return;
-      this.world.enemies.delete(id);
-      this.enemyViews.get(id)?.destroy();
-      this.enemyViews.delete(id);
-      this.spawnTrainingDummy(old.x, old.y);
+  private bindDebugKeys(): void {
+    this.input.keyboard?.on('keydown-F1', (e: KeyboardEvent) => {
+      e.preventDefault();
+      if (e.shiftKey) this.debugSpawnAll();
+      else this.debugSpawnNext(e.altKey);
+    });
+    this.input.keyboard?.on('keydown-F4', (e: KeyboardEvent) => {
+      e.preventDefault();
+      this.debugEnemyVolley();
     });
   }
 
-  /** Debug (F4): fan of enemy bullets aimed at the player, to test shield, blink and sword cuts. */
-  private debugEnemyVolley(): void {
+  /** F1: spawn the next of the 7 enemy types near the player (Alt+F1: as an elite). */
+  debugSpawnNext(elite = false): void {
+    const slot = this.debugSpawnIndex % ENEMY_ROSTER.length;
+    const typeId = ENEMY_ROSTER[slot];
+    this.debugSpawnIndex++;
+    if (!typeId) return;
+    const spot = this.findSpawnSpot(typeId, this.debugSpawnIndex);
+    if (!spot) return;
+    spawnEnemy(this.world, typeId, spot.x, spot.y, { elite });
+    const name = getEnemy(typeId)?.name ?? typeId;
+    this.game.events.emit(DEBUG_TOAST_EVENT, `F1: ${elite ? 'Elite ' : ''}${name} (${slot + 1}/${ENEMY_ROSTER.length})`);
+  }
+
+  /** Shift+F1: one of each of the 7 types in a ring around the player. */
+  debugSpawnAll(): void {
+    ENEMY_ROSTER.forEach((typeId, i) => {
+      const spot = this.findSpawnSpot(typeId, i);
+      if (spot) spawnEnemy(this.world, typeId, spot.x, spot.y);
+    });
+    this.game.events.emit(DEBUG_TOAST_EVENT, `F1: all ${ENEMY_ROSTER.length} enemy types`);
+  }
+
+  /** A floor spot near the player with room for the enemy and a clear line to the player. */
+  private findSpawnSpot(typeId: string, seedIndex: number): { x: number; y: number } | null {
+    const p = this.localPlayer;
+    const r = getEnemy(typeId)?.radius ?? 6;
+    if (!p) return null;
+    for (const dist of DEBUG_SPAWN_DISTANCES) {
+      for (let k = 0; k < 8; k++) {
+        const a = ((seedIndex * 3 + k) % 8) * (Math.PI / 4);
+        const x = p.x + Math.cos(a) * dist;
+        const y = p.y + Math.sin(a) * dist;
+        if (!boxHitsWall(this.world.grid, x, y, r, r) && hasLineOfSight(this.world.grid, x, y, p.x, p.y)) return { x, y };
+      }
+    }
+    return null;
+  }
+
+  /** F4: fan of enemy bullets aimed at the player, to test shield, blink and sword cuts. */
+  debugEnemyVolley(): void {
     const p = this.localPlayer;
     if (!p || p.state !== 'alive') return;
     // first of 8 directions (starting at the aim) with open floor and a clear line to the player
@@ -237,6 +318,7 @@ export class GameScene extends Phaser.Scene {
     for (let i = 0; i < DEBUG_VOLLEY.count; i++) {
       spawnBullet(this.world, {
         team: 'enemy',
+        kind: 'enemy',
         ownerId: 'debug',
         x: sx,
         y: sy,

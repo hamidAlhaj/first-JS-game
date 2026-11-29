@@ -1,8 +1,9 @@
-import type { BulletState, Team } from '../types/BulletState';
+import type { BulletKind, BulletState, Team } from '../types/BulletState';
 import type { World } from '../world/World';
 
 export interface BulletSpawn {
   team: Team;
+  kind: BulletKind;
   ownerId: string;
   x: number;
   y: number;
@@ -18,6 +19,7 @@ export function spawnBullet(world: World, s: BulletSpawn): BulletState | null {
   const b = world.bullets.acquire(world.ids.next('bullet'));
   if (!b) return null;
   b.team = s.team;
+  b.kind = s.kind;
   b.ownerId = s.ownerId;
   b.x = s.x;
   b.y = s.y;

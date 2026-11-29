@@ -12,10 +12,15 @@ export const BULLET_POOL_SIZE = 256;
 /** Player hurt circle radius (px), centred on the feet hitbox. */
 export const PLAYER_HURT_RADIUS = 5;
 
-/** Enemy bullet defaults (debug turret now, enemies in step 4). */
+/** Enemy bullet defaults. */
 export const ENEMY_BULLET = {
   speed: 90,
   damage: 1,
   radius: 4,
+  /** Arrows are thinner. */
+  arrowRadius: 3,
   lifetime: 4,
 } as const;
+
+/** A laser beam hits players within this distance of the beam line (px), plus the hurt radius. */
+export const LASER_HALF_WIDTH = 2;

@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { RENDER } from '@alaa/shared';
 import type { BulletPool } from '@alaa/shared';
+import { bulletTexture } from '../assets/entityTextures';
 import { TextureKeys } from '../assets/manifest';
 
 /**
@@ -52,7 +53,9 @@ export class BulletViews {
         this.shownIds[i] = b.id;
         this.prevX[i] = b.x;
         this.prevY[i] = b.y;
-        img.setTexture(b.team === 'player' ? TextureKeys.BulletPlayer : TextureKeys.BulletEnemy);
+        img.setTexture(bulletTexture(b.kind));
+        // arrows point along their flight; round bullets don't need rotating
+        img.setRotation(b.kind === 'arrow' ? Math.atan2(b.vy, b.vx) : 0);
         img.setVisible(true);
       }
       const px = this.prevX[i] ?? b.x;

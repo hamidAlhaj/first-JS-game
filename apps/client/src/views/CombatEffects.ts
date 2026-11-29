@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { DEG_TO_RAD, RENDER } from '@alaa/shared';
-import type { CombatEvent } from '@alaa/shared';
+import type { CombatEvent, PickupKind } from '@alaa/shared';
 
 const SLASH_COLOR = 0xf2f4ff;
 const MUZZLE_COLOR = 0xfff6a8;
@@ -9,6 +9,21 @@ const CUT_COLOR = 0xffd54a;
 const DAMAGE_COLOR = '#ffffff';
 const PLAYER_DAMAGE_COLOR = '#ff5a5a';
 const SHIELD_DAMAGE_COLOR = '#c8d0dc';
+const BLOCK_COLOR = '#9aa3ad';
+const LASER_CORE = 0xffffff;
+const LASER_GLOW = 0xff2e2e;
+const LASER_POOL = 4;
+const PICKUP_COLORS: Readonly<Record<PickupKind, number>> = { energy: 0x7fb8ff, coin: 0xffd54a, potion: 0xff6b6b };
+
+/** What the death pop needs to know about the enemy that just died. */
+export interface DeathSnapshot {
+  key: string;
+  scale: number;
+  x: number;
+  y: number;
+  flipX: boolean;
+  elite: boolean;
+}
 
 /**
  * Short-lived visual effects driven by CombatEvents: muzzle flash, sword arc,
@@ -19,8 +34,12 @@ export class CombatEffects {
   private readonly sparks: Phaser.GameObjects.Arc[] = [];
   private readonly slash: Phaser.GameObjects.Graphics;
   private readonly muzzle: Phaser.GameObjects.Arc;
+  private readonly lasers: Phaser.GameObjects.Graphics[] = [];
+  private nextLaser = 0;
+  private readonly ghosts: Phaser.GameObjects.Image[] = [];
   private nextNumber = 0;
   private nextSpark = 0;
+  private nextGhost = 0;
 
   constructor(private readonly scene: Phaser.Scene) {
     for (let i = 0; i < RENDER.damageNumberPool; i++) {
@@ -44,6 +63,35 @@ export class CombatEffects {
     }
     this.slash = scene.add.graphics().setDepth(9_500);
     this.muzzle = scene.add.circle(0, 0, 3, MUZZLE_COLOR).setDepth(9_000).setVisible(false);
+    for (let i = 0; i < LASER_POOL; i++) this.lasers.push(scene.add.graphics().setDepth(9_600).setVisible(false));
+    for (let i = 0; i < RENDER.deathPool; i++) {
+      this.ghosts.push(scene.add.image(0, 0, '__WHITE').setOrigin(0.5, 1).setDepth(9_000).setVisible(false));
+    }
+  }
+
+  /** Death pop: the sprite flashes white, swells and fades, with a burst of particles. */
+  deathPop(d: DeathSnapshot): void {
+    const g = this.ghosts[this.nextGhost];
+    this.nextGhost = (this.nextGhost + 1) % this.ghosts.length;
+    if (g) {
+      this.scene.tweens.killTweensOf(g);
+      g.setTexture(d.key).setPosition(d.x, d.y).setFlipX(d.flipX).setScale(d.scale).setAlpha(1).setVisible(true);
+      g.setTintFill(0xffffff);
+      this.scene.tweens.add({
+        targets: g,
+        scaleX: d.scale * RENDER.deathPopScale,
+        scaleY: d.scale * RENDER.deathPopScale * 0.7,
+        alpha: 0,
+        duration: RENDER.deathPopMs,
+        ease: 'Quad.easeOut',
+        onComplete: () => g.setVisible(false),
+      });
+    }
+    const midY = d.y - 6;
+    for (let i = 0; i < RENDER.deathParticles; i++) {
+      const a = (i / RENDER.deathParticles) * Math.PI * 2;
+      this.spark(d.x, midY, d.elite ? 0xff9c9c : 0xffffff, 2, Math.cos(a) * 12, Math.sin(a) * 12);
+    }
   }
 
   handle(e: CombatEvent): void {
@@ -56,6 +104,16 @@ export class CombatEffects {
         break;
       case 'enemyHit':
         this.damageNumber(e.x, e.y - 14, `${e.damage}`, DAMAGE_COLOR);
+        break;
+      case 'armorBlock':
+        this.spark(e.x, e.y - RENDER.bulletLift, 0xdfe6ee, 3);
+        this.damageNumber(e.x, e.y - 14, '0', BLOCK_COLOR);
+        break;
+      case 'laser':
+        this.laserBeam(e.x, e.y, e.x2, e.y2);
+        break;
+      case 'pickup':
+        this.spark(e.x, e.y - 3, PICKUP_COLORS[e.kind], 3);
         break;
       case 'playerHit':
         if (e.hpDamage > 0) this.damageNumber(e.x, e.y - 20, `-${e.hpDamage}`, PLAYER_DAMAGE_COLOR);
@@ -107,7 +165,7 @@ export class CombatEffects {
     });
   }
 
-  private spark(x: number, y: number, color: number, radius: number): void {
+  private spark(x: number, y: number, color: number, radius: number, driftX = 0, driftY = 0): void {
     const s = this.sparks[this.nextSpark];
     this.nextSpark = (this.nextSpark + 1) % this.sparks.length;
     if (!s) return;
@@ -115,10 +173,29 @@ export class CombatEffects {
     s.setPosition(x, y).setFillStyle(color).setRadius(radius).setScale(1).setAlpha(1).setVisible(true);
     this.scene.tweens.add({
       targets: s,
+      x: x + driftX,
+      y: y + driftY,
       scale: 0.1,
       alpha: 0,
-      duration: RENDER.sparkMs,
+      duration: RENDER.sparkMs + (driftX || driftY ? 120 : 0),
       onComplete: () => s.setVisible(false),
+    });
+  }
+
+  private laserBeam(x: number, y: number, x2: number, y2: number): void {
+    const g = this.lasers[this.nextLaser];
+    this.nextLaser = (this.nextLaser + 1) % this.lasers.length;
+    if (!g) return;
+    this.scene.tweens.killTweensOf(g);
+    g.clear().setAlpha(1).setVisible(true);
+    g.lineStyle(4, LASER_GLOW, 0.7).lineBetween(x, y, x2, y2);
+    g.lineStyle(1, LASER_CORE, 1).lineBetween(x, y, x2, y2);
+    g.fillStyle(LASER_CORE, 1).fillCircle(x2, y2, 2.5);
+    this.scene.tweens.add({
+      targets: g,
+      alpha: 0,
+      duration: RENDER.laserMs,
+      onComplete: () => g.setVisible(false),
     });
   }
 

@@ -20,16 +20,18 @@ export const TextureKeys = {
   ShieldBeetle: 'shield_beetle',
   EmberWisp: 'ember_wisp',
   RustDrone: 'rust_drone',
+  PyreFiend: 'pyre_fiend',
   // bosses
   Gravemaw: 'gravemaw',
-  // debug / test props
-  TrainingDummy: 'training_dummy',
   // weapons
   OldPistol: 'old_pistol',
   IronSword: 'iron_sword',
   // projectiles
   BulletPlayer: 'bullet_player',
   BulletEnemy: 'bullet_enemy',
+  BulletArrow: 'bullet_arrow',
+  BulletFireball: 'bullet_fireball',
+  BulletEmber: 'bullet_ember',
   // pickups & props
   Coin: 'pickup_coin',
   EnergyOrb: 'pickup_energy',
@@ -82,7 +84,8 @@ export type PlaceholderKind =
   | 'iconSwap'
   | 'joystickBase'
   | 'joystickThumb'
-  | 'dummy';
+  | 'pyreFiend'
+  | 'arrow';
 
 export interface TextureEntry {
   readonly key: TextureKey;
@@ -95,6 +98,11 @@ export interface TextureEntry {
   readonly frames: number;
   /** false = generate a placeholder; true = load `file` from public/assets. */
   readonly useFile: boolean;
+  /**
+   * Drawn at this scale (default 1). Lets art be authored at 2× and shown at game size
+   * with nearest-neighbor filtering, e.g. a 48×48 file shown as a 24×24 enemy.
+   */
+  readonly displayScale?: number;
   readonly placeholder: {
     readonly kind: PlaceholderKind;
     /** Colors used by the placeholder drawing, in drawing-specific order. */
@@ -149,20 +157,28 @@ export const TEXTURE_MANIFEST: readonly TextureEntry[] = [
   entry(TextureKeys.ShieldBeetle, 'enemies/shield_beetle.png', 'aseprite', [24, 24], 'beetle', [OUTLINE, '#7a4b2a', '#9fa7b0']),
   entry(TextureKeys.EmberWisp, 'enemies/ember_wisp.png', 'aseprite', [24, 24], 'wisp', [OUTLINE, '#ff7b25', '#ffe08a']),
   entry(TextureKeys.RustDrone, 'enemies/rust_drone.png', 'aseprite', [24, 24], 'drone', [OUTLINE, '#8d6e63', '#ff2e2e']),
+  // REAL ART: 48×48 original sprite shown at 24×24 (placeholder only used if the file fails to load)
+  {
+    ...entry(TextureKeys.PyreFiend, 'enemies/pyre_fiend.png', 'image', [48, 48], 'pyreFiend', [
+      OUTLINE, '#ece8e1', '#c8283a', '#7a1a28', '#4fc3ff', '#b9b3ad',
+    ]),
+    useFile: true,
+    displayScale: 0.5,
+  },
 
   // rusted iron golem: iron, rust, furnace glow, moss
   entry(TextureKeys.Gravemaw, 'bosses/gravemaw.png', 'aseprite', [48, 48], 'boss', [
     OUTLINE, '#6d6a6a', '#9c5a2e', '#57ff7a', '#4f7d3a',
   ]),
 
-  // straw training dummy (test room only)
-  entry(TextureKeys.TrainingDummy, 'props/training_dummy.png', 'image', [16, 24], 'dummy', [OUTLINE, '#c9a66b', '#8b5a2b']),
-
   entry(TextureKeys.OldPistol, 'weapons/old_pistol.png', 'image', [16, 8], 'pistol', [OUTLINE, '#7d7f86', '#6b4423']),
   entry(TextureKeys.IronSword, 'weapons/iron_sword.png', 'image', [24, 12], 'sword', [OUTLINE, '#cfd6dd', '#6b4423']),
 
   entry(TextureKeys.BulletPlayer, 'fx/bullet_player.png', 'image', [6, 6], 'bullet', [OUTLINE, '#fff6a8', '#ffffff']),
   entry(TextureKeys.BulletEnemy, 'fx/bullet_enemy.png', 'image', [8, 8], 'bullet', [OUTLINE, '#ff3df2', '#ffffff']),
+  entry(TextureKeys.BulletArrow, 'fx/bullet_arrow.png', 'image', [10, 4], 'arrow', [OUTLINE, '#f4f1e6', '#ff5ad1']),
+  entry(TextureKeys.BulletFireball, 'fx/bullet_fireball.png', 'image', [8, 8], 'bullet', [OUTLINE, '#ff4a1c', '#ffd27a']),
+  entry(TextureKeys.BulletEmber, 'fx/bullet_ember.png', 'image', [8, 8], 'bullet', [OUTLINE, '#ffb21c', '#fff6c2']),
 
   entry(TextureKeys.Coin, 'pickups/coin.png', 'image', [8, 8], 'coin', [OUTLINE, '#ffcc33', '#fff2a8']),
   entry(TextureKeys.EnergyOrb, 'pickups/energy_orb.png', 'image', [8, 8], 'energyOrb', [OUTLINE, '#3d8bff', '#bfe0ff']),
@@ -191,4 +207,14 @@ export const TEXTURE_MANIFEST: readonly TextureEntry[] = [
 /** Public URL of an asset file (relative base works on web hosts and in Capacitor). */
 export function assetUrl(file: string): string {
   return `assets/${file}`;
+}
+
+/** Entry lookup by key. */
+export function getTextureEntry(key: string): TextureEntry | undefined {
+  return TEXTURE_MANIFEST.find((e) => e.key === key);
+}
+
+/** Scale to draw a texture at so it appears at game size (see `displayScale`). */
+export function textureDisplayScale(key: string): number {
+  return getTextureEntry(key)?.displayScale ?? 1;
 }

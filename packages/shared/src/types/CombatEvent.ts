@@ -1,3 +1,8 @@
+import type { PickupKind } from './PickupState';
+
+/** Which attack an enemy just performed (renderer: squash/stretch, sounds). */
+export type EnemyAttackKind = 'hop' | 'dive' | 'arrow' | 'ring' | 'laser' | 'fan';
+
 /**
  * Things that happened during a logic step, for the renderer (effects, sounds, numbers).
  * Logic never depends on them; in Phase 2 the server can broadcast the same events.
@@ -6,9 +11,15 @@ export type CombatEvent =
   | { type: 'shot'; ownerId: string; weaponId: string; x: number; y: number; angle: number }
   | { type: 'melee'; ownerId: string; weaponId: string; x: number; y: number; angle: number; arcDeg: number; range: number }
   | { type: 'swap'; ownerId: string; weaponId: string }
-  | { type: 'enemyHit'; targetId: string; damage: number; x: number; y: number }
-  | { type: 'enemyKilled'; targetId: string; typeId: string; x: number; y: number }
+  | { type: 'enemySpawned'; targetId: string; typeId: string; x: number; y: number }
+  | { type: 'enemyHit'; targetId: string; damage: number; x: number; y: number; angle: number }
+  | { type: 'armorBlock'; targetId: string; x: number; y: number }
+  | { type: 'enemyKilled'; targetId: string; typeId: string; elite: boolean; x: number; y: number }
+  | { type: 'enemyAttack'; enemyId: string; kind: EnemyAttackKind; x: number; y: number }
+  | { type: 'enemyEnraged'; enemyId: string; x: number; y: number }
+  | { type: 'laser'; enemyId: string; x: number; y: number; x2: number; y2: number }
   | { type: 'playerHit'; targetId: string; shieldDamage: number; hpDamage: number; x: number; y: number }
   | { type: 'playerDied'; targetId: string }
+  | { type: 'pickup'; playerId: string; kind: PickupKind; value: number; x: number; y: number }
   | { type: 'bulletCut'; x: number; y: number }
   | { type: 'bulletWall'; x: number; y: number };

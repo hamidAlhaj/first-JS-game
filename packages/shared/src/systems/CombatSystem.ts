@@ -3,7 +3,6 @@ import type { MeleeWeaponConfig, RangedWeaponConfig } from '../config/weapons';
 import type { InputCommand } from '../types/InputCommand';
 import type { PlayerState } from '../types/PlayerState';
 import { DEG_TO_RAD, angleDiff, distSq } from '../util/math';
-import { moveAndCollide } from '../movement/collideBox';
 import type { World } from '../world/World';
 import { findAutoAimTarget } from './AutoAim';
 import { damageEnemy, tickPlayerVitals } from './DamageRules';
@@ -73,6 +72,7 @@ export class CombatSystem {
       const angle = player.aimAngle + world.rng.range(-halfSpread, halfSpread);
       spawnBullet(world, {
         team: 'player',
+        kind: 'pistol',
         ownerId: player.id,
         x: mx,
         y: my,
@@ -104,14 +104,9 @@ export class CombatSystem {
     for (const e of world.enemies.values()) {
       if (e.state !== 'alive') continue;
       if (!inArc(player.x, player.y, player.meleeAngle, halfArc, weapon.range + e.radius, e.x, e.y)) continue;
-      const died = damageEnemy(world, e, weapon.damage);
-      if (!died && weapon.knockback > 0) {
-        const a = Math.atan2(e.y - player.y, e.x - player.x);
-        const box = { x: e.x, y: e.y, halfW: e.radius, halfH: e.radius };
-        moveAndCollide(world.grid, box, Math.cos(a) * weapon.knockback, Math.sin(a) * weapon.knockback);
-        e.x = box.x;
-        e.y = box.y;
-      }
+      // The sword ignores the Shield Beetle's armor (GAME_DESIGN).
+      const hitAngle = Math.atan2(e.y - player.y, e.x - player.x);
+      damageEnemy(world, e, weapon.damage, hitAngle, weapon.knockback);
     }
     this.cutBullets(world, player, weapon);
   }

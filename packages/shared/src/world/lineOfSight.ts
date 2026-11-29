@@ -19,3 +19,13 @@ export function hasLineOfSight(grid: TileGrid, x0: number, y0: number, x1: numbe
 export function pointInWall(grid: TileGrid, x: number, y: number): boolean {
   return isSolid(grid, Math.floor(x / grid.tileSize), Math.floor(y / grid.tileSize));
 }
+
+/** Distance from (x, y) along `angle` until the first wall, capped at `maxDist`. */
+export function rayToWall(grid: TileGrid, x: number, y: number, angle: number, maxDist: number): number {
+  const cx = Math.cos(angle);
+  const cy = Math.sin(angle);
+  for (let d = LOS_STEP; d < maxDist; d += LOS_STEP) {
+    if (pointInWall(grid, x + cx * d, y + cy * d)) return d;
+  }
+  return maxDist;
+}

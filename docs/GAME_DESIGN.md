@@ -43,8 +43,10 @@ Weapon system must be data-driven (`shared/config/weapons.ts`) so we can add ene
 | Shield Beetle | 14 | Front is armored (bullets from the front deal 0). Must be hit from side/back or with the sword. | L2, L3 |
 | Ember Wisp | 7 | Floats, fires a ring of 8 slow fireballs every 3 s. | L3 |
 | Rust Drone | 10 | Charges a laser line (telegraphed red line 0.8 s) then fires. | L3 |
+| Pyre Fiend | 16 | Walks toward the nearest player on three legs; every 2 s stops and fires a fan of 3 slow red-orange fireballs (30° spread). **Below 50% HP it enrages** (short red flash): 40% faster, fan of 5. | L2 (rare, max 1 per wave), L3 |
 
 Enemies drop: blue energy orbs (always 1–3), coins (50%), small potion (5%).
+Pyre Fiend drops double energy orbs (2–6) and has a higher coin chance (80%).
 Elite version (L2+, 10% chance): 2× HP, tinted, drops more.
 
 ## Levels

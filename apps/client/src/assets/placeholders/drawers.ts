@@ -286,18 +286,38 @@ const joystickThumb: Drawer = (p) => {
   p.ring('rgba(0,0,0,0.4)', c, c, Math.floor(c), 1);
 };
 
-const dummy: Drawer = (p) => {
-  const [o, straw, wood] = [p.c(0), p.c(1), p.c(2)];
-  p.outlinedRect(o, wood, 7, 14, 2, 9); // post
-  p.outlinedRect(o, wood, 4, 22, 8, 1); // base
-  p.outlinedRect(o, straw, 4, 8, 8, 8); // body
-  p.outlinedRect(o, straw, 2, 9, 12, 2); // arms
-  p.outlinedEllipse(o, straw, 8, 5, 3, 3); // head
-  p.rect('#e63946', 6, 11, 4, 2); // target band
+/** Fallback only: the real Pyre Fiend art is loaded from file. Drawn at 48×48 (2× scale). */
+const pyreFiend: Drawer = (p) => {
+  const [o, body, flame, flameDark, eye, leg] = [p.c(0), p.c(1), p.c(2), p.c(3), p.c(4), p.c(5)];
+  const k = p.width / 24;
+  const r = (c: string, x: number, y: number, w: number, h: number): void => p.rect(c, x * k, y * k, w * k, h * k);
+  r(flameDark, 3, 3, 18, 11); // mane
+  r(flame, 5, 1, 3, 6);
+  r(flame, 11, 0, 2, 6);
+  r(flame, 16, 1, 3, 6);
+  r(o, 5, 5, 14, 12);
+  r(body, 6, 6, 12, 10); // body
+  r(eye, 8, 8, 2, 2);
+  r(eye, 11, 8, 2, 2);
+  r(eye, 14, 8, 2, 2);
+  r(o, 8, 11, 8, 2); // teeth
+  r(leg, 4, 16, 3, 6); // three legs
+  r(leg, 11, 17, 2, 6);
+  r(leg, 17, 16, 3, 6);
+};
+
+const arrow: Drawer = (p) => {
+  const [o, shaft, tip] = [p.c(0), p.c(1), p.c(2)];
+  p.rect(o, 0, 1, 10, 2);
+  p.rect(shaft, 0, 1, 8, 1);
+  p.rect(tip, 7, 0, 3, 4); // bright head (points right; the game rotates it)
+  p.pixel(o, 0, 0);
+  p.pixel(o, 0, 3);
 };
 
 export const DRAWERS: Record<PlaceholderKind, Drawer> = {
-  dummy,
+  pyreFiend,
+  arrow,
   hero,
   slime,
   bat,
