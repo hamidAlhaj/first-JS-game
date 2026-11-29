@@ -171,12 +171,13 @@ export const TEXTURE_MANIFEST: readonly TextureEntry[] = [
     displayScale: 0.5,
   },
 
-  // REAL ART: Gravemaw boss — user's own design, 48×48 (placeholder only if the file fails to load)
+  // REAL ART: Gravemaw boss — user's own design, 96×96 file drawn at 48×48 (placeholder only if the file fails to load)
   {
-    ...entry(TextureKeys.Gravemaw, 'bosses/crimson_boss.png', 'image', [48, 48], 'boss', [
+    ...entry(TextureKeys.Gravemaw, 'bosses/crimson_boss.png', 'image', [96, 96], 'boss', [
       OUTLINE, '#2b2a2e', '#8b1a1a', '#ff3b3b', '#f2f2f2',
     ]),
     useFile: true,
+    displayScale: 0.5,
   },
 
   entry(TextureKeys.OldPistol, 'weapons/old_pistol.png', 'image', [16, 8], 'pistol', [OUTLINE, '#7d7f86', '#6b4423']),

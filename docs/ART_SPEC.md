@@ -9,7 +9,7 @@ The game runs at **480×270** pixels and is scaled up with sharp pixels (no smoo
 | Hero | 16×24 (frame) | Feet at bottom-center |
 | Small enemies (slime, bat) | 16×16 | |
 | Medium enemies (archer, beetle, wisp, drone, pyre fiend) | 24×24 | Pyre Fiend art is drawn at 48×48 (2×) and shown at 24×24 with nearest-neighbor scaling |
-| Boss | 48×48 (frame) | |
+| Boss | 48×48 (frame) | Gravemaw's file is 96×96 (2×) and shown at 48×48 |
 | Weapons (held) | 16×8 to 24×12 | Drawn pointing RIGHT; the game rotates them. Handle/pivot marked in notes |
 | Bullets | 4×4 to 8×8 | Very bright, high contrast |
 | Pickups (coin, energy orb, potion) | 8×8 | |
@@ -37,7 +37,8 @@ enemies/cave_bat.png ...
 enemies/pyre_fiend.png         (48x48, single frame for now: white three-legged fiend, red flame mane,
                                three blue eyes, black teeth. Until frames exist the game fakes
                                walk bob, squash/stretch on fire, hit flash and death pop)
-bosses/crimson_boss.png        (Gravemaw: 48x48 single frame, user's own design; source art in art-source/bosses/.
+bosses/crimson_boss.png        (Gravemaw: 96x96 file shown at 48x48, user's own design; source art in art-source/bosses/,
+                               rebuild with: python art-source/tools/cutout_boss.py 96 box.
                                Until frames exist the game fakes walk bob, slam raise/squash, glow pulse, hit flash)
 weapons/old_pistol.png
 weapons/iron_sword.png

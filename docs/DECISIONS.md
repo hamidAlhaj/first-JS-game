@@ -129,7 +129,13 @@ Choices that the design docs did not specify. Change them freely — just update
   - One enclosed checker pocket (between the left flame and the arm, 1,220 px) was removed separately. 24 smaller candidates were checked by eye and turned out to be armour highlights, so they were kept.
   - The result was cropped to the figure and scaled with nearest-neighbor to fit 48×48 *keeping proportions* (41×48, centred, feet on the bottom edge), with hard 0/255 alpha.
 
-  Your original is kept in `art-source/bosses/crimson_boss_source.png` (not shipped with the game). Note: at 1/27 scale, nearest-neighbor keeps the silhouette, hair, face and eyes but turns the armour detail into noise. A 96×96 version drawn at half scale (like the Pyre Fiend), or a smoothing downscale, would look cleaner. That's your call.
+  Your original is kept in `art-source/bosses/crimson_boss_source.png` (not shipped with the game).
+- **Update: the boss file is now 96×96, drawn at 48×48** (`displayScale: 0.5`, same size and hitbox in game). In-game comparison, rendered in the real 480×270 canvas:
+  - 48 nearest: noisy armour.
+  - 96 nearest at half size: just as noisy, because the canvas only has 48×48 pixels for the boss, so the GPU skips every other pixel.
+  - Area-averaged at 48 or 96: clean, readable armour.
+
+  So the 96×96 file is made with **area-averaging plus a hard alpha cut** (no soft edges), not nearest-neighbor. It reads cleanly in game and keeps twice the detail for any close-up (e.g. a zoomed camera). Rebuild from the source with `python art-source/tools/cutout_boss.py 96 box` (`48 nearest` reproduces the previous version).
 - **Unchanged from GAME_DESIGN:** name "Gravemaw, the Rust Colossus", HP 260, phase 2 below 50% (30% faster), and the attacks Chain Slam, Furnace Spray, Summon (3 Rust Drones every 20 s), Spiral Burst, Charge (wall → 1.5 s self-stun).
 - **State machine:** walk toward the nearest player → pick an attack (never the same one twice in a row) → telegraph → release → recover → rest (1.1 s in phase 1, 0.8 s in phase 2).
   - Phase 1 alternates Chain Slam and Furnace Spray, with Summon on its own 20 s timer (first after 10 s, skipped while 3 minions are alive).
