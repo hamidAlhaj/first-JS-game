@@ -1,0 +1,60 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+dist-ssr/
+build/
+*.tsbuildinfo
+.vite/
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Editors / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Playwright / test artifacts
+playwright-report/
+test-results/
+.playwright-mcp/
+
+# Capacitor
+apps/client/ios/App/Pods/
+apps/client/ios/App/App/public/
+apps/client/android/app/src/main/assets/public/
+capacitor.config.json.bak
+
+# Android / Gradle
+.gradle/
+**/android/build/
+**/android/app/build/
+**/android/captures/
+**/android/local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.jks
+*.keystore
+.externalNativeBuild/
+.cxx/
+
+# Claude Code local settings
+.claude/settings.local.json

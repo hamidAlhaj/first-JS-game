@@ -1,0 +1,47 @@
+# Art Spec — for our artist
+
+The game runs at **480×270** pixels and is scaled up with sharp pixels (no smoothing). Draw at 1× size; never scale art yourself.
+
+## Sizes
+| Thing | Size (px) | Notes |
+|---|---|---|
+| Floor/wall tiles | 16×16 | Tileset PNG, grid 16, no spacing |
+| Hero | 16×24 (frame) | Feet at bottom-center |
+| Small enemies (slime, bat) | 16×16 | |
+| Medium enemies (archer, beetle, wisp, drone) | 24×24 | |
+| Boss | 48×48 (frame) | |
+| Weapons (held) | 16×8 to 24×12 | Drawn pointing RIGHT; the game rotates them. Handle/pivot marked in notes |
+| Bullets | 4×4 to 8×8 | Very bright, high contrast |
+| Pickups (coin, energy orb, potion) | 8×8 | |
+| Chest | 16×16 | closed + open frames |
+| UI icons (skill, swap) | 32×32 | |
+
+Style: 1 px dark outline, limited palette per level, light from top-left. Characters face RIGHT; the game flips them for left.
+
+## Animations (sprite sheet: one row per animation, frames left → right)
+| Key | Frames | FPS |
+|---|---|---|
+| `idle` | 4 | 6 |
+| `run` | 6 | 12 |
+| `hit` | 2 | 12 |
+| `death` | 6 | 10 |
+| `skill` (hero only) | 4 | 14 |
+| `attack` (enemies) | 4 | 10 |
+| Boss: `idle`, `walk`, `slam`, `spray`, `charge`, `death` | 4–8 each | 10 |
+
+## File naming (drop files into `apps/client/public/assets/`)
+```
+characters/alaa.png            + alaa.json   (sheet + frame data, e.g. Aseprite JSON export)
+enemies/moss_slime.png         + .json
+enemies/cave_bat.png ...
+bosses/gravemaw.png            + .json
+weapons/old_pistol.png
+weapons/iron_sword.png
+fx/golden_surge.png            (lightning frames)
+tiles/level1_crypt.png         (tileset)
+tiles/level2_ice.png
+tiles/level3_forge.png
+ui/icon_skill.png, ui/icon_swap.png, ui/joystick_base.png, ui/joystick_thumb.png
+```
+Aseprite: File → Export Sprite Sheet → Layout "By rows", Output JSON "Array", tags = animation names above.
+Free alternatives to Aseprite: LibreSprite, Piskel.
