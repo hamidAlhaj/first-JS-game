@@ -210,3 +210,9 @@ Choices that the design docs did not specify. Change them freely — just update
 - The first run failed in the third-party `android-actions/setup-android@v3` step (it targets Node 20, which GitHub now forces onto Node 24). That step was removed: GitHub's Ubuntu runners already have the Android SDK (`ANDROID_HOME`, licences accepted), and Gradle downloads missing SDK parts itself. The workflow now only checks that the SDK is there. All actions are on their current major versions (checkout v7, setup-node v7, setup-java v6, pnpm v6, setup-gradle v6, upload-artifact v7).
 - `gradlew` is stored with the executable bit (it was committed from Windows without it); the workflow also `chmod +x`es it.
 - A newer push to `main` cancels a still-running build of an older push (concurrency group).
+
+## Art pipeline 2D — plan (2026-11-30)
+
+- **Move from pixel art to smooth HD 2D** before Phase 2, planned in `docs/ART_PIPELINE_2D.md` (no code changed yet).
+- **Chosen approach:** code-driven puppet animation from body-part PNGs, with rigs stored as a **Spine 4.2 skeleton-JSON subset** so the same art and rigs can move to Spine (`@esotericsoftware/spine-phaser-v3`) later behind one `RigView` interface.
+- **Logic units stay unchanged:** canvas 1920×1080 (720p quality option), camera zoom 4, `packages/shared` untouched. Masters drawn at 8 px per logic unit, shipped at 4 px per unit.
