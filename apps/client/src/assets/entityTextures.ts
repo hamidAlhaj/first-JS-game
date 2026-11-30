@@ -1,4 +1,11 @@
 import {
+  BANANA_APE,
+  DIRT_MOUND,
+  ELDER_TREE,
+  FROST_GRAVEMAW,
+  GRASS_MOUND,
+  SAPLING,
+  WOOD_GOLEM,
   BONE_ARCHER,
   CAVE_BAT,
   EMBER_WISP,
@@ -25,9 +32,18 @@ interface EnemyVisual {
   key: TextureKey;
   /** Extra scale on top of the manifest display scale (mini slime reuses the slime art). */
   scale: number;
+  /** Color tint (Frost Gravemaw reuses Gravemaw's art in ice colors). */
+  tint?: number;
+  /** Bosses: texture shown in phase 2 (Banana Ape's big banana). */
+  phase2Key?: TextureKey;
 }
 
 const ENEMY_VISUALS: Readonly<Record<string, EnemyVisual>> = {
+  [GRASS_MOUND.id]: { key: TextureKeys.GrassMound, scale: 1 },
+  [DIRT_MOUND.id]: { key: TextureKeys.DirtMound, scale: 1 },
+  [SAPLING.id]: { key: TextureKeys.Sapling, scale: 1 },
+  [WOOD_GOLEM.id]: { key: TextureKeys.WoodGolem, scale: 1 },
+  [ELDER_TREE.id]: { key: TextureKeys.ElderTree, scale: 1 },
   [MOSS_SLIME.id]: { key: TextureKeys.MossSlime, scale: 1 },
   [MINI_SLIME.id]: { key: TextureKeys.MossSlime, scale: 0.6 },
   [CAVE_BAT.id]: { key: TextureKeys.CaveBat, scale: 1 },
@@ -37,6 +53,8 @@ const ENEMY_VISUALS: Readonly<Record<string, EnemyVisual>> = {
   [RUST_DRONE.id]: { key: TextureKeys.RustDrone, scale: 1 },
   [PYRE_FIEND.id]: { key: TextureKeys.PyreFiend, scale: 1 },
   [GRAVEMAW.id]: { key: TextureKeys.Gravemaw, scale: 1 },
+  [FROST_GRAVEMAW.id]: { key: TextureKeys.Gravemaw, scale: 1, tint: 0x9fdcff },
+  [BANANA_APE.id]: { key: TextureKeys.BananaApe, scale: 1, phase2Key: TextureKeys.BananaApePhase2 },
 };
 
 const BULLET_TEXTURES: Readonly<Record<BulletKind, TextureKey>> = {
@@ -46,6 +64,7 @@ const BULLET_TEXTURES: Readonly<Record<BulletKind, TextureKey>> = {
   fireball: TextureKeys.BulletFireball,
   ember: TextureKeys.BulletEmber,
   boss: TextureKeys.BulletBoss,
+  leaf: TextureKeys.BulletLeaf,
 };
 
 const PICKUP_TEXTURES: Readonly<Record<PickupKind, TextureKey>> = {
@@ -59,9 +78,9 @@ export function weaponTexture(weaponId: string | undefined): TextureKey {
 }
 
 /** Texture and final draw scale for an enemy type. */
-export function enemyVisual(typeId: string): { key: TextureKey; scale: number } {
+export function enemyVisual(typeId: string): EnemyVisual {
   const v = ENEMY_VISUALS[typeId] ?? { key: TextureKeys.MossSlime, scale: 1 };
-  return { key: v.key, scale: v.scale * textureDisplayScale(v.key) };
+  return { ...v, scale: v.scale * textureDisplayScale(v.key) };
 }
 
 export function bulletTexture(kind: BulletKind): TextureKey {

@@ -1,14 +1,15 @@
 import type { EnemyConfig } from './enemies';
 
 /**
- * Gravemaw, the Rust Colossus — level 3 boss (docs/GAME_DESIGN.md).
- * HP 260; phase 2 below 50% (30% faster). Every attack has a telegraph.
+ * Gravemaw, the Rust Colossus — level 9 boss (docs/GAME_DESIGN.md). Its attack numbers are
+ * shared by every boss that uses the Gravemaw moveset (Frost Gravemaw, placeholder Banana Ape).
+ * HP 26000; phase 2 below 50% (30% faster). Every attack has a telegraph.
  */
 export const BOSS = {
   id: 'gravemaw',
   name: 'Gravemaw',
   title: 'the Rust Colossus',
-  hp: 260,
+  hp: 26000,
   radius: 14,
   speed: 24,
   phase2At: 0.5,
@@ -18,7 +19,7 @@ export const BOSS = {
   /** Boss stays still and harmless during the intro (name banner + camera pan), s. */
   introTime: 2.2,
   /** Contact damage. */
-  contactDamage: 1,
+  contactDamage: 100,
 
   chainSlam: {
     telegraph: 0.7,
@@ -26,10 +27,13 @@ export const BOSS = {
     reach: 110,
     /** Red circle radius; players inside take the hit. */
     radius: 30,
-    damage: 1,
+    damage: 100,
     /** Shockwave ring of bullets from the impact point. */
     ringBullets: 16,
-    ringSpeed: 80,
+    /** Consecutive ring bullets left out (a safe gap, at a seeded random place). */
+    ringGap: 3,
+    ringSpeed: 75,
+    ringDamage: 100,
     recover: 0.45,
   },
   furnaceSpray: {
@@ -39,8 +43,8 @@ export const BOSS = {
     coneDeg: 90,
     /** Time between bullets while sweeping, s. */
     interval: 0.05,
-    speed: 110,
-    damage: 1,
+    speed: 80,
+    damage: 100,
     recover: 0.3,
   },
   summon: {
@@ -61,7 +65,10 @@ export const BOSS = {
     /** Rotation added per volley, degrees. */
     turnDeg: 14,
     speed: 70,
-    damage: 1,
+    damage: 100,
+    /** Fires in bursts: this many volleys on, then this many off, so every arm has gaps. */
+    burstOn: 3,
+    burstOff: 2,
     recover: 0.4,
   },
   charge: {
@@ -83,6 +90,25 @@ export const BOSS_ATTACKS = {
   2: ['slam', 'spray', 'spiral', 'charge'],
 } as const;
 
+/** Display name and title of each boss (banner, boss bar). */
+export interface BossProfile {
+  readonly name: string;
+  readonly title: string;
+}
+
+export const BOSS_PROFILES: Readonly<Record<string, BossProfile>> = {
+  gravemaw: { name: 'Gravemaw', title: 'the Rust Colossus' },
+  frost_gravemaw: { name: 'Frost Gravemaw', title: 'the Frozen Colossus' },
+  banana_ape: { name: 'Banana Ape', title: 'King of the Canopy' },
+};
+
+export function getBossProfile(typeId: string): BossProfile {
+  return BOSS_PROFILES[typeId] ?? { name: BOSS.name, title: BOSS.title };
+}
+
+const BOSS_DROPS = { energyMin: 8, energyMax: 12, coinChance: 0, potionChance: 1 } as const;
+
+/** Level 9 — the final boss. */
 export const GRAVEMAW: EnemyConfig = {
   id: BOSS.id,
   name: `${BOSS.name}, ${BOSS.title}`,
@@ -91,7 +117,25 @@ export const GRAVEMAW: EnemyConfig = {
   contactDamage: BOSS.contactDamage,
   flying: false,
   boss: true,
-  drops: { energyMin: 8, energyMax: 12, coinChance: 0, potionChance: 1 },
+  drops: BOSS_DROPS,
   spawn: {},
-  ai: { behaviour: 'boss' },
+  ai: { behaviour: 'boss', summonId: 'rust_drone' },
+};
+
+/** Level 6 — temporary ice boss: Gravemaw with an ice tint and 70% HP. */
+export const FROST_GRAVEMAW: EnemyConfig = {
+  ...GRAVEMAW,
+  id: 'frost_gravemaw',
+  name: 'Frost Gravemaw, the Frozen Colossus',
+  hp: Math.round(BOSS.hp * 0.7),
+  ai: { behaviour: 'boss', summonId: 'cave_bat' },
+};
+
+/** Level 3 — PLACEHOLDER: Gravemaw's moveset with the ape art until its own attacks exist (part 2). */
+export const BANANA_APE: EnemyConfig = {
+  ...GRAVEMAW,
+  id: 'banana_ape',
+  name: 'Banana Ape, King of the Canopy',
+  hp: 12000,
+  ai: { behaviour: 'boss', summonId: 'grass_mound' },
 };

@@ -46,6 +46,8 @@ export interface EnemyState extends EntityState {
   enraged: boolean;
   /** Seconds of stun left (Golden Surge, step 6). */
   stunTimer: number;
+  /** Seconds until this enemy may deal contact damage again (fairness rule). */
+  contactTimer: number;
   /** Boss-only state machine data (null for normal enemies). */
   boss: BossRuntime | null;
 }
@@ -115,6 +117,7 @@ export function createEnemyState(
     attackCount: 0,
     enraged: false,
     stunTimer: 0,
+    contactTimer: 0,
     boss: config.boss
       ? { phase: 1, attack: null, lastAttack: null, step: 0, timer: 0, targetX: x, targetY: y, angle: 0, summonTimer: BOSS.summon.every / 2, hitWall: false }
       : null,

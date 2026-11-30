@@ -1,3 +1,4 @@
+import { ENEMY_BULLET } from '../config/combat';
 import type { BulletKind, BulletState, Team } from '../types/BulletState';
 import type { World } from '../world/World';
 
@@ -23,8 +24,10 @@ export function spawnBullet(world: World, s: BulletSpawn): BulletState | null {
   b.ownerId = s.ownerId;
   b.x = s.x;
   b.y = s.y;
-  b.vx = Math.cos(s.angle) * s.speed;
-  b.vy = Math.sin(s.angle) * s.speed;
+  // fairness: enemy shots are always slower than the player
+  const speed = s.team === 'enemy' ? Math.min(s.speed, ENEMY_BULLET.maxSpeed) : s.speed;
+  b.vx = Math.cos(s.angle) * speed;
+  b.vy = Math.sin(s.angle) * speed;
   b.damage = s.damage;
   b.radius = s.radius;
   b.ttl = s.lifetime;

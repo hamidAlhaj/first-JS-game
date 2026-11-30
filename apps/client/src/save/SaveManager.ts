@@ -1,5 +1,5 @@
 import { LEVEL_COUNT, createDefaultSave, sanitizeSave } from '@alaa/shared';
-import type { SaveData, Settings } from '@alaa/shared';
+import type { LevelKey, SaveData, Settings } from '@alaa/shared';
 
 const STORAGE_KEY = 'alaa.save.v1';
 
@@ -28,7 +28,7 @@ class SaveManagerImpl {
   }
 
   bestTime(level: number): number | undefined {
-    return this.data.bestTimes[String(level) as '1' | '2' | '3'];
+    return this.data.bestTimes[String(level) as LevelKey];
   }
 
   /**
@@ -37,7 +37,7 @@ class SaveManagerImpl {
    */
   completeLevel(level: number, seconds: number): boolean {
     this.data.unlockedLevel = Math.max(this.data.unlockedLevel, Math.min(LEVEL_COUNT, level + 1));
-    const key = String(level) as '1' | '2' | '3';
+    const key = String(level) as LevelKey;
     const prev = this.data.bestTimes[key];
     const isBest = prev === undefined || seconds < prev;
     if (isBest) this.data.bestTimes[key] = seconds;

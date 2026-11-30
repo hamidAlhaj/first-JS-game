@@ -1,4 +1,4 @@
-import { PLAYER_HURT_RADIUS } from '../config/combat';
+import { FAIRNESS, PLAYER_HURT_RADIUS } from '../config/combat';
 import { ENEMY_SEPARATION_SPEED, KNOCKBACK_DECAY, getEnemy } from '../config/enemies';
 import { moveAndCollide } from '../movement/collideBox';
 import type { EnemyState } from '../types/EnemyState';
@@ -39,6 +39,7 @@ export class EnemyAISystem {
       e.attackTimer = Math.max(0, e.attackTimer - dt);
       e.actionTimer = Math.max(0, e.actionTimer - dt);
       e.auxTimer = Math.max(0, e.auxTimer - dt);
+      e.contactTimer = Math.max(0, e.contactTimer - dt);
 
       if (e.stunTimer > 0) {
         e.stunTimer = Math.max(0, e.stunTimer - dt);
@@ -116,13 +117,15 @@ export class EnemyAISystem {
 
   private contactDamage(world: World): void {
     for (const e of world.enemies.values()) {
-      if (e.state !== 'alive' || e.stunTimer > 0) continue;
+      if (e.state !== 'alive' || e.stunTimer > 0 || e.contactTimer > 0) continue;
       const config = getEnemy(e.typeId);
       if (!config || config.contactDamage <= 0) continue;
       for (const p of world.players.values()) {
         if (p.state !== 'alive') continue;
         const r = e.radius + PLAYER_HURT_RADIUS;
-        if (distSq(e.x, e.y, p.x, p.y) <= r * r) damagePlayer(world, p, config.contactDamage);
+        if (distSq(e.x, e.y, p.x, p.y) <= r * r && damagePlayer(world, p, config.contactDamage)) {
+          e.contactTimer = FAIRNESS.contactInterval;
+        }
       }
     }
   }

@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { BOSS, BOSS_FX, GAME_WIDTH } from '@alaa/shared';
+import { BOSS, BOSS_FX, GAME_WIDTH, getBossProfile } from '@alaa/shared';
 import { Theme } from '../config/theme';
 import { label } from './text';
 
@@ -13,7 +13,7 @@ export class BossBar {
 
   constructor(scene: Phaser.Scene) {
     this.g = scene.add.graphics();
-    this.name = label(scene, GAME_WIDTH / 2, BAR.y - 8, `${BOSS.name.toUpperCase()}, ${BOSS.title}`, {
+    this.name = label(scene, GAME_WIDTH / 2, BAR.y - 8, '', {
       size: 8,
       color: '#ff8a8a',
       stroke: true,
@@ -21,7 +21,7 @@ export class BossBar {
   }
 
   /** `info` = null hides the bar. `fill` is shown smoothly (0..1). */
-  update(info: { hp: number; maxHp: number; phase: 1 | 2; appear: number } | null): void {
+  update(info: { typeId: string; hp: number; maxHp: number; phase: 1 | 2; appear: number } | null): void {
     const g = this.g.clear();
     if (!info) {
       this.name.setVisible(false);
@@ -32,6 +32,9 @@ export class BossBar {
     // fill animates (intro: grows from empty; damage: drains a bit behind)
     this.shown = this.shown < 0 ? 0 : this.shown + (target - this.shown) * 0.15;
     const x = GAME_WIDTH / 2 - BAR.w / 2;
+    const profile = getBossProfile(info.typeId);
+    const text = `${profile.name.toUpperCase()}, ${profile.title}`;
+    if (this.name.text !== text) this.name.setText(text);
     this.name.setVisible(true).setAlpha(info.appear);
     g.setAlpha(info.appear);
     g.fillStyle(0x000000, 0.7).fillRect(x - 2, BAR.y - 2, BAR.w + 4, BAR.h + 4);

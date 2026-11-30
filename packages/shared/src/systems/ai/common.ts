@@ -76,6 +76,9 @@ export interface FanShot {
   damage: number;
   kind: BulletKind;
   radius?: number;
+  /** Rings only: this many consecutive bullets are left out (a safe gap) starting at `gapStart`. */
+  gap?: number;
+  gapStart?: number;
 }
 
 /** Fires `count` enemy bullets evenly across the spread (a ring when spread is 360°). */
@@ -83,7 +86,10 @@ export function fireFan(ctx: AIContext, shot: FanShot): void {
   const { world, enemy } = ctx;
   const ring = shot.spreadDeg >= 360;
   const spread = shot.spreadDeg * DEG_TO_RAD;
+  const gap = ring ? Math.min(shot.gap ?? 0, shot.count - 1) : 0;
+  const gapStart = shot.gapStart ?? 0;
   for (let i = 0; i < shot.count; i++) {
+    if (gap > 0 && (i - gapStart + shot.count) % shot.count < gap) continue;
     let a = shot.angle;
     if (ring) a += (i / shot.count) * Math.PI * 2;
     else if (shot.count > 1) a += -spread / 2 + (spread * i) / (shot.count - 1);

@@ -16,6 +16,9 @@ export class BossView implements EnemyLikeView {
   private readonly glow: Phaser.GameObjects.Graphics;
   private readonly overlay: Phaser.GameObjects.Graphics;
   private readonly baseScale: number;
+  private readonly tint: number | undefined;
+  private readonly baseKey: string;
+  private readonly phase2Key: string | undefined;
   private prevX: number;
   private prevY: number;
   private flashUntil = 0;
@@ -29,6 +32,9 @@ export class BossView implements EnemyLikeView {
   ) {
     const visual = enemyVisual(state.typeId);
     this.baseScale = visual.scale;
+    this.tint = visual.tint;
+    this.baseKey = visual.key;
+    this.phase2Key = visual.phase2Key;
     this.prevX = state.x;
     this.prevY = state.y;
     this.spawnedAt = scene.time.now;
@@ -126,7 +132,12 @@ export class BossView implements EnemyLikeView {
     this.sprite.setDepth(feetY);
     this.shadow.setPosition(x, feetY).setDepth(feetY - 0.6).setScale(1 - lift / 40, 1);
 
+    if (this.phase2Key) {
+      const key = phase2 ? this.phase2Key : this.baseKey;
+      if (this.sprite.texture.key !== key) this.sprite.setTexture(key);
+    }
     if (timeMs < this.flashUntil) this.sprite.setTintFill(0xffffff);
+    else if (this.tint !== undefined) this.sprite.setTint(this.tint);
     else this.sprite.clearTint();
 
     // glow pulse (stronger + faster in phase 2)

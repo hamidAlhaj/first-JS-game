@@ -13,7 +13,13 @@
 export const TextureKeys = {
   // characters
   Alaa: 'alaa',
-  // enemies
+  // enemies — forest (real art)
+  GrassMound: 'grass_mound',
+  DirtMound: 'dirt_mound',
+  Sapling: 'sapling',
+  WoodGolem: 'wood_golem',
+  ElderTree: 'elder_tree',
+  // enemies — ice / lava
   MossSlime: 'moss_slime',
   CaveBat: 'cave_bat',
   BoneArcher: 'bone_archer',
@@ -23,6 +29,8 @@ export const TextureKeys = {
   PyreFiend: 'pyre_fiend',
   // bosses
   Gravemaw: 'gravemaw',
+  BananaApe: 'banana_ape',
+  BananaApePhase2: 'banana_ape_phase2',
   // weapons
   OldPistol: 'old_pistol',
   IronSword: 'iron_sword',
@@ -33,6 +41,7 @@ export const TextureKeys = {
   BulletFireball: 'bullet_fireball',
   BulletEmber: 'bullet_ember',
   BulletBoss: 'bullet_boss',
+  BulletLeaf: 'bullet_leaf',
   // pickups & props
   Coin: 'pickup_coin',
   EnergyOrb: 'pickup_energy',
@@ -42,9 +51,10 @@ export const TextureKeys = {
   GoldenSurge: 'golden_surge',
   Portal: 'portal',
   // tiles
-  TilesLevel1: 'level1_crypt',
-  TilesLevel2: 'level2_ice',
-  TilesLevel3: 'level3_forge',
+  TilesForest: 'tiles_forest',
+  TilesCrypt: 'level1_crypt',
+  TilesIce: 'tiles_ice',
+  TilesLava: 'tiles_lava',
   // ui
   IconSkill: 'icon_skill',
   IconSwap: 'icon_swap',
@@ -150,11 +160,25 @@ function entry(
 
 const OUTLINE = '#14121c';
 
+/** Real art authored at 2× (48×48 / 64×64 / 96×96 files) shown at game size with nearest-neighbor. */
+function realArt(e: TextureEntry): TextureEntry {
+  return { ...e, useFile: true, displayScale: 0.5 };
+}
+
 export const TEXTURE_MANIFEST: readonly TextureEntry[] = [
   // hooded wanderer: cloak, hood, skin, goggles, scarf, legs
   entry(TextureKeys.Alaa, 'characters/alaa.png', 'aseprite', [16, 24], 'hero', [
     OUTLINE, '#2a9d8f', '#1f776d', '#e9c49a', '#c08a3e', '#ffb703', '#3d2c2e',
   ]),
+
+  // REAL ART: forest enemies by our artist (placeholder only used if a file fails to load)
+  realArt(entry(TextureKeys.GrassMound, 'enemies/forest/e1_grass_mound.png', 'image', [48, 48], 'slime', [OUTLINE, '#3f9b3a', '#8fd16a'])),
+  realArt(entry(TextureKeys.DirtMound, 'enemies/forest/e1_dirt_mound.png', 'image', [48, 48], 'slime', [OUTLINE, '#8a5a32', '#b07a4a'])),
+  realArt(entry(TextureKeys.Sapling, 'enemies/forest/e2_sapling.png', 'image', [48, 48], 'archer', [OUTLINE, '#7a4b2a', '#5fbf3a'])),
+  realArt(entry(TextureKeys.WoodGolem, 'enemies/forest/e3_wood_golem.png', 'image', [48, 48], 'pyreFiend', [
+    OUTLINE, '#8a5a32', '#6b3f20', '#4a2a14', '#7cff5a', '#a8774a',
+  ])),
+  realArt(entry(TextureKeys.ElderTree, 'enemies/forest/e4_tree.png', 'image', [64, 64], 'wisp', [OUTLINE, '#2f7d32', '#7a4b2a'])),
 
   entry(TextureKeys.MossSlime, 'enemies/moss_slime.png', 'aseprite', [16, 16], 'slime', [OUTLINE, '#6bbf3b', '#a6e36b']),
   entry(TextureKeys.CaveBat, 'enemies/cave_bat.png', 'aseprite', [16, 16], 'bat', [OUTLINE, '#6c4f8f', '#ff4d6d']),
@@ -180,6 +204,10 @@ export const TEXTURE_MANIFEST: readonly TextureEntry[] = [
     displayScale: 0.5,
   },
 
+  // REAL ART: Banana Ape (level 3 boss) — phase 1 and phase 2 (big banana)
+  realArt(entry(TextureKeys.BananaApe, 'bosses/banana_ape_phase1.png', 'image', [96, 96], 'boss', [OUTLINE, '#5a3a22', '#c79a6a', '#ffd23f', '#f2f2f2'])),
+  realArt(entry(TextureKeys.BananaApePhase2, 'bosses/banana_ape_phase2.png', 'image', [96, 96], 'boss', [OUTLINE, '#5a3a22', '#c79a6a', '#ffd23f', '#f2f2f2'])),
+
   entry(TextureKeys.OldPistol, 'weapons/old_pistol.png', 'image', [16, 8], 'pistol', [OUTLINE, '#7d7f86', '#6b4423']),
   entry(TextureKeys.IronSword, 'weapons/iron_sword.png', 'image', [24, 12], 'sword', [OUTLINE, '#cfd6dd', '#6b4423']),
 
@@ -188,6 +216,7 @@ export const TEXTURE_MANIFEST: readonly TextureEntry[] = [
   entry(TextureKeys.BulletArrow, 'fx/bullet_arrow.png', 'image', [10, 4], 'arrow', [OUTLINE, '#f4f1e6', '#ff5ad1']),
   entry(TextureKeys.BulletFireball, 'fx/bullet_fireball.png', 'image', [8, 8], 'bullet', [OUTLINE, '#ff4a1c', '#ffd27a']),
   entry(TextureKeys.BulletBoss, 'fx/bullet_boss.png', 'image', [8, 8], 'bullet', [OUTLINE, '#ff2a4a', '#ffffff']),
+  entry(TextureKeys.BulletLeaf, 'fx/bullet_leaf.png', 'image', [8, 8], 'bullet', [OUTLINE, '#4fbf3a', '#d6ff9a']),
   entry(TextureKeys.BulletEmber, 'fx/bullet_ember.png', 'image', [8, 8], 'bullet', [OUTLINE, '#ffb21c', '#fff6c2']),
 
   entry(TextureKeys.Coin, 'pickups/coin.png', 'image', [8, 8], 'coin', [OUTLINE, '#ffcc33', '#fff2a8']),
@@ -201,16 +230,20 @@ export const TEXTURE_MANIFEST: readonly TextureEntry[] = [
 
   // floor, floorAlt, wall, wallTop, hazard, barrier
   // [floor, floorAlt, wall, wallTop, hazard, barrier, accent, hazardDark]
-  // Level 1 — Mossy Crypt: grey stone, green moss
-  entry(TextureKeys.TilesLevel1, 'tiles/level1_crypt.png', 'spritesheet', [16, 16], 'tilesetCrypt', [
+  // Forest (levels 1–3): grass floor, dark hedge/bark walls (drawn with the crypt drawer, forest palette)
+  entry(TextureKeys.TilesForest, 'tiles/tiles_forest.png', 'spritesheet', [16, 16], 'tilesetCrypt', [
+    '#3f6b34', '#44733a', '#2a2418', '#3d5a2a', '#4f7d3a', '#c9a227', '#6faa48', '#24401c',
+  ], TILESET_FRAMES),
+  // (old Mossy Crypt tileset, kept for reuse)
+  entry(TextureKeys.TilesCrypt, 'tiles/level1_crypt.png', 'spritesheet', [16, 16], 'tilesetCrypt', [
     '#4a4f4a', '#4d524b', '#2f3330', '#666b64', '#4f7d3a', '#c9a227', '#5f8f3e', '#2f4a24',
   ], TILESET_FRAMES),
-  // Level 2 — Frozen Halls: icy blue, white
-  entry(TextureKeys.TilesLevel2, 'tiles/level2_ice.png', 'spritesheet', [16, 16], 'tilesetIce', [
+  // Ice (levels 4–6) — Frozen Halls: icy blue, white
+  entry(TextureKeys.TilesIce, 'tiles/level2_ice.png', 'spritesheet', [16, 16], 'tilesetIce', [
     '#7fa9c4', '#86b0ca', '#3e5c75', '#cfe3ef', '#c9ecff', '#c9a227', '#f4fbff', '#8fc3e0',
   ], TILESET_FRAMES),
-  // Level 3 — Ember Forge: dark red, orange lava cracks
-  entry(TextureKeys.TilesLevel3, 'tiles/level3_forge.png', 'spritesheet', [16, 16], 'tilesetForge', [
+  // Lava (levels 7–9) — Ember Forge: dark red, orange lava cracks
+  entry(TextureKeys.TilesLava, 'tiles/level3_forge.png', 'spritesheet', [16, 16], 'tilesetForge', [
     '#3a1e1e', '#3d2020', '#1e0f0f', '#5e2a22', '#ff6a00', '#c9a227', '#ff8a2a', '#7a1f0a',
   ], TILESET_FRAMES),
 

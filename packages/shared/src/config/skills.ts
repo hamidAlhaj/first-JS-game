@@ -38,7 +38,7 @@ export const GOLDEN_SURGE: DashChainSkill = {
   invulnerableDuringDash: true,
   chainTargets: 4,
   chainRadius: 96,
-  chainDamage: 4,
+  chainDamage: 400,
   stunDuration: 0.5,
 };
 

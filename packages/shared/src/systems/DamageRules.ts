@@ -1,3 +1,4 @@
+import { DAMAGE_VARIANCE } from '../config/combat';
 import { KNOCKBACK_DECAY, getEnemy } from '../config/enemies';
 import { HEROES } from '../config/player';
 import type { EnemyState } from '../types/EnemyState';
@@ -9,9 +10,10 @@ import type { World } from '../world/World';
  * Ignored while invulnerable. Starts invulnerability and resets shield regen.
  * Returns true if the hit landed.
  */
-export function damagePlayer(world: World, player: PlayerState, amount: number): boolean {
-  if (player.state !== 'alive' || player.invulnTimer > 0 || player.skillInvulnerable || amount <= 0) return false;
+export function damagePlayer(world: World, player: PlayerState, baseAmount: number): boolean {
+  if (player.state !== 'alive' || player.invulnTimer > 0 || player.skillInvulnerable || baseAmount <= 0) return false;
   const hero = HEROES[player.heroId];
+  const amount = rollDamage(world, baseAmount);
 
   const shieldDamage = Math.min(player.shield, amount);
   const hpDamage = Math.min(player.hp, amount - shieldDamage);
@@ -29,6 +31,11 @@ export function damagePlayer(world: World, player: PlayerState, amount: number):
   return true;
 }
 
+/** ±DAMAGE_VARIANCE around the base value, from the world's seeded RNG (same on server and clients). */
+export function rollDamage(world: World, base: number): number {
+  return Math.max(1, Math.round(base * world.rng.range(1 - DAMAGE_VARIANCE, 1 + DAMAGE_VARIANCE)));
+}
+
 /** Push an enemy `distance` px (in total, decaying) in direction `angle`. */
 export function applyKnockback(enemy: EnemyState, angle: number, distance: number): void {
   if (distance <= 0) return;
@@ -40,8 +47,9 @@ export function applyKnockback(enemy: EnemyState, angle: number, distance: numbe
  * Damage to an enemy, hit from direction `angle` (the direction the hit travels).
  * Returns true if it died from this hit.
  */
-export function damageEnemy(world: World, enemy: EnemyState, amount: number, angle: number, knockback: number): boolean {
-  if (enemy.state !== 'alive' || amount <= 0) return false;
+export function damageEnemy(world: World, enemy: EnemyState, baseAmount: number, angle: number, knockback: number): boolean {
+  if (enemy.state !== 'alive' || baseAmount <= 0) return false;
+  const amount = rollDamage(world, baseAmount);
   enemy.hp = Math.max(0, enemy.hp - amount);
   world.events.push({ type: 'enemyHit', targetId: enemy.id, damage: amount, x: enemy.x, y: enemy.y, angle });
   if (enemy.hp <= 0) {

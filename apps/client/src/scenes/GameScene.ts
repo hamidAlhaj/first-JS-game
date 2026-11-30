@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import {
   BOSS,
+  getBossProfile,
   CAMERA_LERP,
   DungeonGenerator,
   FixedTimestep,
@@ -21,12 +22,12 @@ import {
   TileType,
   tileAtPx,
 } from '@alaa/shared';
-import type { CombatEvent, InputCommand, Dungeon, LevelConfig, PlayerState, RoomData, RoomState, World } from '@alaa/shared';
+import type { BossProfile, CombatEvent, InputCommand, Dungeon, LevelConfig, PlayerState, RoomData, RoomState, World } from '@alaa/shared';
 import { TextureKeys } from '../assets/manifest';
 import { AudioSystem } from '../audio/AudioSystem';
 import { SoundDirector } from '../audio/SoundDirector';
 import { GameEvents } from '../config/gameEvents';
-import { LEVEL_BACKGROUNDS, LEVEL_TILESETS } from '../config/levelArt';
+import { levelBackground, levelMusic, levelTileset } from '../config/levelArt';
 import { randomSeed, readRunParams } from '../config/runParams';
 import { VirtualInputState } from '../input/VirtualInputState';
 import { SaveManager } from '../save/SaveManager';
@@ -185,7 +186,7 @@ export class GameScene extends Phaser.Scene {
     this.startLevel = this.initData.startLevel ?? this.level.number;
     this.newBests = [...(this.initData.newBests ?? [])];
     this.paused = false;
-    this.cameras.main.setBackgroundColor(LEVEL_BACKGROUNDS[this.level.number]);
+    this.cameras.main.setBackgroundColor(levelBackground(this.level.number));
     this.runSeed = this.initData.runSeed ?? params.seed ?? randomSeed();
     this.kills = carry?.kills ?? 0;
     this.timeOffset = carry?.timeSeconds ?? 0;
@@ -193,7 +194,7 @@ export class GameScene extends Phaser.Scene {
     // --- world: same seed + level → same dungeon everywhere
     const dungeon = new DungeonGenerator().generate(this.runSeed, this.level.number);
     this.world = createDungeonWorld(dungeon, `${this.runSeed}#play${this.level.number}`);
-    this.tiles = new TileGridRenderer(this, dungeon.grid, LEVEL_TILESETS[this.level.number], new SeededRng(`${this.runSeed}#tiles`));
+    this.tiles = new TileGridRenderer(this, dungeon.grid, levelTileset(this.level.number), new SeededRng(`${this.runSeed}#tiles`));
 
     const start = dungeon.rooms.find((r) => r.id === dungeon.startRoomId);
     const spawn = start ? roomCenterPx(start, dungeon.grid.tileSize) : { x: 0, y: 0 };
@@ -215,10 +216,10 @@ export class GameScene extends Phaser.Scene {
     this.pickupViews = new PickupViews(this, this.world.pickups);
     this.effects = new CombatEffects(this);
     this.particles = new Particles(this);
-    this.sounds = new SoundDirector(() => this.localPlayer);
+    this.sounds = new SoundDirector(() => this.localPlayer, levelMusic(this.level.number));
     this.hitStopUntil = 0;
     this.lastFoot = { x: player.x, y: player.y };
-    AudioSystem.playMusic(`level${this.level.number}` as 'level1' | 'level2' | 'level3');
+    AudioSystem.playMusic(levelMusic(this.level.number));
     this.skillEffects = new SkillEffects(this);
 
     const cam = this.cameras.main;
@@ -381,7 +382,7 @@ export class GameScene extends Phaser.Scene {
       case 'bossPhase':
         this.enemyViews.get(e.enemyId)?.enrage();
         this.cameras.main.shake(300, 0.006);
-        this.game.events.emit(GameEvents.Banner, `${BOSS.name} is enraged!`, 'it moves faster and fights harder', '#ff5a5a');
+        this.game.events.emit(GameEvents.Banner, `${this.bossProfile.name} is enraged!`, 'it moves faster and fights harder', '#ff5a5a');
         break;
       case 'bossAttack':
         if (e.stage === 'release' && e.attack === 'slam') {
@@ -397,7 +398,7 @@ export class GameScene extends Phaser.Scene {
         this.effects.explosion(e.x, e.y - 16);
         this.cameras.main.shake(500, 0.012);
         this.cameras.main.flash(250, 255, 255, 255);
-        this.game.events.emit(GameEvents.Banner, `${BOSS.name} defeated!`, 'step into the portal', '#ffd54a');
+        this.game.events.emit(GameEvents.Banner, `${this.bossProfile.name} defeated!`, 'step into the portal', '#ffd54a');
         break;
       case 'skillStarted':
         this.cameras.main.shake(60, 0.002);
@@ -448,11 +449,16 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Boss health for the HUD bar (null when no boss is in the world). */
-  get bossInfo(): { hp: number; maxHp: number; phase: 1 | 2; appear: number } | null {
+  /** Name and title of this level's boss. */
+  private get bossProfile(): BossProfile {
+    return getBossProfile(this.level.boss ?? BOSS.id);
+  }
+
+  get bossInfo(): { typeId: string; hp: number; maxHp: number; phase: 1 | 2; appear: number } | null {
     for (const e of this.world.enemies.values()) {
       if (!e.boss || e.state === 'dead') continue;
       const appear = e.state === 'spawning' ? 1 - e.spawnTimer / BOSS.introTime : 1;
-      return { hp: e.hp, maxHp: e.maxHp, phase: e.boss.phase, appear };
+      return { typeId: e.typeId, hp: e.hp, maxHp: e.maxHp, phase: e.boss.phase, appear };
     }
     return null;
   }
@@ -463,7 +469,7 @@ export class GameScene extends Phaser.Scene {
     const view = this.playerViews.get(this.localPlayerId);
     cam.stopFollow();
     cam.pan(x, y - 10, 500, 'Sine.easeInOut');
-    this.game.events.emit(GameEvents.Banner, BOSS.name.toUpperCase(), BOSS.title, '#ff5a5a');
+    this.game.events.emit(GameEvents.Banner, this.bossProfile.name.toUpperCase(), this.bossProfile.title, '#ff5a5a');
     this.time.delayedCall(1400, () => {
       const p = this.localPlayer;
       if (!p || !view) return;
@@ -508,7 +514,7 @@ export class GameScene extends Phaser.Scene {
     for (const enemy of this.world.enemies.values()) {
       if (this.enemyViews.has(enemy.id)) continue;
       let view: EnemyLikeView;
-      if (enemy.typeId === BOSS.id) view = new BossView(this, enemy, this.world.grid);
+      if (enemy.boss) view = new BossView(this, enemy, this.world.grid);
       else view = this.freeEnemyViews.pop()?.bind(enemy) ?? new EnemyView(this, enemy, this.world.grid);
       this.enemyViews.set(enemy.id, view);
     }

@@ -216,3 +216,29 @@ Choices that the design docs did not specify. Change them freely — just update
 - **Move from pixel art to smooth HD 2D** before Phase 2, planned in `docs/ART_PIPELINE_2D.md` (no code changed yet).
 - **Chosen approach:** code-driven puppet animation from body-part PNGs, with rigs stored as a **Spine 4.2 skeleton-JSON subset** so the same art and rigs can move to Spine (`@esotericsoftware/spine-phaser-v3`) later behind one `RigView` interface.
 - **Logic units stay unchanged:** canvas 1920×1080 (720p quality option), camera zoom 4, `packages/shared` untouched. Masters drawn at 8 px per logic unit, shipped at 4 px per unit.
+
+## Design change part 1 — 9 levels, health in hundreds, fairness audit (2026-11-30)
+
+**Levels**
+- 9 levels in 3 biomes: Forest 1–3 (new), Ice 4–6 (old Frozen Halls), Lava 7–9 (old Ember Forge). Table in GAME_DESIGN.md, data in `shared/config/levels.ts` (`biome`, `boss`, `eliteChance` per level). The old Mossy Crypt level is gone; its tileset stays in the manifest (`TilesCrypt`) for reuse.
+- Level 3 = start room + boss arena only: `combatRooms: 0, chestRooms: 0`; the generator now allows an end room at depth 1 when a level has only 2 rooms.
+- Bosses: L3 **Banana Ape** (placeholder: Gravemaw's moveset with the artist's ape art, phase 2 swaps to the big-banana sprite, 12000 HP, summons Grass Mounds); L6 **Frost Gravemaw** (Gravemaw art tinted ice blue, 70% HP = 18200, summons Cave Bats so the ice levels don't get lava drones); L9 **Gravemaw** (26000). Boss names/titles live in `BOSS_PROFILES`; each boss config carries its `summonId`.
+- After the L3/L6 bosses the portal leads on; only L9 ends in victory. Music follows the biome (level1/2/3 tracks).
+- Elite chance per level rises 0% → 16% (was a flat 10% from L2).
+- Save format → version 2. A version-1 save (3-level layout) keeps coins and settings but restarts level progress and best times, because the old level numbers mean different levels now.
+- Level select: 3×3 grid, one column per biome, boss levels outlined red.
+
+**Forest enemies (artist's art, `art-source/enemies/forest/`)** — no behaviour notes came with the sketches, so they reuse existing AI behaviours with new numbers:
+- Grass Mound = slime hops (no split); Dirt Mound = slower, tougher slime hops; Sapling = archer AI throwing leaves; Wood Golem = Pyre-Fiend AI (seed fan, enrages at 40%); Elder Tree = wisp AI with drift speed 0 (rooted), ring of 12 leaves with a 2-leaf gap.
+- New bullet kind `leaf` (green placeholder texture). Art is 48×48 (tree 64×64, ape 96×96) shown at 0.5 scale, like the Pyre Fiend.
+
+**Health ×100**
+- Player 700 HP / 400 shield, shield regen 100/s, potion +200, lava 100 per second; pistol 300, sword 500, Golden Surge chain 400; every enemy HP ×100; every enemy hit 100; boss HP ×100. Energy (200) and coins are not health-related and stay.
+- **Damage variance ±15%** on every hit (`rollDamage` in DamageRules, world's seeded RNG — same result on server and clients). Floating numbers already existed for enemies and the player; they now show the rolled values.
+
+**Fairness audit** (rules written into GAME_DESIGN.md; `scripts/audit.ts` checks the config)
+- Projectiles slower than the player (90 px/s): Furnace Spray 110 → 80; slam ring 80 → 75; default enemy bullet 90 → 80; and `spawnBullet` clamps every enemy bullet to 85 px/s so future configs can't break it.
+- Telegraph ≥ 0.5 s: Bone Archer 0.35 → 0.5, Pyre Fiend 0.35 → 0.5, Cave Bat dive 0.35 → 0.5, slime hops 0.25 → 0.5 (mini slimes 0.2 → 0.5; hop intervals shortened a little so they keep their pace). Drone 0.8, Wisp 0.6 and all boss attacks (0.6–0.8) already passed.
+- Contact damage at most once per 0.6 s per enemy: new `contactTimer` on EnemyState (before, only the player's 0.6 s invulnerability limited it).
+- No spawning within 48 px of a player: waves already used 56 px. Boss summons now rotate to a spot ≥ 48 px from every player (or skip that minion). Mini slimes from a split near a player get the normal harmless spawn effect instead of appearing instantly.
+- Safe gaps: Chain Slam ring leaves out 3 of 16 bullets, the Ember Wisp ring 1 of 8, the Elder Tree ring 2 of 12, each at a seeded random place. Spiral Burst fires in bursts (3 volleys on, 2 off), so each arm has 21 px holes (a bullet plus the player's hurt circle needs 18 px). Furnace Spray is a 90° cone, so you can always step out of its side.

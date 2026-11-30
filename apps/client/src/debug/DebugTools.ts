@@ -17,7 +17,7 @@ const SPAWN_DISTANCES = [80, 64, 100, 48] as const;
 
 /**
  * Dev-build cheats (bound to keys only when import.meta.env.DEV):
- * F1 spawn the next enemy type, Shift+F1 all 7, Alt+F1 as elite; F4 a fan of enemy bullets.
+ * F1 spawn the next enemy type, Shift+F1 one of each, Alt+F1 as elite; F4 a fan of enemy bullets.
  */
 export class DebugTools {
   private spawnIndex = 0;
@@ -28,7 +28,7 @@ export class DebugTools {
     private readonly toast: (message: string) => void,
   ) {}
 
-  /** F1: the next of the 7 enemy types near the player (Alt+F1: as an elite). */
+  /** F1: the next enemy type near the player (Alt+F1: as an elite). */
   spawnNext(elite = false): void {
     const slot = this.spawnIndex % ENEMY_ROSTER.length;
     const typeId = ENEMY_ROSTER[slot];
@@ -41,7 +41,7 @@ export class DebugTools {
     this.toast(`F1: ${elite ? 'Elite ' : ''}${name} (${slot + 1}/${ENEMY_ROSTER.length})`);
   }
 
-  /** Shift+F1: one of each of the 7 types in a ring around the player. */
+  /** Shift+F1: one of each enemy type in a ring around the player. */
   spawnAll(): void {
     ENEMY_ROSTER.forEach((typeId, i) => {
       const spot = this.findSpawnSpot(typeId, i);

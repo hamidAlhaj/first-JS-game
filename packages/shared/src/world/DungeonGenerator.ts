@@ -23,7 +23,8 @@ const DIRS: readonly { dir: Direction; dx: number; dy: number; opposite: Directi
  * Seeded level generator: a tree of rooms on a layout grid, joined by straight corridors.
  * Same (seed, level) → identical Dungeon on every machine (client and Phase 2 server).
  *
- * Rooms: 1 start + N combat + chest room(s) + exit portal room (or the boss room on level 3).
+ * Rooms: 1 start + N combat + chest room(s) + exit portal room (or the boss room on boss levels).
+ * A boss level may have no combat rooms at all (level 3: start room + boss arena).
  * The exit/boss room is the dead end farthest from the start.
  */
 export class DungeonGenerator {
@@ -35,7 +36,7 @@ export class DungeonGenerator {
 
     for (let attempt = 0; attempt < DUNGEON.maxAttempts; attempt++) {
       const layout = this.growLayout(rng, size, roomCount);
-      const types = this.assignTypes(rng, layout, cfg.chestRooms, cfg.end === 'boss' ? 'boss' : 'exit');
+      const types = this.assignTypes(rng, layout, cfg.chestRooms, cfg.end === 'boss' ? 'boss' : 'exit', Math.min(DUNGEON.minEndDepth, roomCount - 1));
       if (!types) continue;
       return this.build(rng, seed, level, layout, types, cfg.wavesMin, cfg.wavesMax, cfg.hazard);
     }
@@ -73,6 +74,7 @@ export class DungeonGenerator {
     layout: { cells: Cell[]; edges: [number, number][] },
     chestCount: number,
     endType: RoomType,
+    minEndDepth: number,
   ): RoomType[] | null {
     const n = layout.cells.length;
     const adj: number[][] = Array.from({ length: n }, () => []);
@@ -94,7 +96,7 @@ export class DungeonGenerator {
     }
     const leaves = [...Array(n).keys()].filter((i) => i !== 0 && (adj[i]?.length ?? 0) === 1);
     const maxDepth = Math.max(...leaves.map((i) => depth[i] ?? 0));
-    if (maxDepth < DUNGEON.minEndDepth) return null;
+    if (maxDepth < minEndDepth) return null;
     const end = rng.pick(leaves.filter((i) => depth[i] === maxDepth));
 
     const types = new Array<RoomType>(n).fill('combat');

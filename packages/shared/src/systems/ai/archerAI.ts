@@ -16,7 +16,7 @@ export const archerBehaviour: Behaviour<ArcherAI> = (ctx, ai) => {
         spreadDeg: 0,
         speed: ai.arrowSpeed,
         damage: ai.arrowDamage,
-        kind: 'arrow',
+        kind: ai.bulletKind ?? 'arrow',
         radius: ENEMY_BULLET.arrowRadius,
       });
       attackEvent(ctx, 'arrow');

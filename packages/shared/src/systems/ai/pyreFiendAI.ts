@@ -24,7 +24,7 @@ export const pyreFiendBehaviour: Behaviour<PyreFiendAI> = (ctx, ai) => {
         spreadDeg: ai.fanSpreadDeg,
         speed: ai.bulletSpeed,
         damage: ai.bulletDamage,
-        kind: 'fireball',
+        kind: ai.bulletKind ?? 'fireball',
       });
       attackEvent(ctx, 'fan');
       setAction(e, 'move');

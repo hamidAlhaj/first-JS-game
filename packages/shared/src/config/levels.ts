@@ -1,72 +1,94 @@
-/** The three Phase 1 levels — numbers from the level table in docs/GAME_DESIGN.md. */
+/** The nine Phase 1 levels — numbers from the level table in docs/GAME_DESIGN.md. */
 
-export type LevelNumber = 1 | 2 | 3;
+export type LevelNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 export type LevelEnd = 'portal' | 'boss';
 export type LevelHazard = 'none' | 'ice' | 'lava';
+/** Three levels per biome: Forest 1–3, Ice 4–6, Lava 7–9. */
+export type Biome = 'forest' | 'ice' | 'lava';
 
 export interface LevelConfig {
   readonly number: LevelNumber;
   readonly name: string;
   readonly difficulty: string;
+  readonly biome: Biome;
   readonly combatRooms: number;
   readonly chestRooms: number;
-  /** Last room: an exit portal, or the boss room (level 3). */
+  /** Last room: an exit portal, or a boss room. */
   readonly end: LevelEnd;
+  /** Enemy id of the boss (only when `end` is 'boss'). */
+  readonly boss?: string;
   readonly wavesMin: number;
   readonly wavesMax: number;
   readonly enemiesPerWaveMin: number;
   readonly enemiesPerWaveMax: number;
   readonly enemyHpMultiplier: number;
-  /** Used in step 7. */
+  /** Chance (0..1) that a wave enemy is an elite. */
+  readonly eliteChance: number;
   readonly hazard: LevelHazard;
 }
 
-export const LEVELS: Readonly<Record<LevelNumber, LevelConfig>> = {
-  1: {
-    number: 1,
-    name: 'Mossy Crypt',
-    difficulty: 'Easy',
-    combatRooms: 4,
-    chestRooms: 1,
-    end: 'portal',
-    wavesMin: 1,
-    wavesMax: 2,
-    enemiesPerWaveMin: 3,
-    enemiesPerWaveMax: 5,
-    enemyHpMultiplier: 1.0,
-    hazard: 'none',
-  },
-  2: {
-    number: 2,
-    name: 'Frozen Halls',
-    difficulty: 'Medium',
-    combatRooms: 5,
-    chestRooms: 1,
-    end: 'portal',
-    wavesMin: 2,
-    wavesMax: 2,
-    enemiesPerWaveMin: 5,
-    enemiesPerWaveMax: 7,
-    enemyHpMultiplier: 1.3,
-    hazard: 'ice',
-  },
-  3: {
-    number: 3,
-    name: 'Ember Forge',
-    difficulty: 'Hard',
-    combatRooms: 5,
-    chestRooms: 1,
-    end: 'boss',
-    wavesMin: 2,
-    wavesMax: 3,
-    enemiesPerWaveMin: 6,
-    enemiesPerWaveMax: 9,
-    enemyHpMultiplier: 1.6,
-    hazard: 'lava',
-  },
+interface Row {
+  name: string;
+  difficulty: string;
+  biome: Biome;
+  combat: number;
+  chests: number;
+  waves: [number, number];
+  enemies: [number, number];
+  hp: number;
+  elite: number;
+  boss?: string;
+}
+
+const HAZARD_BY_BIOME: Readonly<Record<Biome, LevelHazard>> = { forest: 'none', ice: 'ice', lava: 'lava' };
+
+const ROWS: Readonly<Record<LevelNumber, Row>> = {
+  1: { name: 'Whispering Wood', difficulty: 'Easy', biome: 'forest', combat: 3, chests: 1, waves: [1, 1], enemies: [3, 4], hp: 1.0, elite: 0 },
+  2: { name: 'Deep Wood', difficulty: 'Easy', biome: 'forest', combat: 4, chests: 1, waves: [1, 2], enemies: [3, 5], hp: 1.1, elite: 0.05 },
+  // boss level: only the start room and the boss arena
+  3: { name: "Ape's Clearing", difficulty: 'Boss', biome: 'forest', combat: 0, chests: 0, waves: [0, 0], enemies: [0, 0], hp: 1.0, elite: 0, boss: 'banana_ape' },
+  4: { name: 'Frozen Halls I', difficulty: 'Medium', biome: 'ice', combat: 4, chests: 1, waves: [1, 2], enemies: [4, 6], hp: 1.2, elite: 0.08 },
+  5: { name: 'Frozen Halls II', difficulty: 'Medium', biome: 'ice', combat: 5, chests: 1, waves: [2, 2], enemies: [5, 6], hp: 1.3, elite: 0.1 },
+  6: { name: 'Frozen Halls III', difficulty: 'Boss', biome: 'ice', combat: 5, chests: 1, waves: [2, 2], enemies: [5, 7], hp: 1.4, elite: 0.1, boss: 'frost_gravemaw' },
+  7: { name: 'Ember Forge I', difficulty: 'Hard', biome: 'lava', combat: 5, chests: 1, waves: [2, 2], enemies: [6, 7], hp: 1.5, elite: 0.12 },
+  8: { name: 'Ember Forge II', difficulty: 'Hard', biome: 'lava', combat: 5, chests: 1, waves: [2, 3], enemies: [6, 8], hp: 1.6, elite: 0.14 },
+  9: { name: 'Ember Forge III', difficulty: 'Final', biome: 'lava', combat: 5, chests: 1, waves: [2, 3], enemies: [7, 9], hp: 1.75, elite: 0.16, boss: 'gravemaw' },
 };
 
-export const LEVEL_COUNT = 3;
+function build(n: LevelNumber): LevelConfig {
+  const r = ROWS[n];
+  return {
+    number: n,
+    name: r.name,
+    difficulty: r.difficulty,
+    biome: r.biome,
+    combatRooms: r.combat,
+    chestRooms: r.chests,
+    end: r.boss ? 'boss' : 'portal',
+    ...(r.boss ? { boss: r.boss } : {}),
+    wavesMin: r.waves[0],
+    wavesMax: r.waves[1],
+    enemiesPerWaveMin: r.enemies[0],
+    enemiesPerWaveMax: r.enemies[1],
+    enemyHpMultiplier: r.hp,
+    eliteChance: r.elite,
+    hazard: HAZARD_BY_BIOME[r.biome],
+  };
+}
+
+export const LEVEL_COUNT = 9;
+
+export const LEVELS: Readonly<Record<LevelNumber, LevelConfig>> = {
+  1: build(1),
+  2: build(2),
+  3: build(3),
+  4: build(4),
+  5: build(5),
+  6: build(6),
+  7: build(7),
+  8: build(8),
+  9: build(9),
+};
 
 export function getLevel(n: number): LevelConfig {
   return LEVELS[(Math.min(Math.max(Math.round(n), 1), LEVEL_COUNT) as LevelNumber)];

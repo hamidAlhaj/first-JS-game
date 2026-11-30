@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, LEVELS, LEVEL_COUNT } from '@alaa/shared';
 import type { LevelNumber } from '@alaa/shared';
 import { TextureKeys } from '../assets/manifest';
-import { LEVEL_TILESETS } from '../config/levelArt';
+import { BIOME_COLORS, levelTileset } from '../config/levelArt';
 import { Theme } from '../config/theme';
 import { SaveManager } from '../save/SaveManager';
 import { TextButton } from '../ui/TextButton';
@@ -11,10 +11,10 @@ import { label } from '../ui/text';
 import { SceneKeys } from './SceneKeys';
 import type { GameSceneData } from './GameScene';
 
-const CARD = { w: 128, h: 118, gap: 14, y: 128 } as const;
-const DIFFICULTY_COLORS: Readonly<Record<LevelNumber, string>> = { 1: '#9be37b', 2: '#8fd3ff', 3: '#ff8a5c' };
+/** 3×3 grid: one column per biome (Forest 1–3, Ice 4–6, Lava 7–9). */
+const CARD = { w: 140, h: 52, gapX: 10, gapY: 6, top: 52 } as const;
 
-/** Choose a level: unlocked ones can be started, locked ones show a lock. 1/2/3 keys, Esc = back. */
+/** Choose a level: unlocked ones can be started, locked ones show a lock. 1–9 keys, Esc = back. */
 export class LevelSelectScene extends Phaser.Scene {
   constructor() {
     super(SceneKeys.LevelSelect);
@@ -25,10 +25,13 @@ export class LevelSelectScene extends Phaser.Scene {
     this.add.image(GAME_WIDTH - 40, 14, TextureKeys.Coin).setScale(1.25);
     label(this, GAME_WIDTH - 24, 14, `${SaveManager.get().totalCoins}`, { size: 9, color: Theme.accent }).setOrigin(0, 0.5);
 
-    const totalW = LEVEL_COUNT * CARD.w + (LEVEL_COUNT - 1) * CARD.gap;
+    const totalW = 3 * CARD.w + 2 * CARD.gapX;
     for (let n = 1; n <= LEVEL_COUNT; n++) {
-      const x = GAME_WIDTH / 2 - totalW / 2 + (n - 1) * (CARD.w + CARD.gap) + CARD.w / 2;
-      this.card(n as LevelNumber, x, CARD.y);
+      const col = Math.floor((n - 1) / 3);
+      const row = (n - 1) % 3;
+      const x = GAME_WIDTH / 2 - totalW / 2 + col * (CARD.w + CARD.gapX) + CARD.w / 2;
+      const y = CARD.top + row * (CARD.h + CARD.gapY) + CARD.h / 2;
+      this.card(n as LevelNumber, x, y);
     }
 
     new TextButton(this, GAME_WIDTH / 2, GAME_HEIGHT - 26, 'BACK', () => this.scene.start(SceneKeys.Menu), { width: 80 });
@@ -43,29 +46,34 @@ export class LevelSelectScene extends Phaser.Scene {
     const cfg = LEVELS[n];
     const unlocked = SaveManager.isUnlocked(n);
     const best = SaveManager.bestTime(n);
+    const color = BIOME_COLORS[cfg.biome];
+    const isBoss = cfg.end === 'boss';
+    const left = x - CARD.w / 2;
 
     const bg = this.add
       .rectangle(x, y, CARD.w, CARD.h, unlocked ? 0x221f2e : 0x15141b)
-      .setStrokeStyle(1, unlocked ? 0xffd54a : 0x4a4858);
-    // tile preview strip in the level's palette
-    for (let i = 0; i < 6; i++) {
-      this.add
-        .image(x - 40 + i * 16, y - 34, LEVEL_TILESETS[n], i === 2 ? 4 : i % 2)
-        .setAlpha(unlocked ? 1 : 0.3);
+      .setStrokeStyle(1, unlocked ? (isBoss ? 0xff5a5a : 0xffd54a) : 0x4a4858);
+    // tile preview in the biome's palette
+    for (let i = 0; i < 2; i++) {
+      for (let j = 0; j < 2; j++) {
+        this.add
+          .image(left + 12 + i * 16, y - 8 + j * 16, levelTileset(n), i + j === 1 ? 4 : (i + j) % 2)
+          .setAlpha(unlocked ? 1 : 0.3);
+      }
     }
-    label(this, x, y - 12, `LEVEL ${n}`, { size: 8, color: Theme.textDim });
-    label(this, x, y + 2, cfg.name, { size: 11, color: unlocked ? Theme.text : Theme.textDim, bold: true });
-    label(this, x, y + 16, cfg.difficulty, { size: 9, color: unlocked ? DIFFICULTY_COLORS[n] : Theme.textDim });
+    const tx = left + 40;
+    label(this, tx, y - 15, `LEVEL ${n}${isBoss ? '  ★ BOSS' : ''}`, { size: 7, color: isBoss ? '#ff8a8a' : Theme.textDim }).setOrigin(0, 0.5);
+    label(this, tx, y - 3, cfg.name, { size: 9, color: unlocked ? Theme.text : Theme.textDim, bold: true }).setOrigin(0, 0.5);
+    label(this, tx, y + 9, cfg.difficulty, { size: 7, color: unlocked ? color : Theme.textDim }).setOrigin(0, 0.5);
 
     if (unlocked) {
-      label(this, x, y + 34, best !== undefined ? `best ${formatTime(best)}` : 'not cleared yet', { size: 8, color: Theme.textDim });
+      label(this, tx, y + 19, best !== undefined ? `best ${formatTime(best)}` : 'not cleared yet', { size: 6, color: Theme.textDim }).setOrigin(0, 0.5);
       bg.setInteractive({ useHandCursor: true });
       bg.on('pointerover', () => bg.setFillStyle(0x2f2b40));
       bg.on('pointerout', () => bg.setFillStyle(0x221f2e));
       bg.on('pointerup', () => this.startLevel(n));
     } else {
-      this.lockIcon(x, y + 36);
-      label(this, x, y + 50, `clear level ${n - 1}`, { size: 7, color: Theme.textDim });
+      this.lockIcon(x + CARD.w / 2 - 14, y + 4);
     }
   }
 

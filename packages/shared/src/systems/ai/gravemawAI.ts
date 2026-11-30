@@ -6,12 +6,12 @@ import { boxHitsWall } from '../../movement/collideBox';
 import type { World } from '../../world/World';
 import { damagePlayer } from '../DamageRules';
 import { spawnBullet } from '../spawnBullet';
-import { spawnEnemy } from '../spawnEnemy';
+import { farFromPlayers, spawnEnemy } from '../spawnEnemy';
 import { moveAt, setAction, stop } from './common';
 import type { AIContext } from './common';
 
 /**
- * Gravemaw state machine.
+ * Gravemaw state machine (also used by Frost Gravemaw and, for now, the Banana Ape).
  *   move (walk toward the nearest player) → windup (telegraph) → attack → move ...
  * Phase 1: Chain Slam, Furnace Spray; Summon every 20 s.
  * Phase 2 (< 50% HP): 30% faster, adds Spiral Burst and Charge (Summon stops).
@@ -138,21 +138,23 @@ function finishWindupWhenDone(ctx: AIContext, b: BossRuntime): void {
       for (const p of world.players.values()) {
         if (p.state === 'alive' && distSq(p.x, p.y, b.targetX, b.targetY) <= r * r) damagePlayer(world, p, s.damage);
       }
-      ring(ctx, b.targetX, b.targetY, s.ringBullets, s.ringSpeed, 0);
+      ring(ctx, b.targetX, b.targetY, s.ringBullets, s.ringSpeed, s.ringDamage, s.ringGap);
       setAction(e, 'attack', s.recover);
       break;
     }
     case 'summon': {
       const s = BOSS.summon;
+      const summonId = ctx.config.ai.behaviour === 'boss' ? ctx.config.ai.summonId : 'rust_drone';
       for (let i = 0; i < s.count; i++) {
-        const a = (i / s.count) * Math.PI * 2 + Math.PI / 2;
-        let x = e.x + Math.cos(a) * s.distance;
-        let y = e.y + Math.sin(a) * s.distance;
-        if (boxHitsWall(world.grid, x, y, 8, 8)) {
-          x = e.x;
-          y = e.y;
+        // try the planned spot, then rotate around the boss; skip the minion if no spot is fair
+        for (let t = 0; t < 8; t++) {
+          const a = (i / s.count) * Math.PI * 2 + Math.PI / 2 + (t * Math.PI) / 4;
+          const x = e.x + Math.cos(a) * s.distance;
+          const y = e.y + Math.sin(a) * s.distance;
+          if (boxHitsWall(world.grid, x, y, 8, 8) || !farFromPlayers(world, x, y)) continue;
+          spawnEnemy(world, summonId, x, y);
+          break;
         }
-        spawnEnemy(world, s.enemyId, x, y);
       }
       b.summonTimer = s.every;
       setAction(e, 'attack', s.recover);
@@ -193,8 +195,10 @@ function runSpiral(ctx: AIContext, b: BossRuntime): void {
   stop(e);
   const volleys = Math.floor(s.duration / s.interval);
   while (b.step < volleys && b.timer >= b.step * s.interval) {
+    // bursts (fire burstOn volleys, skip burstOff) leave walk-through gaps in every arm
+    const firing = b.step % (s.burstOn + s.burstOff) < s.burstOn;
     const base = b.angle + b.step * s.turnDeg * DEG_TO_RAD;
-    for (let arm = 0; arm < s.arms; arm++) shoot(ctx, e.x, e.y, base + (arm / s.arms) * Math.PI * 2, s.speed, s.damage);
+    if (firing) for (let arm = 0; arm < s.arms; arm++) shoot(ctx, e.x, e.y, base + (arm / s.arms) * Math.PI * 2, s.speed, s.damage);
     b.step++;
   }
   if (b.step >= volleys && b.timer >= s.duration + s.recover) endAttack(e, b);
@@ -229,8 +233,13 @@ function endAttack(e: EnemyState, b: BossRuntime): void {
   e.attackTimer = b.phase === 1 ? BOSS.pause[0] : BOSS.pause[1];
 }
 
-function ring(ctx: AIContext, x: number, y: number, count: number, speed: number, offset: number): void {
-  for (let i = 0; i < count; i++) shoot(ctx, x, y, offset + (i / count) * Math.PI * 2, speed, 1);
+/** Ring of bullets with `gap` consecutive bullets left out at a seeded random place (always a way through). */
+function ring(ctx: AIContext, x: number, y: number, count: number, speed: number, damage: number, gap: number): void {
+  const gapStart = ctx.world.rng.int(0, count - 1);
+  for (let i = 0; i < count; i++) {
+    if ((i - gapStart + count) % count < gap) continue;
+    shoot(ctx, x, y, (i / count) * Math.PI * 2, speed, damage);
+  }
 }
 
 function shoot(ctx: AIContext, x: number, y: number, angle: number, speed: number, damage: number): void {

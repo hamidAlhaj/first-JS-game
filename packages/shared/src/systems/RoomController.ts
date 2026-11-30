@@ -72,10 +72,10 @@ export class RoomController {
     if (room.type === 'boss') this.spawnBoss(world, room, st);
   }
 
-  /** Boss room: Gravemaw appears in the centre, frozen for the intro (name banner + camera pan). */
+  /** Boss room: the level's boss appears in the centre, frozen for the intro (name banner + camera pan). */
   private spawnBoss(world: World, room: RoomData, st: RoomState): void {
     const c = roomCenterPx(room, world.grid.tileSize);
-    const boss = spawnEnemy(world, BOSS.id, c.x, c.y - world.grid.tileSize * 2);
+    const boss = spawnEnemy(world, getLevel(world.level).boss ?? BOSS.id, c.x, c.y - world.grid.tileSize * 2);
     if (!boss) return;
     boss.spawnTimer = BOSS.introTime;
     boss.attackTimer = 0.6;

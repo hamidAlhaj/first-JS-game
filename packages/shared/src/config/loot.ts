@@ -2,7 +2,7 @@
 export const LOOT = {
   energyOrbValue: 4,
   coinValue: 1,
-  potionHeal: 2,
+  potionHeal: 200,
   /** Pickups start flying to a player closer than this, px. */
   magnetRange: 40,
   /** Speed while flying to the player, px/s (accelerates from 0). */

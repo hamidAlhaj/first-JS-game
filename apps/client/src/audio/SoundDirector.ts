@@ -1,3 +1,4 @@
+import type { MusicTrackId } from './music';
 import type { CombatEvent } from '@alaa/shared';
 import { AudioSystem } from './AudioSystem';
 import { SoundKeys } from './soundBank';
@@ -13,7 +14,11 @@ export class SoundDirector {
   /** Set by the scene when the local player's sword connected this tick. */
   swordHitThisTick = false;
 
-  constructor(private readonly listener: () => { id: string; x: number; y: number } | undefined) {}
+  constructor(
+    private readonly listener: () => { id: string; x: number; y: number } | undefined,
+    /** The level's own music track (played again after a boss falls). */
+    private readonly levelTrack: MusicTrackId = 'level3',
+  ) {}
 
   handle(e: CombatEvent): void {
     const me = this.listener();
@@ -92,7 +97,7 @@ export class SoundDirector {
         break;
       case 'bossDefeated':
         AudioSystem.play(SoundKeys.Explosion);
-        AudioSystem.playMusic('level3');
+        AudioSystem.playMusic(this.levelTrack);
         break;
       case 'portalEntered':
         AudioSystem.play(SoundKeys.Portal);

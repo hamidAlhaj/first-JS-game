@@ -22,7 +22,9 @@ export const wispBehaviour: Behaviour<WispAI> = (ctx, ai) => {
         spreadDeg: 360,
         speed: ai.bulletSpeed,
         damage: ai.bulletDamage,
-        kind: 'ember',
+        kind: ai.bulletKind ?? 'ember',
+        gap: ai.ringGap,
+        gapStart: ctx.world.rng.int(0, ai.ringCount - 1),
       });
       attackEvent(ctx, 'ring');
       setAction(e, 'move');

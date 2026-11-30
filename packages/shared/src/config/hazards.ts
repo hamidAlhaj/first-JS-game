@@ -8,8 +8,8 @@ export const ICE = {
 
 /** Lava (level 3): standing on it burns. */
 export const LAVA = {
-  damage: 1,
-  /** One damage per this many seconds of standing on lava. */
+  damage: 100,
+  /** One hit per this many seconds of standing on lava. */
   interval: 1,
 } as const;
 

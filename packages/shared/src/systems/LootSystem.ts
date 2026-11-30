@@ -8,7 +8,7 @@ import { distSq } from '../util/math';
 import type { World } from '../world/World';
 import { applyKnockback } from './DamageRules';
 import { dropLoot } from './drops';
-import { spawnEnemy } from './spawnEnemy';
+import { farFromPlayers, spawnEnemy } from './spawnEnemy';
 
 /** Mini slimes pop out this far from the parent, px. */
 const SPLIT_OFFSET = 5;
@@ -39,13 +39,10 @@ export class LootSystem {
         const count = ai.splitCount ?? 2;
         for (let i = 0; i < count; i++) {
           const a = (i / count) * Math.PI * 2 + world.rng.range(-0.4, 0.4);
-          const child = spawnEnemy(
-            world,
-            ai.splitInto,
-            e.x + Math.cos(a) * SPLIT_OFFSET,
-            e.y + Math.sin(a) * SPLIT_OFFSET,
-            { instant: true, elite: e.elite },
-          );
+          const x = e.x + Math.cos(a) * SPLIT_OFFSET;
+          const y = e.y + Math.sin(a) * SPLIT_OFFSET;
+          // fairness: next to a player the minis appear with the normal (harmless) spawn effect
+          const child = spawnEnemy(world, ai.splitInto, x, y, { instant: farFromPlayers(world, x, y), elite: e.elite });
           if (child) {
             applyKnockback(child, a, SPLIT_PUSH);
             child.attackTimer = 0.6; // brief pause before the minis start hopping
