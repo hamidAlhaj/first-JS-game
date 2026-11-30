@@ -25,6 +25,10 @@ export function applyPlayerMovement(
     player.moving = false;
     return;
   }
+  if (player.pushTimer > 0) {
+    applyPush(player, hero, grid, dt);
+    return;
+  }
   let mx = Number.isFinite(cmd.moveX) ? cmd.moveX : 0;
   let my = Number.isFinite(cmd.moveY) ? cmd.moveY : 0;
   const len = Math.hypot(mx, my);
@@ -59,4 +63,20 @@ export function applyPlayerMovement(
   player.vy = (player.y - startY) / dt;
   player.moving = mx !== 0 || my !== 0 || Math.hypot(player.vx, player.vy) > 5;
   // Aim and facing are resolved by the CombatSystem (it knows about auto-aim targets).
+}
+
+/** Knock-back slide: moves along the push velocity and stops early when a wall blocks it. */
+function applyPush(player: PlayerState, hero: HeroConfig, grid: TileGrid, dt: number): void {
+  const startX = player.x;
+  const startY = player.y;
+  const box: Box = { x: player.x, y: player.y, halfW: hero.hitboxWidth / 2, halfH: hero.hitboxHeight / 2 };
+  moveAndCollide(grid, box, player.pushX * dt, player.pushY * dt);
+  player.x = box.x;
+  player.y = box.y;
+  player.vx = (player.x - startX) / dt;
+  player.vy = (player.y - startY) / dt;
+  player.moving = true;
+  player.pushTimer = Math.max(0, player.pushTimer - dt);
+  const wanted = Math.hypot(player.pushX, player.pushY) * dt;
+  if (Math.hypot(player.x - startX, player.y - startY) < wanted * 0.5) player.pushTimer = 0; // hit a wall
 }

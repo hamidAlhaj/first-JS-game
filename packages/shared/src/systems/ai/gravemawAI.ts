@@ -2,19 +2,17 @@ import { BOSS, BOSS_ATTACKS } from '../../config/boss';
 import { PLAYER_HURT_RADIUS } from '../../config/combat';
 import type { BossAttack, BossRuntime, EnemyState } from '../../types/EnemyState';
 import { DEG_TO_RAD, distSq } from '../../util/math';
-import { boxHitsWall } from '../../movement/collideBox';
 import type { World } from '../../world/World';
 import { damagePlayer } from '../DamageRules';
 import { spawnBullet } from '../spawnBullet';
-import { farFromPlayers, spawnEnemy } from '../spawnEnemy';
 import { moveAt, setAction, stop } from './common';
 import type { AIContext } from './common';
 
 /**
- * Gravemaw state machine (also used by Frost Gravemaw and, for now, the Banana Ape).
+ * Gravemaw state machine (level 9 boss).
  *   move (walk toward the nearest player) → windup (telegraph) → attack → move ...
- * Phase 1: Chain Slam, Furnace Spray; Summon every 20 s.
- * Phase 2 (< 50% HP): 30% faster, adds Spiral Burst and Charge (Summon stops).
+ * Phase 1: Chain Slam, Furnace Spray. He fights alone (no Summon).
+ * Phase 2 (< 50% HP): 30% faster, adds Spiral Burst and Charge.
  */
 export function gravemawBehaviour(ctx: AIContext): void {
   const e = ctx.enemy;
@@ -28,13 +26,12 @@ export function gravemawBehaviour(ctx: AIContext): void {
     e.enraged = true;
     world.events.push({ type: 'bossPhase', enemyId: e.id, phase: 2, x: e.x, y: e.y });
   }
-  if (b.phase === 1) b.summonTimer = Math.max(0, b.summonTimer - dt);
   b.timer += dt;
 
   if (b.attack === null) {
     walk(ctx, b);
     if (e.attackTimer > 0) return;
-    const next = chooseAttack(world, e, b);
+    const next = chooseAttack(world, b);
     startAttack(ctx, b, next);
     return;
   }
@@ -50,7 +47,6 @@ export function gravemawBehaviour(ctx: AIContext): void {
   // action === 'attack' (or the short recovery after it, tracked by actionTimer)
   switch (b.attack) {
     case 'slam':
-    case 'summon':
       stop(e);
       if (e.actionTimer <= 0) endAttack(e, b);
       return;
@@ -72,16 +68,9 @@ function walk(ctx: AIContext, b: BossRuntime): void {
   else stop(e);
 }
 
-function chooseAttack(world: World, e: EnemyState, b: BossRuntime): BossAttack {
-  if (b.phase === 1 && b.summonTimer <= 0 && minionsAlive(world, e) < BOSS.summon.maxAlive) return 'summon';
+function chooseAttack(world: World, b: BossRuntime): BossAttack {
   const pool: readonly BossAttack[] = BOSS_ATTACKS[b.phase].filter((a) => a !== b.lastAttack);
   return world.rng.pick(pool);
-}
-
-function minionsAlive(world: World, boss: EnemyState): number {
-  let n = 0;
-  for (const other of world.enemies.values()) if (other.id !== boss.id && other.state !== 'dead') n++;
-  return n;
 }
 
 function startAttack(ctx: AIContext, b: BossRuntime, attack: BossAttack): void {
@@ -107,9 +96,6 @@ function startAttack(ctx: AIContext, b: BossRuntime, attack: BossAttack): void {
     }
     case 'spray':
       telegraph = BOSS.furnaceSpray.telegraph;
-      break;
-    case 'summon':
-      telegraph = BOSS.summon.telegraph;
       break;
     case 'spiral':
       telegraph = BOSS.spiralBurst.telegraph;
@@ -139,24 +125,6 @@ function finishWindupWhenDone(ctx: AIContext, b: BossRuntime): void {
         if (p.state === 'alive' && distSq(p.x, p.y, b.targetX, b.targetY) <= r * r) damagePlayer(world, p, s.damage);
       }
       ring(ctx, b.targetX, b.targetY, s.ringBullets, s.ringSpeed, s.ringDamage, s.ringGap);
-      setAction(e, 'attack', s.recover);
-      break;
-    }
-    case 'summon': {
-      const s = BOSS.summon;
-      const summonId = ctx.config.ai.behaviour === 'boss' ? ctx.config.ai.summonId : 'rust_drone';
-      for (let i = 0; i < s.count; i++) {
-        // try the planned spot, then rotate around the boss; skip the minion if no spot is fair
-        for (let t = 0; t < 8; t++) {
-          const a = (i / s.count) * Math.PI * 2 + Math.PI / 2 + (t * Math.PI) / 4;
-          const x = e.x + Math.cos(a) * s.distance;
-          const y = e.y + Math.sin(a) * s.distance;
-          if (boxHitsWall(world.grid, x, y, 8, 8) || !farFromPlayers(world, x, y)) continue;
-          spawnEnemy(world, summonId, x, y);
-          break;
-        }
-      }
-      b.summonTimer = s.every;
       setAction(e, 'attack', s.recover);
       break;
     }

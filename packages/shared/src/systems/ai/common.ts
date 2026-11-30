@@ -79,6 +79,9 @@ export interface FanShot {
   /** Rings only: this many consecutive bullets are left out (a safe gap) starting at `gapStart`. */
   gap?: number;
   gapStart?: number;
+  /** Where the bullets start (default: the enemy's centre). */
+  fromX?: number;
+  fromY?: number;
 }
 
 /** Fires `count` enemy bullets evenly across the spread (a ring when spread is 360°). */
@@ -97,8 +100,8 @@ export function fireFan(ctx: AIContext, shot: FanShot): void {
       team: 'enemy',
       kind: shot.kind,
       ownerId: enemy.id,
-      x: enemy.x,
-      y: enemy.y,
+      x: shot.fromX ?? enemy.x,
+      y: shot.fromY ?? enemy.y,
       angle: a,
       speed: shot.speed,
       damage: shot.damage,

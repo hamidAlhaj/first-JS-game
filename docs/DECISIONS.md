@@ -242,3 +242,31 @@ Choices that the design docs did not specify. Change them freely — just update
 - Contact damage at most once per 0.6 s per enemy: new `contactTimer` on EnemyState (before, only the player's 0.6 s invulnerability limited it).
 - No spawning within 48 px of a player: waves already used 56 px. Boss summons now rotate to a spot ≥ 48 px from every player (or skip that minion). Mini slimes from a split near a player get the normal harmless spawn effect instead of appearing instantly.
 - Safe gaps: Chain Slam ring leaves out 3 of 16 bullets, the Ember Wisp ring 1 of 8, the Elder Tree ring 2 of 12, each at a seeded random place. Spiral Burst fires in bursts (3 volleys on, 2 off), so each arm has 21 px holes (a bullet plus the player's hurt circle needs 18 px). Furnace Spray is a 90° cone, so you can always step out of its side.
+
+## Correction to part 1 + part 2: only the artist's monsters, exact Forest behaviours, HD 2D (2026-11-30)
+
+**Only our artist's monsters**
+- Removed everywhere (config, AI, textures, views, docs): Moss Slime / Mini Slime, Cave Bat, Bone Archer, Shield Beetle (and its armor rule), Ember Wisp, Rust Drone (and the laser), Pyre Fiend. Pyre Fiend's PNG moved to `art-source/archive/enemies/`; the others never had files. Removed the temporary ice-tinted Gravemaw.
+- Gravemaw (level 9) stays with his sprite and attacks; **Summon removed**, he fights alone.
+- Rule written into GAME_DESIGN: every biome uses only the monsters the artist sends for it.
+- Levels: 1 = Grass Mound, Dirt Mound, Sapling · 2 = all five · 3 = start room + arena, Banana Ape alone · 4–8 locked "Coming soon" (`locked` in levels.ts; tiles/hazards kept) · 9 = start room + arena, Gravemaw alone, `alwaysOpen` (playable from level select as a final-boss test).
+- A run ends in victory when the next level is locked (today: after the Banana Ape) — `nextPlayableLevel()`.
+
+**Forest behaviours (exact numbers from the request; AI files in `shared/systems/ai/`)**
+- New behaviours instead of the old ones: `hopper` (Grass Mound), `mine` (Dirt Mound), `shooter` (Sapling), `golem` (Wood Golem), `tree` (Ancient Tree), `ape` (Banana Ape). Gravemaw keeps `boss`.
+- Dirt Mound: `EnemyState.hidden` — buried mines can't be hit, auto-aimed, chained or touched, spawn without the spawn effect (it would reveal them), and don't keep a room closed (otherwise a player could be stuck looking for one). A mine still buried when its room clears stays where it is. Max 2 per wave. Burst = 50 at 20 px, unavoidable on purpose (documented fairness exception).
+- Ancient Tree: rooted (no movement/knock-back). Root slash hits within 44 px in two 120° cones (left + right), so standing directly above/below it is the safe spot; 1.5 s cooldown; 0.4 s telegraph = documented fairness exception.
+- Wood Golem: seeds leave the branch-arm tip (muzzle offset); no enrage (not in the request).
+- Banana Ape (`config/ape.ts`): 18000 HP. Punch Combo = 2 telegraphed punches (0.5 s each, 150, impact circle 18 px at 22 px reach, small lunge). Ground Pound = he glides through the air to the locked spot during the 0.7 s (phase 2: 0.6 s) shadow telegraph, then 100 in 26 px + 16-bullet shockwave ring with a 3-bullet gap. Phase change (50%) interrupts everything with a 1.2 s Banana Draw. Banana Swing = 140° cone, 64 px, 0.6 s telegraph, 100 + knock-back: a forced slide (new `pushX/pushY/pushTimer` on PlayerState, input ignored) at 320 px/s up to 220 px, stopped by walls.
+- New bullet kinds: `seed`, `orb`, `shockwave` (+ `leaf`); new attack event kinds: `burst`, `leaf`, `seeds`, `ring`, `slash`.
+
+**HD 2D (ART_PIPELINE_2D steps A1 + A2, plus the Forest part of A4/A5/A7)**
+- Canvas 1920×1080 (Settings → Graphics: "Standard 720p" = 1280×720; changing it reloads the game). Every camera zooms by canvas/480, so all logic and UI layouts keep their 480×270 numbers. `pixelArt`/`roundPixels` off, antialias on. Text uses a smooth sans-serif font at resolution 4.
+- Puppet runtime in `apps/client/src/rig/`: Spine-4.2-JSON-subset rigs (bones, slots, region attachments, rotate/translate/scale/attachment/rgba timelines, linear/stepped/bezier curves), our own bone math, one flat Phaser Image per slot, base track with cross-fade + overlay track + per-frame procedural bone tweaks. Telegraph clips are *posed by the logic timer's progress*, so the art can never drift from the simulation (multiplayer-safe: views only read state + events).
+- Rigs are authored in code (`rig/rigs/*.ts`) in absolute rest-pose coordinates and converted to Spine's parent-relative format; `scripts/export-rigs.ts` writes `art-source/rigs/<rig>/<rig>.json` for the Spine Editor and prints the part tables in ART_PIPELINE_2D §6 (so the doc matches the code exactly).
+- Temporary HD parts are drawn in code with `HdPainter` (vector shapes, gradient shading, outlines; no pixels) at the screen's resolution (0.5 texture px per master px at 1080p). **Real parts:** PNGs in `apps/client/src/assets/rigs/<rig>/images/<image>.png` are found by Vite (`import.meta.glob`) at build time and replace the drawn ones — no code changes, no 404 requests for missing parts. (Not `public/`: a glob can only see `src/`.)
+- Other HD textures (bullets, pickups, chest, portal, weapons, skill/swap icons, joystick, Forest tiles) are manifest entries with `hd`: drawn at 4 px per logic unit, shown at 1/4. Real files for them must be 4 px per logic unit. Gravemaw's sprite and the Ice/Lava tiles stay pixel art with nearest filtering.
+- Enemy views are no longer pooled: a removed enemy's view plays its `death` clip, then is destroyed (few enemies per room, so pooling bought little).
+- Dropped: the sprite "death pop", Aseprite loading, the Mossy Crypt tileset and all pixel character drawers.
+- Old saves: unaffected (the save version stays 2; `graphics` setting added with default `hd`).
+- **Performance note:** inside the Claude app's browser pane, even an empty WebGL canvas (any size, 480×270 included) only reaches ~5 fps at the moment, so frame rate could not be judged there; the game's own work per frame measured ≈ 2 ms (logic + render submit). A real check on a mid-range phone is ART_PIPELINE step A8.

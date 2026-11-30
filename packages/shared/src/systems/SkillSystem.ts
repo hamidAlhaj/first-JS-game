@@ -1,3 +1,4 @@
+import { isHittable } from '../types/EnemyState';
 import { MOVE_DEADZONE } from '../config/controls';
 import { getEnemy } from '../config/enemies';
 import { getSkill } from '../config/skills';
@@ -112,7 +113,7 @@ function chainLightning(world: World, p: PlayerState, s: DashChainSkill): void {
     let best: EnemyState | null = null;
     let bestD = r2;
     for (const e of world.enemies.values()) {
-      if (e.state !== 'alive' || hit.has(e.id)) continue;
+      if (!isHittable(e) || hit.has(e.id)) continue;
       const d = distSq(fromX, fromY, e.x, e.y);
       if (d > bestD || !hasLineOfSight(world.grid, fromX, fromY, e.x, e.y)) continue;
       best = e;

@@ -1,84 +1,51 @@
 import Phaser from 'phaser';
-import { ENEMY_SPAWN_TIME, GOLDEN_SURGE_COLORS, RENDER, SURGE_FX, beamEnd, getEnemy } from '@alaa/shared';
-import type { EnemyConfig, EnemyState, TileGrid } from '@alaa/shared';
-import { enemyVisual } from '../assets/entityTextures';
+import { DEG_TO_RAD, ENEMY_SPAWN_TIME, GOLDEN_SURGE_COLORS, RENDER, SURGE_FX, getEnemy } from '@alaa/shared';
+import type { EnemyAttackKind, EnemyConfig, EnemyState } from '@alaa/shared';
+import { PuppetRigView } from '../rig/PuppetRigView';
 import type { EnemyLikeView } from './EnemyLikeView';
 
 const HP_BAR_WIDTH = 16;
-const TELEGRAPH_RED = 0xff2e2e;
-const TELEGRAPH_GLOW = 0xffe08a;
-const ARMOR_COLOR = 0xdfe6ee;
 const SPAWN_COLOR = 0xc89bff;
+const ROOT_GLOW = 0xb6ff6a;
+/** Seconds the death clip may play before the view is removed. */
+const DEATH_TIME = 0.9;
 
 /**
- * Displays an EnemyState. Until real animation frames exist it fakes them:
- * walk bob (+ slight tilt), hover for flyers, squash/stretch on attacks, white hit flash,
- * red enrage flash, spawn-in, and per-enemy telegraphs (drawn from the logic state).
+ * A Forest monster as an HD puppet (docs/ART_PIPELINE_2D.md §6.2–6.6). The clip comes from the
+ * logic state only (action + timers), so telegraphs stay exactly in sync with the simulation:
+ * wind-ups are posed by their progress, releases play a one-shot overlay, death plays after
+ * the enemy is gone. Hit flash, elite tint, spawn-in, stun sparks and HP bar on top.
  */
 export class EnemyView implements EnemyLikeView {
-  private readonly sprite: Phaser.GameObjects.Image;
+  private readonly puppet: PuppetRigView;
   private readonly shadow: Phaser.GameObjects.Ellipse;
   private readonly overlay: Phaser.GameObjects.Graphics;
-  private state!: EnemyState;
-  private config: EnemyConfig | undefined;
-  private baseScale = 1;
-  private prevX = 0;
-  private prevY = 0;
+  private readonly config: EnemyConfig | undefined;
+  private prevX: number;
+  private prevY: number;
   private flashUntil = 0;
-  private enrageUntil = 0;
-  private squashStart = -1;
-  private phase = 0;
+  private lastTime = -1;
+  private dying = -1;
 
   constructor(
     private readonly scene: Phaser.Scene,
-    state: EnemyState,
-    private readonly grid: TileGrid,
+    private readonly state: EnemyState,
   ) {
-    this.shadow = scene.add.ellipse(0, 0, 4, 4, 0x000000, 0.35);
-    this.sprite = scene.add.image(0, 0, enemyVisual(state.typeId).key).setOrigin(0.5, 1);
-    this.overlay = scene.add.graphics();
-    this.bind(state);
-  }
-
-  /** Point this (possibly recycled) view at an enemy and reset its look. */
-  bind(state: EnemyState): this {
-    this.state = state;
     this.config = getEnemy(state.typeId);
-    const visual = enemyVisual(state.typeId);
-    this.baseScale = visual.scale * (state.elite ? RENDER.eliteScale : 1);
     this.prevX = state.x;
     this.prevY = state.y;
-    this.flashUntil = 0;
-    this.enrageUntil = 0;
-    this.squashStart = -1;
-    this.phase = (state.x * 13 + state.y * 7) % 1000; // desync bobbing between enemies
-    this.shadow.setSize(state.radius * 2 + 2, 4).setVisible(true);
-    this.shadow.setDisplaySize(state.radius * 2 + 2, 4);
-    this.sprite.setTexture(visual.key).setScale(this.baseScale).clearTint().setAngle(0).setVisible(true);
-    this.overlay.clear().setVisible(true);
-    return this;
-  }
-
-  /** Hide for reuse (object pool) instead of destroying. */
-  release(): void {
-    this.sprite.setVisible(false);
-    this.shadow.setVisible(false);
-    this.overlay.clear().setVisible(false);
+    this.shadow = scene.add.ellipse(state.x, state.y, state.radius * 2 + 4, 5, 0x000000, 0.3);
+    this.puppet = new PuppetRigView(scene, state.typeId).play('idle');
+    this.puppet.size = state.elite ? RENDER.eliteScale : 1;
+    this.overlay = scene.add.graphics();
   }
 
   get id(): string {
     return this.state.id;
   }
 
-  /** The texture, scale and on-screen position, for the death pop effect. */
-  get snapshot(): { key: string; scale: number; x: number; y: number; flipX: boolean } {
-    return {
-      key: this.sprite.texture.key,
-      scale: this.baseScale,
-      x: this.sprite.x,
-      y: this.sprite.y,
-      flipX: this.sprite.flipX,
-    };
+  get done(): boolean {
+    return this.dying >= DEATH_TIME;
   }
 
   capturePrevious(): void {
@@ -91,144 +58,153 @@ export class EnemyView implements EnemyLikeView {
   }
 
   enrage(): void {
-    this.enrageUntil = this.scene.time.now + RENDER.enrageFlashMs;
+    this.flashUntil = this.scene.time.now + RENDER.enrageFlashMs;
   }
 
-  /** Squash/stretch pulse when an attack is released. */
-  squash(): void {
-    this.squashStart = this.scene.time.now;
-  }
-
-  render(alpha: number, timeMs: number): void {
-    const s = this.state;
-    const x = Phaser.Math.Linear(this.prevX, s.x, alpha);
-    const y = Phaser.Math.Linear(this.prevY, s.y, alpha);
-    const feetY = y + s.radius;
-    const flying = this.config?.flying ?? false;
-    this.overlay.clear();
-
-    // --- body offset: hover / walk bob / windup shake
-    let lift = 0;
-    let tilt = 0;
-    const moving = Math.abs(s.vx) + Math.abs(s.vy) > 5;
-    if (flying) {
-      lift = RENDER.flyLift + Math.sin((timeMs + this.phase) * 0.006) * RENDER.flyBobPx;
-    } else if (moving) {
-      const t = (timeMs + this.phase) * RENDER.enemyBobSpeed;
-      lift = Math.abs(Math.sin(t)) * RENDER.enemyBobPx;
-      tilt = Math.sin(t) * RENDER.enemyTiltDeg;
-    }
-    let shakeX = 0;
-    if (s.action === 'windup' && this.config?.ai.behaviour === 'bat') shakeX = Math.sin(timeMs * 0.09) * 1;
-
-    // --- squash & stretch (scaleX, scaleY multipliers)
-    let sx = 1;
-    let sy = 1;
-    if (s.action === 'windup') {
-      sx = 1 + RENDER.windupSquash;
-      sy = 1 - RENDER.windupSquash;
-    }
-    if (this.squashStart >= 0) {
-      const t = (timeMs - this.squashStart) / RENDER.squashMs;
-      if (t >= 1) {
-        this.squashStart = -1;
-      } else {
-        // stretch tall first, then settle (damped)
-        const k = Math.sin(t * Math.PI) * (1 - t * 0.5) * RENDER.squashAmount;
-        sx = 1 - k;
-        sy = 1 + k;
-      }
-    }
-
-    // --- spawn-in: grow + flicker, with a ring on the floor
-    let spawnK = 1;
-    if (s.state === 'spawning') {
-      spawnK = 1 - s.spawnTimer / ENEMY_SPAWN_TIME;
-      const ringR = s.radius + 6 - spawnK * 4;
-      this.overlay.lineStyle(1, SPAWN_COLOR, 0.9 - spawnK * 0.5).strokeEllipse(x, feetY, ringR * 2, ringR);
-      this.overlay.setDepth(feetY - 0.4);
-    }
-
-    this.sprite.setPosition(Math.round(x + shakeX), Math.round(feetY - lift));
-    this.sprite.setScale(this.baseScale * sx * spawnK, this.baseScale * sy * spawnK);
-    this.sprite.setAngle(tilt);
-    this.sprite.setFlipX(s.facing < 0);
-    this.sprite.setAlpha(s.state === 'spawning' ? 0.4 + 0.4 * Math.abs(Math.sin(timeMs * 0.03)) : 1);
-    this.sprite.setDepth(feetY);
-    this.shadow.setPosition(x, feetY).setDepth(feetY - 0.5).setScale(spawnK);
-
-    // --- tint: hit flash (white) > enrage flash (red) > elite tint
-    if (timeMs < this.flashUntil) this.sprite.setTintFill(0xffffff);
-    else if (timeMs < this.enrageUntil) this.sprite.setTintFill(0xff2020);
-    else if (s.elite) this.sprite.setTint(RENDER.eliteTint);
-    else this.sprite.clearTint();
-
-    this.drawTelegraph(x, feetY - lift, timeMs);
-    this.drawStun(x, feetY - lift, timeMs);
-    this.drawHpBar(x, feetY - lift);
-  }
-
-  destroy(): void {
-    this.sprite.destroy();
-    this.shadow.destroy();
-    this.overlay.destroy();
-  }
-
-  private drawTelegraph(x: number, bodyBottom: number, timeMs: number): void {
-    const s = this.state;
-    const ai = this.config?.ai;
-    if (!ai || s.state !== 'alive') return;
-    const g = this.overlay;
-    const midY = bodyBottom - this.sprite.displayHeight / 2;
-    g.setDepth(bodyBottom + 1);
-    const pulse = 0.5 + 0.5 * Math.sin(timeMs * 0.04);
-
-    switch (ai.behaviour) {
-      case 'drone':
-        if (s.action === 'windup') {
-          // locked aim line, blinking faster as the shot approaches
-          const end = beamEnd(this.grid, s, ai.beamLength);
-          const k = 1 - s.actionTimer / ai.chargeTime;
-          const blink = Math.sin(timeMs * (0.02 + k * 0.06)) > -0.3 ? 1 : 0.3;
-          g.lineStyle(1, TELEGRAPH_RED, (0.35 + 0.5 * k) * blink).lineBetween(s.x, s.y, end.x, end.y);
-          g.setDepth(10_000);
-        }
+  onAttack(kind: EnemyAttackKind | 'release'): void {
+    const p = this.puppet;
+    switch (kind) {
+      case 'leaf':
+      case 'seeds':
+        p.playOverlay('attack');
         break;
-      case 'archer':
-        if (s.action === 'windup') {
-          g.fillStyle(TELEGRAPH_GLOW, 0.6 + 0.4 * pulse).fillCircle(x + s.facing * 7, midY - 1, 1.5 + pulse);
-        }
+      case 'ring':
+        p.playOverlay('ring');
         break;
-      case 'wisp':
-        if (s.action === 'windup') {
-          const k = 1 - s.actionTimer / ai.windup;
-          g.lineStyle(1, TELEGRAPH_GLOW, 0.4 + 0.5 * k).strokeCircle(x, midY, 6 + k * 8);
-        }
+      case 'slash':
+        p.playOverlay('slash');
         break;
-      case 'pyreFiend':
-        if (s.action === 'windup') {
-          g.fillStyle(0xff6a00, 0.35 + 0.35 * pulse).fillCircle(x, midY, 5 + pulse * 2);
-        }
-        break;
-      case 'beetle': {
-        // armored front: faint arc so players learn where not to shoot
-        const half = ((ai.armorArcDeg / 2) * Math.PI) / 180;
-        g.lineStyle(1, ARMOR_COLOR, 0.55);
-        g.beginPath();
-        g.arc(s.x, s.y, s.radius + 4, s.aimAngle - half, s.aimAngle + half);
-        g.strokePath();
-        break;
-      }
       default:
         break;
     }
   }
 
-  /** Stunned (Golden Surge): little gold sparks circling above the head. */
-  private drawStun(x: number, bodyBottom: number, timeMs: number): void {
-    if (this.state.stunTimer <= 0 || this.state.state !== 'alive') return;
-    const top = bodyBottom - this.sprite.displayHeight - 2;
+  die(): void {
+    if (this.dying >= 0) return;
+    this.dying = 0;
+    this.puppet.play('death', { loop: false, mix: 0.05 });
+    this.overlay.clear();
+    this.shadow.setVisible(false);
+  }
+
+  render(alpha: number, timeMs: number): void {
+    const s = this.state;
+    const dt = this.lastTime < 0 ? 0 : Math.min(0.1, (timeMs - this.lastTime) / 1000);
+    this.lastTime = timeMs;
+    const p = this.puppet;
+    if (this.dying >= 0) {
+      this.dying += dt;
+      p.flash = null;
+      p.update(dt);
+      p.render();
+      return;
+    }
+    const x = Phaser.Math.Linear(this.prevX, s.x, alpha);
+    const y = Phaser.Math.Linear(this.prevY, s.y, alpha);
+    const feetY = y + s.radius;
+    this.overlay.clear();
+
+    this.chooseClip();
+
+    // spawn-in: grow + flicker, ring on the floor
+    let spawnK = 1;
+    if (s.state === 'spawning') {
+      spawnK = 1 - s.spawnTimer / ENEMY_SPAWN_TIME;
+      const ringR = s.radius + 6 - spawnK * 4;
+      this.overlay.lineStyle(0.6, SPAWN_COLOR, 0.9 - spawnK * 0.5).strokeEllipse(x, feetY, ringR * 2, ringR);
+      this.overlay.setDepth(feetY - 0.4);
+    }
+
+    p.x = x;
+    p.y = feetY;
+    p.facing = s.facing;
+    p.depth = feetY;
+    p.squashX = p.squashY = spawnK;
+    p.alpha = s.state === 'spawning' ? 0.4 + 0.4 * Math.abs(Math.sin(timeMs * 0.03)) : 1;
+    p.flash = timeMs < this.flashUntil ? 0xffffff : null;
+    p.tint = s.elite ? RENDER.eliteTint : null;
+    p.update(dt);
+    p.render();
+    this.shadow.setPosition(x, feetY).setDepth(feetY - 0.5).setVisible(!s.hidden).setScale(spawnK);
+
+    this.drawTelegraph(x, y, timeMs);
+    if (!s.hidden) {
+      this.drawStun(x, feetY, timeMs);
+      this.drawHpBar(x, feetY);
+    }
+  }
+
+  destroy(): void {
+    this.puppet.destroy();
+    this.shadow.destroy();
+    this.overlay.destroy();
+  }
+
+  /** State → clip. Wind-ups are posed by progress so the art matches the logic telegraph exactly. */
+  private chooseClip(): void {
+    const s = this.state;
+    const ai = this.config?.ai;
+    const p = this.puppet;
+    if (!ai) return;
+    const moving = Math.abs(s.vx) + Math.abs(s.vy) > 4;
+    const progress = (total: number): number => (total > 0 ? 1 - s.actionTimer / total : 1);
+    switch (ai.behaviour) {
+      case 'hopper':
+        if (s.action === 'windup') p.pose('windup', progress(ai.hopWindup));
+        else if (s.action === 'attack') p.pose('hop', progress(ai.hopDuration), 0.04);
+        else p.play('idle');
+        break;
+      case 'mine':
+        if (s.hidden) p.play('buried', { mix: 0 });
+        else if (s.action === 'attack' && s.attackCount === 0) p.pose('burst', progress(ai.burstTime), 0);
+        else if (s.action === 'windup') p.pose('windup', progress(ai.hop.hopWindup));
+        else if (s.action === 'attack') p.pose('hop', progress(ai.hop.hopDuration), 0.04);
+        else p.play('idle');
+        break;
+      case 'shooter':
+        if (s.action === 'windup') p.pose('windup', progress(ai.windup));
+        else p.play(moving ? 'walk' : 'idle');
+        break;
+      case 'golem':
+        if (s.action === 'windup') p.pose('windup', progress(ai.windup));
+        else p.play(moving ? 'walk' : 'idle');
+        break;
+      case 'tree':
+        if (s.action === 'windup') p.pose(s.attackCount === 1 ? 'slash_windup' : 'ring_windup', progress(s.attackCount === 1 ? ai.slashWindup : ai.ringWindup));
+        else p.play('idle');
+        break;
+      default:
+        p.play('idle');
+    }
+  }
+
+  /** Extra telegraph drawings (the clips already show glows and squashes). */
+  private drawTelegraph(x: number, y: number, timeMs: number): void {
+    const s = this.state;
+    const ai = this.config?.ai;
+    if (!ai || s.state !== 'alive' || s.action !== 'windup') return;
     const g = this.overlay;
+    if (ai.behaviour === 'tree' && s.attackCount === 1) {
+      // the two root slashes: left and right cones
+      const k = 1 - s.actionTimer / ai.slashWindup;
+      const half = (ai.slashArcDeg / 2) * DEG_TO_RAD;
+      g.setDepth(y - 0.3);
+      for (const base of [0, Math.PI]) {
+        g.fillStyle(ROOT_GLOW, 0.12 + 0.2 * k);
+        g.slice(x, y, ai.slashRange, base - half, base + half, false);
+        g.fillPath();
+      }
+      g.lineStyle(0.6, ROOT_GLOW, 0.5 + 0.4 * Math.sin(timeMs * 0.05));
+      g.strokeCircle(x, y, ai.slashRange);
+    }
+  }
+
+  /** Stunned (Golden Surge): little gold sparks circling above the head. */
+  private drawStun(x: number, feetY: number, timeMs: number): void {
+    if (this.state.stunTimer <= 0 || this.state.state !== 'alive') return;
+    const top = feetY - this.state.radius * 2.4;
+    const g = this.overlay;
+    g.setDepth(feetY + 1);
     for (let i = 0; i < SURGE_FX.stunSparks; i++) {
       const a = timeMs * 0.012 + (i / SURGE_FX.stunSparks) * Math.PI * 2;
       g.fillStyle(i === 0 ? GOLDEN_SURGE_COLORS.spark : GOLDEN_SURGE_COLORS.core, 1);
@@ -236,12 +212,13 @@ export class EnemyView implements EnemyLikeView {
     }
   }
 
-  private drawHpBar(x: number, bodyBottom: number): void {
+  private drawHpBar(x: number, feetY: number): void {
     const s = this.state;
     if (s.state !== 'alive' || s.hp >= s.maxHp) return;
-    const top = bodyBottom - this.sprite.displayHeight - 4;
+    const top = feetY - s.radius * 2.6 - 6;
     const g = this.overlay;
-    g.fillStyle(0x000000, 0.7).fillRect(x - HP_BAR_WIDTH / 2 - 1, top - 1, HP_BAR_WIDTH + 2, 4);
-    g.fillStyle(s.enraged ? 0xff7a1c : 0xe63946, 1).fillRect(x - HP_BAR_WIDTH / 2, top, (HP_BAR_WIDTH * s.hp) / s.maxHp, 2);
+    g.setDepth(feetY + 1);
+    g.fillStyle(0x000000, 0.6).fillRoundedRect(x - HP_BAR_WIDTH / 2 - 0.75, top - 0.75, HP_BAR_WIDTH + 1.5, 3, 1);
+    g.fillStyle(s.enraged ? 0xff7a1c : 0xe63946, 1).fillRoundedRect(x - HP_BAR_WIDTH / 2, top, (HP_BAR_WIDTH * s.hp) / s.maxHp, 1.5, 0.7);
   }
 }

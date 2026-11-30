@@ -1,11 +1,17 @@
-/** What GameScene needs from any enemy view (normal enemies and the boss). */
+import type { EnemyAttackKind } from '@alaa/shared';
+
+/** What GameScene needs from any enemy view (puppet monsters, the Banana Ape, Gravemaw). */
 export interface EnemyLikeView {
   readonly id: string;
-  readonly snapshot: { key: string; scale: number; x: number; y: number; flipX: boolean };
   capturePrevious(): void;
   render(alpha: number, timeMs: number): void;
+  /** White hit flash. */
   flash(): void;
-  squash(): void;
+  /** An attack was released (enemyAttack event) — play the matching clip. */
+  onAttack(kind: EnemyAttackKind | 'release'): void;
   enrage(): void;
+  /** The enemy left the world: play its death; `done` turns true when the view can be destroyed. */
+  die(): void;
+  readonly done: boolean;
   destroy(): void;
 }

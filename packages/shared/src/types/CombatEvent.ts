@@ -4,7 +4,7 @@ import type { BossAttack } from './EnemyState';
 import type { PickupKind } from './PickupState';
 
 /** Which attack an enemy just performed (renderer: squash/stretch, sounds). */
-export type EnemyAttackKind = 'hop' | 'dive' | 'arrow' | 'ring' | 'laser' | 'fan';
+export type EnemyAttackKind = 'hop' | 'burst' | 'leaf' | 'seeds' | 'ring' | 'slash';
 
 /**
  * Things that happened during a logic step, for the renderer (effects, sounds, numbers).

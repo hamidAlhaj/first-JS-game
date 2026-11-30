@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { HUD } from '@alaa/shared';
 import type { PlayerState } from '@alaa/shared';
-import { TextureKeys } from '../assets/manifest';
+import { TextureKeys, textureDisplayScale } from '../assets/manifest';
 import { weaponTexture } from '../assets/entityTextures';
 import { Theme } from '../config/theme';
 import { CooldownRadial } from './CooldownRadial';
@@ -64,7 +64,7 @@ export class Hud {
       );
     });
 
-    scene.add.image(HUD.coinX - 2, coinY, TextureKeys.Coin).setOrigin(1, 0.5).setScale(1.25);
+    scene.add.image(HUD.coinX - 2, coinY, TextureKeys.Coin).setOrigin(1, 0.5).setScale(1.25 * textureDisplayScale(TextureKeys.Coin));
     this.coinText = scene.add
       .text(HUD.coinX - 15, coinY, '0', {
         fontFamily: Theme.fontFamily,
@@ -94,7 +94,7 @@ export class Hud {
       // skill slot (left of the weapon slot) with radial cooldown
       const sx = HUD.weaponSlotX - s - 4;
       scene.add.rectangle(sx, HUD.weaponSlotY, s, s, 0x000000, 0.45).setStrokeStyle(1, 0xffd54a, 0.5);
-      scene.add.image(sx, HUD.weaponSlotY - 1, TextureKeys.IconSkill).setScale(0.75);
+      scene.add.image(sx, HUD.weaponSlotY - 1, TextureKeys.IconSkill).setScale(0.75 * textureDisplayScale(TextureKeys.IconSkill));
       this.skillRadial = new CooldownRadial(scene, sx, HUD.weaponSlotY - 1, s / 2 - 3);
       scene.add
         .text(sx + s / 2 - 2, HUD.weaponSlotY + s / 2 - 1, 'SPC', { fontFamily: Theme.fontFamily, fontSize: '6px', color: Theme.textDim })
@@ -137,7 +137,8 @@ export class Hud {
     this.coinText.setText(`${player.coins}`);
     if (this.weaponIcon) {
       this.weaponIcon.setTexture(weaponTexture(weaponId));
-      this.weaponIcon.setScale(this.weaponIcon.width > 16 ? 1 : 1.5);
+      const ds = textureDisplayScale(this.weaponIcon.texture.key);
+      this.weaponIcon.setScale(this.weaponIcon.width * ds > 16 ? ds : ds * 1.5);
     }
     this.weaponHint?.setVisible(true);
   }

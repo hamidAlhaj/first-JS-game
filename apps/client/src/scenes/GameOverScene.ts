@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH, getLevel } from '@alaa/shared';
+import { GAME_HEIGHT, GAME_WIDTH, LEVEL_COUNT, getLevel } from '@alaa/shared';
 import { AudioSystem } from '../audio/AudioSystem';
 import { SoundKeys } from '../audio/soundBank';
 import { Theme } from '../config/theme';
@@ -8,6 +8,7 @@ import { formatTime } from '../ui/format';
 import { label } from '../ui/text';
 import { SceneKeys } from './SceneKeys';
 import type { GameSceneData } from './GameScene';
+import { fitCamera } from '../config/display';
 
 export interface GameOverData {
   victory: boolean;
@@ -46,6 +47,7 @@ export class GameOverScene extends Phaser.Scene {
   }
 
   create(): void {
+    fitCamera(this);
     const cx = GAME_WIDTH / 2;
     const r = this.result;
     const level = getLevel(r.levelReached);
@@ -58,7 +60,8 @@ export class GameOverScene extends Phaser.Scene {
       bold: true,
       stroke: true,
     });
-    label(this, cx, 74, r.victory ? 'All levels cleared!' : `Fell in Level ${level.number}: ${level.name}`, {
+    const won = level.number >= LEVEL_COUNT ? 'Gravemaw defeated!' : `${level.biome === 'forest' ? 'The Forest' : 'This biome'} is cleared! More levels coming soon.`;
+    label(this, cx, 74, r.victory ? won : `Fell in Level ${level.number}: ${level.name}`, {
       size: 9,
       color: Theme.textDim,
     });

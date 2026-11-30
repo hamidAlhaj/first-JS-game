@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH } from '@alaa/shared';
+import { CANVAS_HEIGHT, CANVAS_WIDTH } from './display';
 import { Theme } from './theme';
 import { BootScene } from '../scenes/BootScene';
 import { PreloadScene } from '../scenes/PreloadScene';
@@ -14,11 +14,13 @@ import { SettingsScene } from '../scenes/SettingsScene';
 export const gameConfig: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
   parent: 'game',
-  width: GAME_WIDTH,
-  height: GAME_HEIGHT,
+  // HD: 1920×1080 (or 1280×720); game logic stays in 480×270 units, cameras zoom (config/display.ts)
+  width: CANVAS_WIDTH,
+  height: CANVAS_HEIGHT,
   backgroundColor: Theme.background,
-  pixelArt: true,
-  roundPixels: true,
+  pixelArt: false,
+  antialias: true,
+  roundPixels: false,
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,

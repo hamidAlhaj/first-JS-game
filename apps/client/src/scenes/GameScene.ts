@@ -6,7 +6,8 @@ import {
   DungeonGenerator,
   FixedTimestep,
   HERO_ALAA,
-  LEVEL_COUNT,
+  APE,
+  nextPlayableLevel,
   LOGIC_HZ,
   JUICE,
   RUN_FLOW,
@@ -23,10 +24,10 @@ import {
   tileAtPx,
 } from '@alaa/shared';
 import type { BossProfile, CombatEvent, InputCommand, Dungeon, LevelConfig, PlayerState, RoomData, RoomState, World } from '@alaa/shared';
-import { TextureKeys } from '../assets/manifest';
 import { AudioSystem } from '../audio/AudioSystem';
 import { SoundDirector } from '../audio/SoundDirector';
 import { GameEvents } from '../config/gameEvents';
+import { RENDER_SCALE } from '../config/display';
 import { levelBackground, levelMusic, levelTileset } from '../config/levelArt';
 import { randomSeed, readRunParams } from '../config/runParams';
 import { VirtualInputState } from '../input/VirtualInputState';
@@ -38,6 +39,7 @@ import { TickScheduler } from '../systems/TickScheduler';
 import { BulletViews } from '../views/BulletViews';
 import { CombatEffects } from '../views/CombatEffects';
 import { BossView } from '../views/BossView';
+import { ApeView } from '../views/ApeView';
 import { EnemyView } from '../views/EnemyView';
 import type { EnemyLikeView } from '../views/EnemyLikeView';
 import { Particles } from '../views/Particles';
@@ -109,7 +111,8 @@ export class GameScene extends Phaser.Scene {
   private localPlayerId = '';
   private readonly playerViews = new Map<string, PlayerView>();
   private readonly enemyViews = new Map<string, EnemyLikeView>();
-  private readonly freeEnemyViews: EnemyView[] = [];
+  /** Views of enemies that left the world, finishing their death clip. */
+  private readonly dyingViews: EnemyLikeView[] = [];
   private tiles!: TileGridRenderer;
   private bulletViews!: BulletViews;
   private pickupViews!: PickupViews;
@@ -176,7 +179,8 @@ export class GameScene extends Phaser.Scene {
     this.virtualInput.reset();
     this.playerViews.clear();
     this.enemyViews.clear();
-    this.freeEnemyViews.length = 0;
+    for (const v of this.dyingViews) v.destroy();
+    this.dyingViews.length = 0;
     this.ending = false;
     this.currentRoomId = null;
 
@@ -208,7 +212,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.world.players.set(player.id, player);
     this.localPlayerId = player.id;
-    const view = new PlayerView(this, player, HERO_ALAA, TextureKeys.Alaa);
+    const view = new PlayerView(this, player, HERO_ALAA);
     this.playerViews.set(player.id, view);
 
     this.propViews = new PropViews(this, this.world.chests, () => this.world.portal);
@@ -225,7 +229,8 @@ export class GameScene extends Phaser.Scene {
     const cam = this.cameras.main;
     const ts = dungeon.grid.tileSize;
     cam.setBounds(0, 0, dungeon.grid.cols * ts, dungeon.grid.rows * ts);
-    cam.startFollow(view.sprite, true, CAMERA_LERP, CAMERA_LERP, 0, 8);
+    cam.setZoom(RENDER_SCALE);
+    cam.startFollow(view.anchor, true, CAMERA_LERP, CAMERA_LERP, 0, 8);
     cam.centerOn(player.x, player.y);
     cam.fadeIn(300);
 
@@ -270,6 +275,14 @@ export class GameScene extends Phaser.Scene {
     this.footsteps();
     for (const v of this.playerViews.values()) v.render(alpha, time);
     for (const v of this.enemyViews.values()) v.render(alpha, time);
+    for (let i = this.dyingViews.length - 1; i >= 0; i--) {
+      const v = this.dyingViews[i] as EnemyLikeView;
+      v.render(alpha, time);
+      if (v.done) {
+        v.destroy();
+        this.dyingViews.splice(i, 1);
+      }
+    }
     this.bulletViews.render(alpha);
     this.pickupViews.render(time);
     this.propViews.render(time);
@@ -336,7 +349,8 @@ export class GameScene extends Phaser.Scene {
         this.particles.burst(e.x, e.y, { count: 5, color: 0xffd54a, speed: [40, 100], life: [0.15, 0.3], z: 7 });
         break;
       case 'enemyAttack':
-        this.enemyViews.get(e.enemyId)?.squash();
+        this.enemyViews.get(e.enemyId)?.onAttack(e.kind);
+        if (e.kind === 'burst' || e.kind === 'slash') this.cameras.main.shake(120, 0.004);
         break;
       case 'enemyEnraged':
         this.enemyViews.get(e.enemyId)?.enrage();
@@ -344,14 +358,13 @@ export class GameScene extends Phaser.Scene {
         break;
       case 'enemyKilled': {
         this.kills++;
-        const view = this.enemyViews.get(e.targetId);
-        if (view) this.effects.deathPop({ ...view.snapshot, elite: e.elite });
         this.particles.burst(e.x, e.y, { count: 10, color: e.elite ? 0xff9c9c : 0x8a8f98, speed: [30, 90], life: [0.3, 0.6], z: 6, lift: [40, 90], fade: false, size: 2 });
         if (this.meleeThisTick) this.hitStop(JUICE.hitStopKillMs);
         if (e.elite) this.cameras.main.shake(JUICE.shakeEliteKill[0], JUICE.shakeEliteKill[1]);
         break;
       }
       case 'playerHit':
+        this.playerViews.get(e.targetId)?.playHit();
         if (e.hpDamage > 0) this.cameras.main.shake(JUICE.shakeHurt[0], JUICE.shakeHurt[1]);
         else this.cameras.main.shake(JUICE.shakeShield[0], JUICE.shakeShield[1]);
         this.particles.burst(e.x, e.y, { count: 6, color: e.hpDamage > 0 ? 0xe63946 : 0xc8d0dc, speed: [40, 80], life: [0.2, 0.4], z: 10 });
@@ -385,11 +398,17 @@ export class GameScene extends Phaser.Scene {
         this.game.events.emit(GameEvents.Banner, `${this.bossProfile.name} is enraged!`, 'it moves faster and fights harder', '#ff5a5a');
         break;
       case 'bossAttack':
+        if (e.stage === 'release') this.enemyViews.get(e.enemyId)?.onAttack('release');
         if (e.stage === 'release' && e.attack === 'slam') {
-          this.enemyViews.get(e.enemyId)?.squash();
           const b = this.world.enemies.get(e.enemyId)?.boss;
           if (b) this.effects.slamDust(b.targetX, b.targetY, BOSS.chainSlam.radius);
           this.cameras.main.shake(160, 0.008);
+        } else if (e.stage === 'release' && e.attack === 'pound') {
+          // Banana Ape lands: dust + screen shake
+          this.effects.slamDust(e.x, e.y, APE.pound.radius);
+          this.cameras.main.shake(260, 0.012);
+        } else if (e.stage === 'release' && (e.attack === 'punch' || e.attack === 'swing')) {
+          this.cameras.main.shake(90, 0.004);
         } else if (e.stage === 'wall') {
           this.cameras.main.shake(220, 0.01);
         }
@@ -474,7 +493,7 @@ export class GameScene extends Phaser.Scene {
       const p = this.localPlayer;
       if (!p || !view) return;
       cam.pan(p.x, p.y - 8, 450, 'Sine.easeInOut', false, (_c: Phaser.Cameras.Scene2D.Camera, progress: number) => {
-        if (progress >= 1) cam.startFollow(view.sprite, true, CAMERA_LERP, CAMERA_LERP, 0, 8);
+        if (progress >= 1) cam.startFollow(view.anchor, true, CAMERA_LERP, CAMERA_LERP, 0, 8);
       });
     });
   }
@@ -490,7 +509,7 @@ export class GameScene extends Phaser.Scene {
   private dashTrail(p: PlayerState, x0: number, y0: number, tick: number): void {
     this.skillEffects.addTrail(x0, y0, p.x, p.y);
     const view = this.playerViews.get(p.id);
-    if (view && tick % SURGE_FX.ghostEveryTicks === 0) this.skillEffects.addGhost(view.sprite);
+    if (view && tick % SURGE_FX.ghostEveryTicks === 0) view.ghost();
   }
 
   private refreshDoors(roomId: string): void {
@@ -499,23 +518,20 @@ export class GameScene extends Phaser.Scene {
     this.tiles.refresh(room.doors.flatMap((d) => d.tiles));
   }
 
-  /** Create views for new enemies, release views of removed ones (normal enemy views are pooled). */
+  /** Create views for new enemies; views of removed ones play their death, then are destroyed. */
   private syncEnemyViews(): void {
     for (const [id, view] of this.enemyViews) {
       if (this.world.enemies.has(id)) continue;
-      if (view instanceof EnemyView) {
-        view.release();
-        this.freeEnemyViews.push(view);
-      } else {
-        view.destroy();
-      }
+      view.die();
+      this.dyingViews.push(view);
       this.enemyViews.delete(id);
     }
     for (const enemy of this.world.enemies.values()) {
       if (this.enemyViews.has(enemy.id)) continue;
       let view: EnemyLikeView;
-      if (enemy.boss) view = new BossView(this, enemy, this.world.grid);
-      else view = this.freeEnemyViews.pop()?.bind(enemy) ?? new EnemyView(this, enemy, this.world.grid);
+      if (enemy.typeId === APE.id) view = new ApeView(this, enemy);
+      else if (enemy.boss) view = new BossView(this, enemy, this.world.grid);
+      else view = new EnemyView(this, enemy);
       this.enemyViews.set(enemy.id, view);
     }
   }
@@ -526,7 +542,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Views alive / pooled (performance overlay). */
   get enemyViewStats(): { active: number; pooled: number } {
-    return { active: this.enemyViews.size, pooled: this.freeEnemyViews.length };
+    return { active: this.enemyViews.size, pooled: this.dyingViews.length };
   }
 
   private onLocalPlayerDied(): void {
@@ -550,13 +566,15 @@ export class GameScene extends Phaser.Scene {
     this.scheduler.after(this.loop.tick, RUN_FLOW.portalDelay, () => {
       const p = this.localPlayer;
       if (!p) return;
-      if (this.level.number >= LEVEL_COUNT) {
+      // the run is won when the next level is locked (Coming soon) or there is none
+      const nextLevel = this.level.alwaysOpen ? null : nextPlayableLevel(this.level.number);
+      if (nextLevel === null) {
         SaveManager.addCoins(p.coins);
         this.endRun(this.result(true, p.coins));
         return;
       }
       const next: GameSceneData = {
-        level: this.level.number + 1,
+        level: nextLevel,
         startLevel: this.startLevel,
         newBests: this.newBests,
         notice: `Level ${this.level.number} cleared in ${formatTime(levelTime)}${isBest ? ' (new best!)' : ''}`,

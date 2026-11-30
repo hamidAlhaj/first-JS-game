@@ -4,16 +4,14 @@ import { moveAndCollide } from '../movement/collideBox';
 import type { EnemyState } from '../types/EnemyState';
 import { distSq } from '../util/math';
 import type { World } from '../world/World';
-import { archerBehaviour } from './ai/archerAI';
-import { batBehaviour } from './ai/batAI';
-import { beetleBehaviour } from './ai/beetleAI';
+import { apeBehaviour } from './ai/apeAI';
 import { buildContext, setAction, stop } from './ai/common';
 import type { AIContext } from './ai/common';
-import { droneBehaviour } from './ai/droneAI';
+import { golemBehaviour } from './ai/golemAI';
 import { gravemawBehaviour } from './ai/gravemawAI';
-import { pyreFiendBehaviour } from './ai/pyreFiendAI';
-import { slimeBehaviour } from './ai/slimeAI';
-import { wispBehaviour } from './ai/wispAI';
+import { hopperBehaviour, mineBehaviour } from './ai/hopperAI';
+import { shooterBehaviour } from './ai/shooterAI';
+import { treeBehaviour } from './ai/treeAI';
 import { damagePlayer } from './DamageRules';
 import { nearestPlayer } from './targeting';
 
@@ -50,21 +48,22 @@ export class EnemyAISystem {
         e.targetId = target?.id ?? null;
         if (target) {
           runBehaviour(buildContext(world, e, config, target, dt));
-          if (config.ai.behaviour === 'beetle') {
-            // the beetle's sprite shows its armor: face where the armor points
-            const ax = Math.cos(e.aimAngle);
-            if (Math.abs(ax) > 0.05) e.facing = ax < 0 ? -1 : 1;
-          } else if (e.action !== 'attack' || config.ai.behaviour !== 'bat') {
-            // face the target (bats keep facing their dive direction)
-            const dx = target.x - e.x;
-            if (Math.abs(dx) > 1) e.facing = dx < 0 ? -1 : 1;
-          }
+          // face the target (a buried mine stays as it is)
+          const dx = target.x - e.x;
+          if (!e.hidden && Math.abs(dx) > 1) e.facing = dx < 0 ? -1 : 1;
         } else {
           stop(e);
           setAction(e, 'idle');
         }
       }
-      this.integrate(world, e, dt);
+      if (config.rooted) {
+        e.kbX = 0;
+        e.kbY = 0;
+        e.vx = 0;
+        e.vy = 0;
+      } else {
+        this.integrate(world, e, dt);
+      }
     }
     this.separate(world, dt);
     this.contactDamage(world);
@@ -88,7 +87,7 @@ export class EnemyAISystem {
 
   /** Gently pushes overlapping enemies apart so groups don't stack into one sprite. */
   private separate(world: World, dt: number): void {
-    const list = [...world.enemies.values()].filter((e) => e.state === 'alive');
+    const list = [...world.enemies.values()].filter((e) => e.state === 'alive' && !e.hidden && !getEnemy(e.typeId)?.rooted);
     for (let i = 0; i < list.length; i++) {
       const a = list[i];
       if (!a) continue;
@@ -117,7 +116,7 @@ export class EnemyAISystem {
 
   private contactDamage(world: World): void {
     for (const e of world.enemies.values()) {
-      if (e.state !== 'alive' || e.stunTimer > 0 || e.contactTimer > 0) continue;
+      if (e.state !== 'alive' || e.hidden || e.stunTimer > 0 || e.contactTimer > 0) continue;
       const config = getEnemy(e.typeId);
       if (!config || config.contactDamage <= 0) continue;
       for (const p of world.players.values()) {
@@ -134,29 +133,26 @@ export class EnemyAISystem {
 function runBehaviour(ctx: AIContext): void {
   const ai = ctx.config.ai;
   switch (ai.behaviour) {
-    case 'slime':
-      slimeBehaviour(ctx, ai);
+    case 'hopper':
+      hopperBehaviour(ctx, ai);
       break;
-    case 'bat':
-      batBehaviour(ctx, ai);
+    case 'mine':
+      mineBehaviour(ctx, ai);
       break;
-    case 'archer':
-      archerBehaviour(ctx, ai);
+    case 'shooter':
+      shooterBehaviour(ctx, ai);
       break;
-    case 'beetle':
-      beetleBehaviour(ctx, ai);
+    case 'golem':
+      golemBehaviour(ctx, ai);
       break;
-    case 'wisp':
-      wispBehaviour(ctx, ai);
-      break;
-    case 'drone':
-      droneBehaviour(ctx, ai);
-      break;
-    case 'pyreFiend':
-      pyreFiendBehaviour(ctx, ai);
+    case 'tree':
+      treeBehaviour(ctx, ai);
       break;
     case 'boss':
       gravemawBehaviour(ctx);
+      break;
+    case 'ape':
+      apeBehaviour(ctx);
       break;
   }
 }

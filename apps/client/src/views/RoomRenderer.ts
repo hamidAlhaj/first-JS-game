@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { TileType, getTile } from '@alaa/shared';
 import type { SeededRng, TileGrid } from '@alaa/shared';
-import { TileFrame } from '../assets/manifest';
+import { TileFrame, textureRes } from '../assets/manifest';
 
 /** Depth of the floor/wall layer (entities use their feet y as depth, always >= 0). */
 const TILE_LAYER_DEPTH = -10;
@@ -31,12 +31,15 @@ export class TileGridRenderer {
       for (let c = 0; c < grid.cols; c++) row.push(this.frameAt(c, r));
       data.push(row);
     }
-    const map = scene.make.tilemap({ data, tileWidth: grid.tileSize, tileHeight: grid.tileSize });
-    const tiles = map.addTilesetImage(tilesetKey, tilesetKey, grid.tileSize, grid.tileSize, 0, 0);
+    // HD tilesets have 4 texture px per logic unit: build the map at texture size and scale the layer down
+    const res = textureRes(tilesetKey);
+    const ts = grid.tileSize * res;
+    const map = scene.make.tilemap({ data, tileWidth: ts, tileHeight: ts });
+    const tiles = map.addTilesetImage(tilesetKey, tilesetKey, ts, ts, 0, 0);
     if (!tiles) throw new Error(`Tileset missing: ${tilesetKey}`);
     const layer = map.createLayer(0, tiles, 0, 0);
     if (!layer) throw new Error('Could not create tile layer');
-    this.layer = layer.setDepth(TILE_LAYER_DEPTH);
+    this.layer = layer.setDepth(TILE_LAYER_DEPTH).setScale(1 / res);
   }
 
   /** Re-draw these tiles (and the tile above each, whose wall face depends on them). */

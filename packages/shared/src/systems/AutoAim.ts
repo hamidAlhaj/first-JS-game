@@ -1,3 +1,4 @@
+import { isHittable } from '../types/EnemyState';
 import { AUTO_AIM_RANGE } from '../config/combat';
 import type { EnemyState } from '../types/EnemyState';
 import { distSq } from '../util/math';
@@ -18,7 +19,7 @@ export function findAutoAimTarget(
   let best: EnemyState | null = null;
   let bestD = range * range;
   for (const e of enemies.values()) {
-    if (e.state !== 'alive') continue;
+    if (!isHittable(e)) continue;
     const d = distSq(x, y, e.x, e.y);
     if (d > bestD) continue;
     if (!hasLineOfSight(grid, x, y, e.x, e.y)) continue;

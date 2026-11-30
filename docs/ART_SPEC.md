@@ -1,5 +1,9 @@
 # Art Spec — for our artist
 
+> **OUTDATED for characters (2026-11-30):** the game is now smooth HD 2D. Characters are puppets made of
+> separate body-part images — follow **docs/ART_PIPELINE_2D.md** (part names, pivots, sizes, where to
+> drop the PNGs). This file still describes the old pixel-art rules, kept only for reference.
+
 The game runs at **480×270** pixels and is scaled up with sharp pixels (no smoothing). Draw at 1× size; never scale art yourself.
 
 ## Sizes

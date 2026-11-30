@@ -4,6 +4,7 @@ import { Theme } from '../config/theme';
 import { TextButton } from '../ui/TextButton';
 import { label } from '../ui/text';
 import { SceneKeys } from './SceneKeys';
+import { fitCamera } from '../config/display';
 
 /** What the pause menu asks the game to do. */
 export interface PauseSceneData {
@@ -25,6 +26,7 @@ export class PauseScene extends Phaser.Scene {
   }
 
   create(): void {
+    fitCamera(this);
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x05040a, 0.85).setOrigin(0, 0).setInteractive(); // blocks clicks below
     label(this, GAME_WIDTH / 2, 92, 'PAUSED', { size: 20, color: Theme.accent, bold: true, stroke: true });
     new TextButton(this, GAME_WIDTH / 2, 132, 'RESUME', () => this.actions.onResume(), { width: 110, height: 22 });

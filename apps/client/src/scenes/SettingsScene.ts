@@ -8,6 +8,7 @@ import { SaveManager } from '../save/SaveManager';
 import { TextButton } from '../ui/TextButton';
 import { label } from '../ui/text';
 import { SceneKeys } from './SceneKeys';
+import { QUALITY_SIZES, fitCamera } from '../config/display';
 
 const ROW_Y = [72, 102, 132] as const;
 const VOLUME_STEP = 0.1;
@@ -22,6 +23,7 @@ export class SettingsScene extends Phaser.Scene {
   }
 
   create(): void {
+    fitCamera(this);
     this.resetArmed = false;
     label(this, GAME_WIDTH / 2, 28, 'SETTINGS', { size: 16, color: Theme.accent, bold: true, stroke: true });
 
@@ -42,7 +44,16 @@ export class SettingsScene extends Phaser.Scene {
       size.setText(this.sizeText());
     }, { width: 76, height: 18, fontSize: 9 });
 
-    const reset = new TextButton(this, GAME_WIDTH / 2, 184, 'RESET PROGRESS', () => {
+    // graphics quality: needs a restart (the canvas size is fixed at start)
+    label(this, 150, ROW_Y[2] + 26, 'Graphics', { size: 10 }).setOrigin(0, 0.5);
+    const gfx = new TextButton(this, 318, ROW_Y[2] + 26, QUALITY_SIZES[SaveManager.settings.graphics].label, () => {
+      const next = SaveManager.settings.graphics === 'hd' ? 'standard' : 'hd';
+      SaveManager.updateSettings({ graphics: next });
+      gfx.setText(QUALITY_SIZES[next].label);
+      this.time.delayedCall(150, () => window.location.reload());
+    }, { width: 96, height: 18, fontSize: 9 });
+
+    const reset = new TextButton(this, GAME_WIDTH / 2, 206, 'RESET PROGRESS', () => {
       if (!this.resetArmed) {
         this.resetArmed = true;
         reset.setText('TAP AGAIN TO CONFIRM');

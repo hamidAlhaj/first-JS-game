@@ -111,7 +111,7 @@ export class RoomController {
     // Everything inside the closed room counts (wave enemies, split mini slimes, debug spawns).
     const ts = world.grid.tileSize;
     st.enemyIds = [];
-    for (const e of world.enemies.values()) if (pointInRoom(room, ts, e.x, e.y, -ts)) st.enemyIds.push(e.id);
+    for (const e of world.enemies.values()) if (!e.hidden && pointInRoom(room, ts, e.x, e.y, -ts)) st.enemyIds.push(e.id);
     if (st.enemyIds.length > 0) return;
 
     if (st.wave >= room.waves) {

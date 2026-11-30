@@ -1,6 +1,10 @@
 # Art Pipeline 2D — from pixel art to smooth high-resolution animation
 
-Status: **plan only, no code changed yet.** Written 2026-11-30, before Phase 2 (multiplayer).
+Status (2026-11-30): **A1 (HD rendering) and A2 (puppet runtime) are done**, and the Forest is fully
+HD: Alaa, the five Forest monsters and the Banana Ape are puppets with TEMPORARY parts drawn in code
+(smooth vector shapes, no pixels) under the exact image names below, plus HD tiles, bullets,
+pickups, props and HUD. The artist's real PNG parts replace them with no code changes (§5).
+Next: A3 (PSD → parts export tool), then real art. Gravemaw (level 9) keeps its sprite for now.
 Goal: replace the 480×270 pixel-art look with smooth HD 2D characters, **without touching game
 logic** (`packages/shared`) and keeping the multiplayer-ready architecture from CLAUDE.md.
 
@@ -56,9 +60,9 @@ zoom), tablets, or a future 4K option — no redraw needed.
 | Thing | Logic size (units) | Shipped @1080p (px) | Master @2× (px) |
 |---|---|---|---|
 | Alaa (whole figure, standing) | 16 × 24 | 64 × 96 | 128 × 192 |
-| Small enemy (slime, bat) | 16 × 16 | 64 × 64 | 128 × 128 |
-| Medium enemy (archer, beetle, wisp, drone, Pyre Fiend) | 24 × 24 | 96 × 96 | 192 × 192 |
-| Gravemaw (boss) | 48 × 48 | 192 × 192 | 384 × 384 |
+| Small monster (Grass Mound, Dirt Mound) | 16 × 16 | 64 × 64 | 128 × 128 |
+| Medium monster (Sapling, Wood Golem; Ancient Tree ≈ 28) | 24 × 24 | 96 × 96 | 192 × 192 |
+| Boss (Banana Ape, Gravemaw) | 48 × 48 | 192 × 192 | 384 × 384 |
 | Floor / wall tile | 16 × 16 | 64 × 64 | 128 × 128 |
 | Bullet | 4–8 | 16–32 | 32–64 |
 | Pickup | 8 × 8 | 32 × 32 | 64 × 64 |
@@ -108,15 +112,22 @@ joint). In Spine terms that point is the bone origin; the image is placed relati
 
 - Lowercase `snake_case`, no spaces. Characters face **right**; use **front / back** (nearer /
   farther from the viewer), never left/right. Chains are numbered from the root: `scarf_tail_1…3`.
-- Image names = Spine attachment names → files `images/<part>.png`.
+- Image names = Spine attachment names → files `images/<image>.png`.
 
 ```
-art-source/rigs/alaa/alaa.psd           ← layered master (@2×), one layer per part, rest pose
-art-source/rigs/alaa/images/*.png       ← parts exported by our script (trimmed, @2×)
-apps/client/public/assets/rigs/alaa/alaa.json        ← rig + animations (Spine-JSON subset)
-apps/client/public/assets/rigs/alaa/alaa.atlas.png   ← packed parts @1080p (4 px/unit)
-apps/client/public/assets/rigs/alaa/alaa.atlas.json  ← atlas frames (Phaser format)
+art-source/rigs/<rig>/<rig>.psd         ← layered master (@2×), one layer per part, rest pose
+art-source/rigs/<rig>/<rig>.json        ← the rig as Spine 4.2 JSON (exported by scripts/export-rigs.ts,
+                                           open it in the Spine Editor with "Import Data")
+apps/client/src/assets/rigs/<rig>/images/<image>.png   ← DROP THE REAL PARTS HERE (any resolution)
 ```
+
+**Drop-in rule (works today):** put a PNG named exactly like an image in the tables below into
+`apps/client/src/assets/rigs/<rig>/images/` (e.g. `alaa/images/head.png`). Vite picks it up at build
+time and it replaces the drawn placeholder; it is scaled to the listed size, so masters at 8 px per
+logic unit fit exactly. Parts without a PNG keep their placeholder. **No code changes.**
+`<rig>` = `alaa`, `grass_mound`, `dirt_mound`, `sapling`, `wood_golem`, `ancient_tree`, `banana_ape`.
+Today the rigs live in code (`apps/client/src/rig/rigs/*.ts`, written in rest-pose coordinates);
+an atlas packer comes with step A3/A8.
 
 **What the artist delivers per character:** one layered PSD (Krita/Photoshop/Affinity/GIMP can all
 save PSD) at master scale, transparent background, with:
@@ -135,137 +146,164 @@ RGBA, straight alpha, sRGB. Atlas packed with 2 px padding/extrusion, power-of-t
 
 ## 6. Body parts and pivot points
 
-Sizes are **approximate master sizes (@2×, px)** for the part's bounding box — the artist may
-deviate; the export reads real sizes. "Pivot" = the joint the part rotates around (bone origin).
-Parent = which part it hangs from. Order in each table = back-to-front draw order (top = furthest back).
+These tables are generated from the rigs the game uses (`node .audit/export-rigs.mjs`, see
+scripts/export-rigs.ts), so they are exact. Coordinates are **master px** (8 per logic unit) in the
+**rest pose**: origin between the feet, **x to the right (the way the character faces), y UP**.
+"Pivot" = the point the image rotates around (its bone's origin) — put the `pivot_<part>` dot there.
+"Size" = the box the image is drawn into (the artist may draw slightly bigger/smaller; it is scaled).
+Rows are in **draw order, back to front**. *(alt)* = another image for the same slot, swapped in by
+animations (e.g. `mouth_open`). Characters face **right**; `front`/`back` = nearer/farther limb.
 
-### 6.1 Alaa — hooded wanderer (master figure 128 × 192)
+### 6.1 Alaa — hooded wanderer (logic 16 × 24 → master 128 × 192)
 
-| Part | Draws | Pivot (joint) | Parent | ≈ size |
-|---|---|---|---|---|
-| `scarf_tail_3` | scarf tip | where it joins tail_2 | `scarf_tail_2` | 30×20 |
-| `scarf_tail_2` | scarf middle | joins tail_1 | `scarf_tail_1` | 34×22 |
-| `scarf_tail_1` | scarf start behind the neck | back of the neck | `neck` | 36×24 |
-| `arm_upper_back` | far upper arm (in cloak sleeve) | far shoulder | `torso` | 24×44 |
-| `arm_lower_back` | far forearm | far elbow | `arm_upper_back` | 22×40 |
-| `hand_back` | far hand | far wrist | `arm_lower_back` | 20×20 |
-| `thigh_back` | far thigh | far hip | `pelvis` | 26×44 |
-| `shin_back` | far shin | far knee | `thigh_back` | 22×42 |
-| `foot_back` | far boot | far ankle | `shin_back` | 32×18 |
-| `cloak_back` | back half of the short cloak | upper back (between shoulders) | `torso` | 70×70 |
-| `pelvis` | hips / belt | centre of hips (= **root of the body**) | `root` | 50×30 |
-| `thigh_front` | near thigh | near hip | `pelvis` | 26×44 |
-| `shin_front` | near shin | near knee | `thigh_front` | 22×42 |
-| `foot_front` | near boot | near ankle | `shin_front` | 32×18 |
-| `torso` | chest + body of the cloak | waist (bottom centre of chest) | `pelvis` | 60×64 |
-| `cloak_front` | front flap of the cloak | upper chest | `torso` | 50×56 |
-| `neck` | neck (mostly hidden) | base of the neck | `torso` | 20×20 |
-| `head` | face + front of the hood | base of the skull (top of neck) | `neck` | 60×60 |
-| `hood_back` | back of the hood (drawn behind head) | same as head | `head` | 56×56 |
-| `goggles` | bronze goggles (separate for glint / push up) | centre of the goggle strap | `head` | 40×16 |
-| `scarf_neck` | scarf wrap around the neck | front of the neck | `neck` | 50×22 |
-| `arm_upper_front` | near upper arm | near shoulder | `torso` | 24×44 |
-| `arm_lower_front` | near forearm | near elbow | `arm_upper_front` | 22×40 |
-| `hand_front` | near hand, open grip (holds the weapon) | near wrist | `arm_lower_front` | 20×20 |
-| `weapon_grip` | *(no image)* point where weapons attach | centre of the grip in the hand | `hand_front` | — |
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `scarf_tail_3` | scarf_tail_3 | scarf_tail_3 | -48, 128 | scarf_tail_2 | 26 × 14 |
+| `scarf_tail_2` | scarf_tail_2 | scarf_tail_2 | -30, 132 | scarf_tail_1 | 30 × 16 |
+| `scarf_tail_1` | scarf_tail_1 | scarf_tail_1 | -8, 136 | neck | 30 × 18 |
+| `hood_back` | hood_back | head | 4, 140 | neck | 62 × 60 |
+| `arm_upper_back` | arm_upper_back | arm_upper_back | -10, 124 | torso | 18 × 34 |
+| `arm_lower_back` | arm_lower_back | arm_lower_back | -11, 98 | arm_upper_back | 16 × 32 |
+| `hand_back` | hand_back | hand_back | -11, 74 | arm_lower_back | 16 × 16 |
+| `thigh_back` | thigh_back | thigh_back | -8, 68 | pelvis | 22 × 38 |
+| `shin_back` | shin_back | shin_back | -8, 38 | thigh_back | 20 × 36 |
+| `foot_back` | foot_back | foot_back | -8, 10 | shin_back | 30 × 14 |
+| `cloak_back` | cloak_back | cloak_back | -4, 126 | torso | 60 × 66 |
+| `pelvis` | pelvis | pelvis | 0, 70 | root | 46 × 24 |
+| `thigh_front` | thigh_front | thigh_front | 8, 66 | pelvis | 22 × 38 |
+| `shin_front` | shin_front | shin_front | 8, 36 | thigh_front | 20 × 36 |
+| `foot_front` | foot_front | foot_front | 8, 8 | shin_front | 30 × 14 |
+| `torso` | torso | torso | 0, 78 | pelvis | 54 × 60 |
+| `cloak_front` | cloak_front | cloak_front | 6, 122 | torso | 44 × 50 |
+| `neck` | neck | neck | 2, 132 | torso | 20 × 20 |
+| `scarf_neck` | scarf_neck | neck | 2, 132 | torso | 50 × 22 |
+| `head` | head | head | 4, 140 | neck | 60 × 60 |
+| `goggles` | goggles | goggles | 14, 164 | head | 40 × 16 |
+| `arm_upper_front` | arm_upper_front | arm_upper_front | 10, 122 | torso | 18 × 34 |
+| `arm_lower_front` | arm_lower_front | arm_lower_front | 11, 96 | arm_upper_front | 16 × 32 |
+| `hand_front` | hand_front | hand_front | 12, 72 | arm_lower_front | 18 × 18 |
 
-Draw order note: `hood_back` is drawn **before** `torso` in the slot list even though its bone is a
-child of `head` (draw order is per slot, not per bone).
+Animations: `idle` · `run` · `dash` · `hit` · `death`
 
-Weapons stay separate images (`weapons/old_pistol.png`, `weapons/iron_sword.png`) drawn pointing
-right with the **grip at a marked pivot**; the front arm aims them procedurally (`aimAngle`).
+`weapon_grip` is a bone without an image: weapons (`weapons/old_pistol.png`, `weapons/iron_sword.png`,
+HD textures) are drawn at it, rotated to the aim by code.
 
-### 6.2 Moss Slime (master 128 × 128; Mini Slime reuses it at 0.6 scale)
+### 6.2 Grass Mound (green striped mound, eyes; master ≈ 120 × 100)
 
-| Part | Draws | Pivot | Parent | ≈ size |
-|---|---|---|---|---|
-| `body` | the jelly dome | bottom centre (squash/stretch from the floor) | `root` | 110×90 |
-| `moss_cap` | moss on top | top centre of the body | `body` | 70×30 |
-| `eye_back`, `eye_front` | eyes | eye centre | `body` | 18×22 |
-| `mouth` | mouth (attachments `mouth_closed`, `mouth_open`) | mouth centre | `body` | 24×12 |
-| `drip` | a hanging drip (wobble) | where it hangs from | `body` | 14×24 |
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `grass_tuft_1` | grass_tuft_1 | grass_tuft_1 | -26, 62 | body | 28 × 24 |
+| `grass_tuft_2` | grass_tuft_2 | grass_tuft_2 | 20, 66 | body | 28 × 24 |
+| `body` | body | body | 0, 0 | root | 116 × 70 |
+| `eye_back` | eye_back | eye_back | -18, 36 | body | 22 × 24 |
+| `eye_front` | eye_front | eye_front | 22, 36 | body | 22 × 24 |
+| `mouth_closed` | mouth | mouth | 4, 20 | body | 18 × 10 |
+| `mouth_open` *(alt)* | mouth | mouth | 4, 20 | body | 18 × 14 |
 
-### 6.3 Cave Bat (master 128 × 128)
+Animations: `idle` · `windup` · `hop` · `death`
 
-| Part | Draws | Pivot | Parent | ≈ size |
-|---|---|---|---|---|
-| `wing_back_outer` | far wing tip | far wing "wrist" | `wing_back_inner` | 50×40 |
-| `wing_back_inner` | far wing inner | far shoulder | `body` | 44×40 |
-| `body` | furry body | body centre | `root` | 44×50 |
-| `ear_back`, `ear_front` | ears | ear base | `head` | 14×22 |
-| `head` | head with eyes | neck | `body` | 40×36 |
-| `mouth` | fangs (`mouth_closed` / `mouth_open`) | jaw hinge | `head` | 18×12 |
-| `wing_front_inner` | near wing inner | near shoulder | `body` | 44×40 |
-| `wing_front_outer` | near wing tip | near wing "wrist" | `wing_front_inner` | 50×40 |
+### 6.3 Dirt Mound — hidden mine (brown mound, sleepy eyes; master ≈ 120 × 70)
 
-### 6.4 Bone Archer (master 192 × 192)
+`bump` is the tiny dirt bump shown while it is buried (everything else hidden); `burst` pops it out.
 
-| Part | Draws | Pivot | Parent | ≈ size |
-|---|---|---|---|---|
-| `arm_upper_back`, `arm_lower_back`, `hand_back` | far arm bones (holds the bow) | shoulder / elbow / wrist | chain from `ribcage` | 16×44 / 14×42 / 18×18 |
-| `bow` | the bow (string drawn by code between two marked tips) | grip | `hand_back` | 40×110 |
-| `thigh_back`, `shin_back`, `foot_back` | far leg bones | hip / knee / ankle | chain from `pelvis` | 16×46 / 14×46 / 30×14 |
-| `pelvis` | pelvis bone (**root of the body**) | hip centre | `root` | 44×26 |
-| `spine` | vertebrae | bottom of spine | `pelvis` | 14×50 |
-| `ribcage` | ribs | bottom of the ribcage | `spine` | 50×50 |
-| `thigh_front`, `shin_front`, `foot_front` | near leg | hip / knee / ankle | chain from `pelvis` | as above |
-| `skull` | skull (eye glow in a separate slot `eye_glow`) | top of the spine | `ribcage` | 50×50 |
-| `jaw` | lower jaw | jaw hinge | `skull` | 34×16 |
-| `arm_upper_front`, `arm_lower_front`, `hand_front` | near arm (draws the string) | shoulder / elbow / wrist | chain from `ribcage` | as far arm |
-| `arrow` | the nocked arrow (hidden after release) | arrow nock | `hand_front` | 90×10 |
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `bump` *(alt)* | bump | root | 0, 0 | — | 56 × 20 |
+| `body` | body | body | 0, 0 | root | 118 × 62 |
+| `pebble_1` | pebble_1 | pebble_1 | -30, 30 | body | 14 × 12 |
+| `pebble_2` | pebble_2 | pebble_2 | 28, 44 | body | 12 × 10 |
+| `eye_closed` | eye_back | eye_back | -18, 30 | body | 22 × 14 |
+| `eye_open` *(alt)* | eye_back | eye_back | -18, 30 | body | 20 × 22 |
+| `eye_closed` | eye_front | eye_front | 22, 30 | body | 22 × 14 |
+| `eye_open` *(alt)* | eye_front | eye_front | 22, 30 | body | 20 × 22 |
+| `mouth_closed` | mouth | mouth | 4, 16 | body | 16 × 9 |
+| `mouth_open` *(alt)* | mouth | mouth | 4, 16 | body | 18 × 14 |
 
-### 6.5 Shield Beetle (master 192 × 192)
+Animations: `buried` · `burst` · `idle` · `windup` · `hop` · `death`
 
-| Part | Draws | Pivot | Parent | ≈ size |
-|---|---|---|---|---|
-| `leg_back_1…3` | far legs (one image used 3×) | leg base | `body` | 30×36 |
-| `shell` | back shell (two halves meet in the middle line) | shell centre | `body` | 140×100 |
-| `body` | underside / belly (**root**) | body centre | `root` | 120×70 |
-| `head` | head | neck | `body` | 50×44 |
-| `mandible_back`, `mandible_front` | pincers | pincer hinge | `head` | 30×16 |
-| `shield` | the armored front plate | where the plate is held | `head` | 40×110 |
-| `leg_front_1…3` | near legs (one image used 3×) | leg base | `body` | 30×36 |
+### 6.4 Sapling (walking sapling with leaf arms; master ≈ 60 × 196)
 
-### 6.6 Ember Wisp (master 192 × 192)
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `leg_back` | leg_back | hip_back | -8, 50 | root | 18 × 52 |
+| `leaf_arm_back` | leaf_arm_back | leaf_arm_back | -14, 110 | trunk | 22 × 44 |
+| `sprout_1` | sprout_1 | sprout_1 | -8, 150 | trunk | 22 × 40 |
+| `sprout_3` | sprout_3 | sprout_3 | 12, 150 | trunk | 22 × 40 |
+| `trunk` | trunk | trunk | 0, 50 | root | 44 × 108 |
+| `sprout_2` | sprout_2 | sprout_2 | 2, 154 | trunk | 22 × 44 |
+| `eyes_open` | eyes | eyes | 8, 126 | trunk | 30 × 14 |
+| `eyes_glow` *(alt)* | eyes | eyes | 8, 126 | trunk | 40 × 26 |
+| `leg_front` | leg_front | hip_front | 8, 50 | root | 18 × 52 |
+| `leaf_arm_front` | leaf_arm_front | leaf_arm_front | 14, 108 | trunk | 22 × 44 |
 
-| Part | Draws | Pivot | Parent | ≈ size |
-|---|---|---|---|---|
-| `flame_back` | big soft back flame (flicker by scale) | bottom centre | `core` | 120×150 |
-| `core` | bright ball (**root**) | centre | `root` | 80×80 |
-| `flame_tongue_1…3` | three flame tongues on top | tongue base | `core` | 30×60 |
-| `eyes` | eyes (`eyes_open`, `eyes_closed` for blink / wind-up) | centre between eyes | `core` | 40×16 |
+Animations: `idle` · `walk` · `windup` · `attack` · `death`
 
-(Embers/sparks stay particles in code.)
+### 6.5 Wood Golem (wood body, green core, one branch arm that shoots; master ≈ 110 × 172)
 
-### 6.7 Rust Drone (master 192 × 192)
+The seeds leave the tip of `branch_arm_lower` (logic muzzle offset in `shared/config/enemies.ts`).
 
-| Part | Draws | Pivot | Parent | ≈ size |
-|---|---|---|---|---|
-| `rotor_back` | far propeller (blur image, spun by code) | rotor hub | `body` | 70×14 |
-| `claw_back` | far dangling claw | claw hinge | `body` | 24×40 |
-| `body` | hull (**root**) | hull centre | `root` | 120×80 |
-| `eye` | lens housing | lens centre | `body` | 40×40 |
-| `eye_glow` | red glow (alpha pulses during the laser charge) | lens centre | `eye` | 40×40 |
-| `antenna` | antenna | base | `body` | 10×40 |
-| `claw_front` | near claw | claw hinge | `body` | 24×40 |
-| `rotor_front` | near propeller | rotor hub | `body` | 70×14 |
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `arm_back` | arm_back | arm_back | -24, 104 | torso | 22 × 36 |
+| `roots` | roots | roots | 0, 0 | root | 92 × 46 |
+| `torso` | torso | torso | 0, 40 | roots | 70 × 86 |
+| `core` | core | core | 4, 86 | torso | 26 × 26 |
+| `head` | head | head | 0, 122 | torso | 44 × 50 |
+| `branch_arm_upper` | branch_arm_upper | branch_arm_upper | 24, 104 | torso | 34 × 18 |
+| `branch_arm_lower` | branch_arm_lower | branch_arm_lower | 50, 104 | branch_arm_upper | 34 × 26 |
 
-### 6.8 Pyre Fiend (master 192 × 192 — redrawn from the current 48×48 art as parts)
+Animations: `idle` · `walk` · `windup` · `attack` · `death`
 
-| Part | Draws | Pivot | Parent | ≈ size |
-|---|---|---|---|---|
-| `mane_back` | back flames of the mane | base of the mane | `body` | 150×110 |
-| `leg_back` | far leg | hip | `body` | 34×50 |
-| `arm_back` | far arm | shoulder | `body` | 34×50 |
-| `body` | white body (**root**) | bottom centre of the body | `root` | 120×110 |
-| `leg_mid` | middle leg | hip | `body` | 30×50 |
-| `eye_1`, `eye_2`, `eye_3` | three blue eyes (`*_open` / `*_closed`) | eye centre | `body` | 18×18 |
-| `jaw` | black teeth / mouth (`jaw_closed`, `jaw_open` for the fan) | mouth centre | `body` | 70×36 |
-| `mane_flame_1…3` | front flame tongues (flicker, grow when enraged) | flame base | `body` | 34×60 |
-| `leg_front` | near leg | hip | `body` | 34×50 |
-| `arm_front` | near arm | shoulder | `body` | 34×50 |
+### 6.6 Ancient Tree (rooted; canopy, angry face, two branch fists, two slashing roots; master ≈ 180 × 225)
 
-### 6.9 Gravemaw — boss (master 384 × 384, from your crimson armored design)
+`root_glow` is the glow shown during the 0.4 s root-slash telegraph.
+
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `root_back` | root_back | root_back | -24, 14 | trunk | 60 × 30 |
+| `branch_back` | branch_back | branch_back | -26, 96 | trunk | 34 × 30 |
+| `fist_back` | fist_back | fist_back | -54, 120 | branch_back | 26 × 26 |
+| `trunk` | trunk | trunk | 0, 0 | root | 76 × 140 |
+| `face_calm` | face | face | 6, 76 | trunk | 52 × 34 |
+| `face_angry` *(alt)* | face | face | 6, 76 | trunk | 52 × 34 |
+| `branch_front` | branch_front | branch_front | 26, 96 | trunk | 34 × 30 |
+| `fist_front` | fist_front | fist_front | 54, 120 | branch_front | 26 × 26 |
+| `canopy` | canopy | canopy | 0, 140 | trunk | 150 × 96 |
+| `canopy_front` | canopy_front | canopy | 0, 140 | trunk | 60 × 34 |
+| `root_front` | root_front | root_front | 24, 14 | trunk | 60 × 30 |
+| `root_glow` *(alt)* | root_glow | trunk | 0, 0 | root | 170 × 44 |
+
+Animations: `idle` · `ring_windup` · `ring` · `slash_windup` · `slash` · `death`
+
+### 6.7 Banana Ape — level 3 boss (master ≈ 290 × 370)
+
+Phase 1 shows `banana_back` (on his back); from the Banana Draw on, `banana_held` (in his front fist).
+
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `tail` | tail | tail | -70, 120 | pelvis | 70 × 84 |
+| `banana_back` | banana_back | banana_back | -50, 230 | torso | 50 × 130 |
+| `arm_upper_back` | arm_upper_back | arm_upper_back | -80, 222 | torso | 64 × 80 |
+| `arm_lower_back` | arm_lower_back | arm_lower_back | -104, 162 | arm_upper_back | 56 × 76 |
+| `fist_back` | fist_back | fist_back | -108, 104 | arm_lower_back | 66 × 62 |
+| `leg_back` | leg_back | leg_back | -40, 110 | pelvis | 64 × 86 |
+| `foot_back` | foot_back | foot_back | -44, 30 | leg_back | 82 × 44 |
+| `pelvis` | pelvis | pelvis | 0, 110 | root | 156 × 64 |
+| `torso` | torso | torso | 0, 120 | pelvis | 206 × 166 |
+| `chest` | chest | torso | 0, 120 | pelvis | 120 × 104 |
+| `leg_front` | leg_front | leg_front | 40, 108 | pelvis | 64 × 86 |
+| `foot_front` | foot_front | foot_front | 44, 28 | leg_front | 82 × 44 |
+| `head` | head | head | 0, 250 | torso | 156 × 136 |
+| `face_calm` | face | head | 0, 250 | torso | 96 × 86 |
+| `face_roar` *(alt)* | face | head | 0, 250 | torso | 96 × 96 |
+| `arm_upper_front` | arm_upper_front | arm_upper_front | 80, 220 | torso | 64 × 80 |
+| `arm_lower_front` | arm_lower_front | arm_lower_front | 104, 160 | arm_upper_front | 56 × 76 |
+| `banana_held` *(alt)* | banana_held | fist_front | 110, 102 | arm_lower_front | 56 × 150 |
+| `fist_front` | fist_front | fist_front | 110, 102 | arm_lower_front | 66 × 62 |
+
+Animations: `idle` · `walk` · `punch_windup` · `punch` · `pound_air` · `pound_land` · `banana_draw` · `swing_windup` · `swing` · `death`
+
+### 6.8 Gravemaw — level 9 boss (LATER: still a sprite today; master 384 × 384, from your crimson armored design)
 
 | Part | Draws | Pivot | Parent | ≈ size |
 |---|---|---|---|---|
@@ -296,31 +334,23 @@ right with the **grip at a marked pivot**; the front arm aims them procedurally 
 
 ## 7. Animations needed
 
-Names = Spine animation names. "Procedural" = done in code on top of the clip (aim, look-at, breathing,
-scarf/cape sway physics, hit flash, glow) so the artist does not have to key it.
+Names = Spine animation names. Clips marked *(posed)* are not played in real time: the game poses
+them by the **progress of the logic telegraph** (0 → 1), so the art always matches the attack timing.
+"Procedural" = done in code on top of the clip, so the artist does not key it.
 
-**Alaa:** `idle` (loop) · `run` (loop) · `dash` (Golden Surge pose, short) · `hit` · `death` ·
-`shoot` (front-arm recoil, layered on top of idle/run) · `slash` (sword swing, layered) ·
-`victory` · *procedural:* front arm + weapon follow `aimAngle`, head looks toward aim, scarf/cloak
-sway from velocity, invulnerability blink.
+| Rig | Animations |
+|---|---|
+| Alaa | `idle` (breathing, scarf sway) · `run` · `dash` (Golden Surge) · `hit` (overlay) · `death` · *procedural:* front arm + weapon follow the aim, head looks toward the aim, blink while invulnerable, gold tint while dashing |
+| Grass Mound | `idle` (breathing, blink) · `windup` *(posed, squash)* · `hop` *(posed)* · `death` |
+| Dirt Mound | `buried` (only the bump) · `burst` *(posed, pops out)* · `idle` · `windup` *(posed)* · `hop` *(posed)* · `death` |
+| Sapling | `idle` · `walk` · `windup` *(posed: eyes glow, arm back)* · `attack` (throw, overlay) · `death` |
+| Wood Golem | `idle` · `walk` · `windup` *(posed: core glows)* · `attack` (arm recoil, overlay) · `death` |
+| Ancient Tree | `idle` · `ring_windup` *(posed: canopy swells/glows)* · `ring` (overlay) · `slash_windup` *(posed: roots glow)* · `slash` (both roots, overlay) · `death` |
+| Banana Ape | `idle` · `walk` · `punch_windup` *(posed)* · `punch` (overlay) · `pound_air` *(posed: leap)* · `pound_land` (overlay) · `banana_draw` *(posed, phase change)* · `swing_windup` *(posed)* · `swing` (overlay) · `death` |
 
-**Every enemy:** `idle` · `move` · `windup` (the telegraph — must read clearly) · `attack` ·
-`hit` · `death` · `spawn` (appearing) — plus:
-- Moss Slime: `hop` (squash → stretch → land) instead of `move`; `split` (death variant).
-- Cave Bat: `fly` (wing loop) as `move`; `dive`.
-- Bone Archer: `draw` (= windup, string pulled), `release`.
-- Shield Beetle: `walk`; `block` (shield flinch when a bullet hits the front).
-- Ember Wisp: `float`; `charge_ring` (= windup, swell + glow); `release_ring`.
-- Rust Drone: `hover` (rotors procedural); `charge` (= windup, eye glow ramps); `fire`.
-- Pyre Fiend: `walk` (three-leg gait); `breathe_fire` (= windup + fan); `enrage` (one-shot) and an `enraged` skin/tint.
-
-**Gravemaw:** `intro` (rises + roar) · `idle` · `walk` (heavy) · `slam_windup` · `slam_impact` ·
-`spray` (sweeping arm/chest) · `summon` · `spiral` (loop while firing) · `charge_windup` ·
-`charge` (loop) · `stunned` (after hitting a wall, loop) · `phase2` (transition roar) · `death` ·
-*procedural:* aura and eye glow strength by phase, cape/hair sway, hit flash.
-
-Clips are chosen by an `Animator` per entity from state + events (section 3). Cross-fade 0.1–0.15 s
-between clips; one-shot clips return to the state's loop.
+On every character: white **hit flash**, elite tint, spawn-in flicker — done by code (tint/alpha), no
+art needed. Gravemaw keeps its sprite for now; its future clip list: `intro` · `idle` · `walk` ·
+`slam_windup` · `slam_impact` · `spray` · `spiral` · `charge_windup` · `charge` · `stunned` · `phase2` · `death`.
 
 ---
 
@@ -331,7 +361,7 @@ CLAUDE.md and docs/ART_PIPELINE_2D.md. Do not change packages/shared unless the 
 Typecheck, lint, build, check in the browser, commit."* The game must stay playable after every step;
 until real parts exist, characters use generated placeholder parts.
 
-### A1. HD rendering, same logic units
+### A1. HD rendering, same logic units — ✅ DONE
 ```
 Switch rendering to HD as described in docs/ART_PIPELINE_2D.md section 2: canvas 1920x1080 with a
 "Standard 1280x720" quality option in Settings, main camera zoom = canvas width / 480, pixelArt and
@@ -341,7 +371,7 @@ RENDER_SCALE constant. packages/shared must not change. Verify with the bot play
 numbers (speeds, hitboxes, waves) are identical and measure frame time on the 720p and 1080p settings.
 ```
 
-### A2. Puppet runtime (Spine-JSON subset)
+### A2. Puppet runtime (Spine-JSON subset) — ✅ DONE (`apps/client/src/rig/`)
 ```
 Implement the puppet runtime in apps/client/src/rig/: load a rig JSON in the Spine 4.2 skeleton format
 subset from section 4 (bones, slots, region attachments, skins, rotate/translate/scale + attachment +
@@ -361,7 +391,7 @@ for Alaa from simple shapes to test the round trip. Document how to check that t
 the Spine Editor (trial) with "Import Data".
 ```
 
-### A4. Alaa as a puppet
+### A4. Alaa as a puppet — ✅ done with temporary parts (real parts: drop-in)
 ```
 Replace Alaa's sprite with a PuppetRigView using the rig from section 6.1 (placeholder parts until the
 artist delivers). Author the animations from section 7 as rig JSON, an Animator that chooses clips from
@@ -369,21 +399,21 @@ PlayerState + events only, procedural aim (front arm + weapon follow aimAngle), 
 sway from velocity, dash pose, hit blink. Remote players must work the same way (animate any PlayerState).
 ```
 
-### A5. Enemies as puppets
+### A5. Enemies as puppets — ✅ done for the 5 Forest monsters + Banana Ape (temporary parts)
 ```
 Convert all 7 enemies (+ mini slime) to puppets per sections 6.2–6.8 and 7, keeping every telegraph at
 least as readable as now (windup clips must match the logic windup durations from shared config).
 Pool PuppetRigViews like the current EnemyView pool. Elite = skin/tint.
 ```
 
-### A6. Gravemaw as a puppet
+### A6. Gravemaw as a puppet — later (still a sprite)
 ```
 Convert Gravemaw to a puppet per sections 6.9 and 7: intro, every attack's windup/impact, stunned,
 phase-2 transition and stronger aura/eye glow, death. Keep the existing telegraph overlays (slam circle,
 charge lane, spray cone) and the boss bar.
 ```
 
-### A7. HD environment, FX and UI
+### A7. HD environment, FX and UI — ✅ done for the Forest (HD tiles, bullets, pickups, props, HUD icons, joystick; Ice/Lava tiles later)
 ```
 Bring the non-character art to HD: tilesets (64 px per tile at 1080p, 128 px masters), bullets,
 pickups, chest, portal, weapon icons, joystick and buttons, HUD bars, fonts. Keep every texture key in
@@ -412,9 +442,11 @@ S3. Remove our puppet runtime only after every character runs on Spine.
 
 ## 9. What we ask the artist to start with
 
-1. **Alaa** layered PSD (section 6.1), rest pose, master scale 128×192, with the `pivots` group.
-2. One enemy to validate the pipeline end to end — **Moss Slime** (fewest parts).
-3. Then the other enemies, then Gravemaw (most parts; base it on the existing crimson design).
+1. **Alaa** — layered PSD (section 6.1), rest pose, master scale 128 × 192, with the `pivots` group.
+   Or simply the part PNGs with the names of §6.1 → `apps/client/src/assets/rigs/alaa/images/`.
+2. **Grass Mound** (fewest parts) to check the round trip end to end.
+3. The other Forest monsters, then the **Banana Ape** (both banana images).
+4. Then the Ice monsters (levels 4–6 unlock when they exist), Lava, and Gravemaw as a puppet.
 
-Until each delivery arrives, the game uses generated placeholder parts with the same names, so art can
-be dropped in without code changes — the same rule as today's manifest.
+Until each delivery arrives, the game uses the temporary drawn parts with the same names, so art can
+be dropped in without code changes — the same rule as the texture manifest.

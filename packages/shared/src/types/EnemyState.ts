@@ -1,4 +1,3 @@
-import { BOSS } from '../config/boss';
 import { ENEMY_SPAWN_TIME, ELITE } from '../config/enemies';
 import type { EnemyConfig } from '../config/enemies';
 import type { EntityState } from './EntityState';
@@ -48,13 +47,16 @@ export interface EnemyState extends EntityState {
   stunTimer: number;
   /** Seconds until this enemy may deal contact damage again (fairness rule). */
   contactTimer: number;
+  /** Buried / hidden (Dirt Mound mine): cannot be hit, targeted or touched, and does not hold a room shut. */
+  hidden: boolean;
   /** Boss-only state machine data (null for normal enemies). */
   boss: BossRuntime | null;
 }
 
-export type BossAttack = 'slam' | 'spray' | 'summon' | 'spiral' | 'charge';
+/** Gravemaw: slam, spray, spiral, charge. Banana Ape: punch, pound, draw (phase change), swing. */
+export type BossAttack = 'slam' | 'spray' | 'spiral' | 'charge' | 'punch' | 'pound' | 'draw' | 'swing';
 
-/** Serializable boss state (Gravemaw). */
+/** Serializable boss state (Gravemaw, Banana Ape). */
 export interface BossRuntime {
   phase: 1 | 2;
   attack: BossAttack | null;
@@ -66,8 +68,6 @@ export interface BossRuntime {
   targetX: number;
   targetY: number;
   angle: number;
-  /** Seconds until the next Summon is allowed. */
-  summonTimer: number;
   /** Set when a Charge ended against a wall (stunned damage window). */
   hitWall: boolean;
 }
@@ -88,7 +88,7 @@ export function createEnemyState(
 ): EnemyState {
   const elite = options.elite ?? false;
   const hp = Math.max(1, Math.round(config.hp * (options.hpMultiplier ?? 1) * (elite ? ELITE.hpMultiplier : 1)));
-  const instant = options.instant ?? false;
+  const instant = (options.instant ?? false) || config.ai.behaviour === 'mine';
   return {
     id,
     typeId: config.id,
@@ -118,8 +118,9 @@ export function createEnemyState(
     enraged: false,
     stunTimer: 0,
     contactTimer: 0,
+    hidden: config.ai.behaviour === 'mine',
     boss: config.boss
-      ? { phase: 1, attack: null, lastAttack: null, step: 0, timer: 0, targetX: x, targetY: y, angle: 0, summonTimer: BOSS.summon.every / 2, hitWall: false }
+      ? { phase: 1, attack: null, lastAttack: null, step: 0, timer: 0, targetX: x, targetY: y, angle: 0, hitWall: false }
       : null,
   };
 }
@@ -129,4 +130,9 @@ function hashId(id: string): number {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
   return h;
+}
+
+/** Can be hit, targeted and auto-aimed at (alive and not buried). */
+export function isHittable(e: EnemyState): boolean {
+  return e.state === 'alive' && !e.hidden;
 }

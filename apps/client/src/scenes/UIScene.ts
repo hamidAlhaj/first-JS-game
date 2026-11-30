@@ -12,6 +12,7 @@ import { Minimap } from '../ui/Minimap';
 import { PerfOverlay } from '../ui/PerfOverlay';
 import { SceneKeys } from './SceneKeys';
 import type { GameScene } from './GameScene';
+import { fitCamera } from '../config/display';
 
 const TOAST_MS = 1600;
 
@@ -42,6 +43,7 @@ export class UIScene extends Phaser.Scene {
   }
 
   create(): void {
+    fitCamera(this);
     const game = this.scene.get(SceneKeys.Game) as GameScene;
     const source = game.minimapSource;
     this.minimap = source ? new Minimap(this, source.dungeon) : null;

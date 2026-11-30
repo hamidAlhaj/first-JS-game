@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, LEVELS, LEVEL_COUNT } from '@alaa/shared';
 import type { LevelNumber } from '@alaa/shared';
-import { TextureKeys } from '../assets/manifest';
+import { TextureKeys, textureDisplayScale } from '../assets/manifest';
 import { BIOME_COLORS, levelTileset } from '../config/levelArt';
 import { Theme } from '../config/theme';
 import { SaveManager } from '../save/SaveManager';
@@ -10,6 +10,7 @@ import { formatTime } from '../ui/format';
 import { label } from '../ui/text';
 import { SceneKeys } from './SceneKeys';
 import type { GameSceneData } from './GameScene';
+import { fitCamera } from '../config/display';
 
 /** 3×3 grid: one column per biome (Forest 1–3, Ice 4–6, Lava 7–9). */
 const CARD = { w: 140, h: 52, gapX: 10, gapY: 6, top: 52 } as const;
@@ -21,8 +22,9 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   create(): void {
+    fitCamera(this);
     label(this, GAME_WIDTH / 2, 28, 'SELECT LEVEL', { size: 16, color: Theme.accent, bold: true, stroke: true });
-    this.add.image(GAME_WIDTH - 40, 14, TextureKeys.Coin).setScale(1.25);
+    this.add.image(GAME_WIDTH - 40, 14, TextureKeys.Coin).setScale(1.25 * textureDisplayScale(TextureKeys.Coin));
     label(this, GAME_WIDTH - 24, 14, `${SaveManager.get().totalCoins}`, { size: 9, color: Theme.accent }).setOrigin(0, 0.5);
 
     const totalW = 3 * CARD.w + 2 * CARD.gapX;
@@ -58,6 +60,7 @@ export class LevelSelectScene extends Phaser.Scene {
       for (let j = 0; j < 2; j++) {
         this.add
           .image(left + 12 + i * 16, y - 8 + j * 16, levelTileset(n), i + j === 1 ? 4 : (i + j) % 2)
+          .setScale(textureDisplayScale(levelTileset(n)))
           .setAlpha(unlocked ? 1 : 0.3);
       }
     }
@@ -72,6 +75,10 @@ export class LevelSelectScene extends Phaser.Scene {
       bg.on('pointerover', () => bg.setFillStyle(0x2f2b40));
       bg.on('pointerout', () => bg.setFillStyle(0x221f2e));
       bg.on('pointerup', () => this.startLevel(n));
+    } else if (cfg.locked) {
+      // biome without monsters from our artist yet
+      label(this, tx, y + 19, 'Coming soon', { size: 7, color: '#c89bff', bold: true }).setOrigin(0, 0.5);
+      this.lockIcon(x + CARD.w / 2 - 14, y + 4);
     } else {
       this.lockIcon(x + CARD.w / 2 - 14, y + 4);
     }

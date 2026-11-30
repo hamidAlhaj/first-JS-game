@@ -1,8 +1,7 @@
+import { isHittable } from '../types/EnemyState';
 import { PLAYER_HURT_RADIUS } from '../config/combat';
-import { BULLET_KNOCKBACK, getEnemy } from '../config/enemies';
-import type { BulletState } from '../types/BulletState';
-import type { EnemyState } from '../types/EnemyState';
-import { DEG_TO_RAD, angleDiff, distSq } from '../util/math';
+import { BULLET_KNOCKBACK } from '../config/enemies';
+import { distSq } from '../util/math';
 import { pointInWall } from '../world/lineOfSight';
 import type { World } from '../world/World';
 import { damageEnemy, damagePlayer } from './DamageRules';
@@ -32,15 +31,11 @@ export class BulletSystem {
 
       if (b.team === 'player') {
         for (const e of world.enemies.values()) {
-          if (e.state !== 'alive') continue;
+          if (!isHittable(e)) continue;
           const r = e.radius + b.radius;
           if (distSq(b.x, b.y, e.x, e.y) > r * r) continue;
           const angle = Math.atan2(b.vy, b.vx);
-          if (blockedByArmor(e, b)) {
-            world.events.push({ type: 'armorBlock', targetId: e.id, x: b.x, y: b.y });
-          } else {
-            damageEnemy(world, e, b.damage, angle, BULLET_KNOCKBACK);
-          }
+          damageEnemy(world, e, b.damage, angle, BULLET_KNOCKBACK);
           world.bullets.release(b);
           break;
         }
@@ -57,13 +52,4 @@ export class BulletSystem {
       }
     }
   }
-}
-
-/** Shield Beetle: a bullet arriving at its armored front deals no damage. */
-function blockedByArmor(e: EnemyState, b: BulletState): boolean {
-  const ai = getEnemy(e.typeId)?.ai;
-  if (ai?.behaviour !== 'beetle') return false;
-  // direction from the beetle toward where the bullet came from
-  const incoming = Math.atan2(-b.vy, -b.vx);
-  return Math.abs(angleDiff(incoming, e.aimAngle)) <= (ai.armorArcDeg / 2) * DEG_TO_RAD;
 }

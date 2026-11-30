@@ -9,5 +9,5 @@ export const Theme = {
   buttonFill: 0x2a2738,
   buttonFillHover: 0x3a3650,
   buttonStroke: 0xffd54a,
-  fontFamily: 'monospace',
+  fontFamily: '"Trebuchet MS", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
 } as const;

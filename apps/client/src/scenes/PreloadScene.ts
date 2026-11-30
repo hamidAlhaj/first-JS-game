@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '@alaa/shared';
-import { TEXTURE_MANIFEST, assetUrl } from '../assets/manifest';
+import { TEXTURE_MANIFEST, assetUrl, textureRes } from '../assets/manifest';
 import type { TextureEntry } from '../assets/manifest';
 import { createPlaceholderTexture } from '../assets/placeholders/PlaceholderFactory';
+import { fitCamera } from '../config/display';
 import { Theme } from '../config/theme';
+import { generateMissingParts, queueRealParts } from '../rig/rigRegistry';
 import { SceneKeys } from './SceneKeys';
 
 /** Loads real art listed in the manifest and generates placeholders for everything else. */
@@ -13,6 +15,7 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload(): void {
+    fitCamera(this);
     const barW = 160;
     const barX = (GAME_WIDTH - barW) / 2;
     const barY = GAME_HEIGHT / 2;
@@ -27,6 +30,7 @@ export class PreloadScene extends Phaser.Scene {
     for (const entry of TEXTURE_MANIFEST) {
       if (entry.useFile) this.queueFile(entry);
     }
+    queueRealParts(this.load); // the artist's puppet parts that exist (src/assets/rigs/<rig>/images)
   }
 
   create(): void {
@@ -34,6 +38,7 @@ export class PreloadScene extends Phaser.Scene {
       // Skips keys that loaded from file; a file that failed to load falls back to its placeholder.
       createPlaceholderTexture(this.textures, entry);
     }
+    generateMissingParts(this.textures); // temporary HD parts for every puppet image without a PNG
     this.scene.start(SceneKeys.Menu);
   }
 
@@ -43,12 +48,11 @@ export class PreloadScene extends Phaser.Scene {
       case 'image':
         this.load.image(entry.key, url);
         break;
-      case 'spritesheet':
-        this.load.spritesheet(entry.key, url, { frameWidth: entry.frameWidth, frameHeight: entry.frameHeight });
+      case 'spritesheet': {
+        const res = textureRes(entry.key);
+        this.load.spritesheet(entry.key, url, { frameWidth: entry.frameWidth * res, frameHeight: entry.frameHeight * res });
         break;
-      case 'aseprite':
-        this.load.aseprite(entry.key, url, url.replace(/\.png$/, '.json'));
-        break;
+      }
     }
   }
 }

@@ -1,0 +1,902 @@
+{
+  "skeleton": {
+    "spine": "4.2.0",
+    "images": "./images/",
+    "hash": "ancient_tree"
+  },
+  "bones": [
+    {
+      "name": "root",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "trunk",
+      "parent": "root",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "root_back",
+      "parent": "trunk",
+      "x": -24,
+      "y": 14
+    },
+    {
+      "name": "root_front",
+      "parent": "trunk",
+      "x": 24,
+      "y": 14
+    },
+    {
+      "name": "branch_back",
+      "parent": "trunk",
+      "x": -26,
+      "y": 96
+    },
+    {
+      "name": "fist_back",
+      "parent": "branch_back",
+      "x": -28,
+      "y": 24
+    },
+    {
+      "name": "branch_front",
+      "parent": "trunk",
+      "x": 26,
+      "y": 96
+    },
+    {
+      "name": "fist_front",
+      "parent": "branch_front",
+      "x": 28,
+      "y": 24
+    },
+    {
+      "name": "canopy",
+      "parent": "trunk",
+      "x": 0,
+      "y": 140
+    },
+    {
+      "name": "face",
+      "parent": "trunk",
+      "x": 6,
+      "y": 76
+    }
+  ],
+  "slots": [
+    {
+      "name": "root_back",
+      "bone": "root_back",
+      "attachment": "root_back"
+    },
+    {
+      "name": "branch_back",
+      "bone": "branch_back",
+      "attachment": "branch_back"
+    },
+    {
+      "name": "fist_back",
+      "bone": "fist_back",
+      "attachment": "fist_back"
+    },
+    {
+      "name": "trunk",
+      "bone": "trunk",
+      "attachment": "trunk"
+    },
+    {
+      "name": "face",
+      "bone": "face",
+      "attachment": "face_calm"
+    },
+    {
+      "name": "branch_front",
+      "bone": "branch_front",
+      "attachment": "branch_front"
+    },
+    {
+      "name": "fist_front",
+      "bone": "fist_front",
+      "attachment": "fist_front"
+    },
+    {
+      "name": "canopy",
+      "bone": "canopy",
+      "attachment": "canopy"
+    },
+    {
+      "name": "canopy_front",
+      "bone": "canopy",
+      "attachment": "canopy_front"
+    },
+    {
+      "name": "root_front",
+      "bone": "root_front",
+      "attachment": "root_front"
+    },
+    {
+      "name": "root_glow",
+      "bone": "trunk",
+      "attachment": null
+    }
+  ],
+  "skins": [
+    {
+      "name": "default",
+      "attachments": {
+        "root_back": {
+          "root_back": {
+            "x": -26,
+            "y": 0,
+            "width": 60,
+            "height": 30
+          }
+        },
+        "branch_back": {
+          "branch_back": {
+            "x": -14,
+            "y": 12,
+            "width": 34,
+            "height": 30
+          }
+        },
+        "fist_back": {
+          "fist_back": {
+            "x": -2,
+            "y": 2,
+            "width": 26,
+            "height": 26
+          }
+        },
+        "trunk": {
+          "trunk": {
+            "x": 0,
+            "y": 72,
+            "width": 76,
+            "height": 140
+          }
+        },
+        "face": {
+          "face_calm": {
+            "x": 0,
+            "y": 0,
+            "width": 52,
+            "height": 34
+          },
+          "face_angry": {
+            "x": 0,
+            "y": 0,
+            "width": 52,
+            "height": 34
+          }
+        },
+        "branch_front": {
+          "branch_front": {
+            "x": 14,
+            "y": 12,
+            "width": 34,
+            "height": 30
+          }
+        },
+        "fist_front": {
+          "fist_front": {
+            "x": 2,
+            "y": 2,
+            "width": 26,
+            "height": 26
+          }
+        },
+        "canopy": {
+          "canopy": {
+            "x": 0,
+            "y": 36,
+            "width": 150,
+            "height": 96
+          }
+        },
+        "canopy_front": {
+          "canopy_front": {
+            "x": -30,
+            "y": 10,
+            "width": 60,
+            "height": 34
+          }
+        },
+        "root_front": {
+          "root_front": {
+            "x": 26,
+            "y": 0,
+            "width": 60,
+            "height": 30
+          }
+        },
+        "root_glow": {
+          "root_glow": {
+            "x": 0,
+            "y": 14,
+            "width": 170,
+            "height": 44
+          }
+        }
+      }
+    }
+  ],
+  "animations": {
+    "idle": {
+      "bones": {
+        "canopy": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 1,
+              "curve": [
+                0.504,
+                1,
+                0.696,
+                1.03,
+                0.504,
+                1,
+                0.696,
+                1.02
+              ]
+            },
+            {
+              "time": 1.2,
+              "x": 1.03,
+              "y": 1.02,
+              "curve": [
+                1.704,
+                1.03,
+                1.896,
+                1,
+                1.704,
+                1.02,
+                1.896,
+                1
+              ]
+            },
+            {
+              "time": 2.4,
+              "x": 1,
+              "y": 1
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": -1.5,
+              "curve": [
+                0.504,
+                -1.5,
+                0.696,
+                1.5
+              ]
+            },
+            {
+              "time": 1.2,
+              "value": 1.5,
+              "curve": [
+                1.704,
+                1.5,
+                1.896,
+                -1.5
+              ]
+            },
+            {
+              "time": 2.4,
+              "value": -1.5
+            }
+          ]
+        },
+        "branch_back": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.504,
+                0,
+                0.696,
+                5
+              ]
+            },
+            {
+              "time": 1.2,
+              "value": 5,
+              "curve": [
+                1.704,
+                5,
+                1.896,
+                0
+              ]
+            },
+            {
+              "time": 2.4,
+              "value": 0
+            }
+          ]
+        },
+        "branch_front": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.504,
+                0,
+                0.696,
+                -5
+              ]
+            },
+            {
+              "time": 1.2,
+              "value": -5,
+              "curve": [
+                1.704,
+                -5,
+                1.896,
+                0
+              ]
+            },
+            {
+              "time": 2.4,
+              "value": 0
+            }
+          ]
+        }
+      }
+    },
+    "ring_windup": {
+      "bones": {
+        "canopy": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 1,
+              "curve": [
+                0.42,
+                1,
+                0.5800000000000001,
+                1.14,
+                0.42,
+                1,
+                0.5800000000000001,
+                1.12
+              ]
+            },
+            {
+              "time": 1,
+              "x": 1.14,
+              "y": 1.12
+            }
+          ]
+        },
+        "branch_back": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                0.5800000000000001,
+                25
+              ]
+            },
+            {
+              "time": 1,
+              "value": 25
+            }
+          ]
+        },
+        "branch_front": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                0.5800000000000001,
+                -25
+              ]
+            },
+            {
+              "time": 1,
+              "value": -25
+            }
+          ]
+        }
+      },
+      "slots": {
+        "canopy": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1,
+              "color": "c8ffb0ff"
+            }
+          ]
+        },
+        "face": {
+          "attachment": [
+            {
+              "time": 0,
+              "name": "face_angry"
+            }
+          ]
+        }
+      }
+    },
+    "ring": {
+      "bones": {
+        "canopy": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1.14,
+              "y": 1.12,
+              "curve": [
+                0.042,
+                1.14,
+                0.058,
+                0.94,
+                0.042,
+                1.12,
+                0.058,
+                0.95
+              ]
+            },
+            {
+              "time": 0.1,
+              "x": 0.94,
+              "y": 0.95,
+              "curve": [
+                0.184,
+                0.94,
+                0.216,
+                1,
+                0.184,
+                0.95,
+                0.216,
+                1
+              ]
+            },
+            {
+              "time": 0.3,
+              "x": 1,
+              "y": 1
+            }
+          ]
+        }
+      }
+    },
+    "slash_windup": {
+      "bones": {
+        "root_back": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                0.5800000000000001,
+                -18
+              ]
+            },
+            {
+              "time": 1,
+              "value": -18
+            }
+          ]
+        },
+        "root_front": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                0.5800000000000001,
+                18
+              ]
+            },
+            {
+              "time": 1,
+              "value": 18
+            }
+          ]
+        }
+      },
+      "slots": {
+        "root_glow": {
+          "attachment": [
+            {
+              "time": 0,
+              "name": "root_glow"
+            }
+          ],
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffff40"
+            },
+            {
+              "time": 1,
+              "color": "ffffffff"
+            }
+          ]
+        },
+        "face": {
+          "attachment": [
+            {
+              "time": 0,
+              "name": "face_angry"
+            }
+          ]
+        }
+      }
+    },
+    "slash": {
+      "bones": {
+        "root_back": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": -18,
+              "curve": [
+                0.0336,
+                -18,
+                0.046400000000000004,
+                40
+              ]
+            },
+            {
+              "time": 0.08,
+              "value": 40,
+              "curve": [
+                0.1724,
+                40,
+                0.2076,
+                0
+              ]
+            },
+            {
+              "time": 0.3,
+              "value": 0
+            }
+          ],
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 1,
+              "curve": [
+                0.0336,
+                1,
+                0.046400000000000004,
+                1.6,
+                0.0336,
+                1,
+                0.046400000000000004,
+                1
+              ]
+            },
+            {
+              "time": 0.08,
+              "x": 1.6,
+              "y": 1,
+              "curve": [
+                0.1724,
+                1.6,
+                0.2076,
+                1,
+                0.1724,
+                1,
+                0.2076,
+                1
+              ]
+            },
+            {
+              "time": 0.3,
+              "x": 1,
+              "y": 1
+            }
+          ]
+        },
+        "root_front": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 18,
+              "curve": [
+                0.0336,
+                18,
+                0.046400000000000004,
+                -40
+              ]
+            },
+            {
+              "time": 0.08,
+              "value": -40,
+              "curve": [
+                0.1724,
+                -40,
+                0.2076,
+                0
+              ]
+            },
+            {
+              "time": 0.3,
+              "value": 0
+            }
+          ],
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 1,
+              "curve": [
+                0.0336,
+                1,
+                0.046400000000000004,
+                1.6,
+                0.0336,
+                1,
+                0.046400000000000004,
+                1
+              ]
+            },
+            {
+              "time": 0.08,
+              "x": 1.6,
+              "y": 1,
+              "curve": [
+                0.1724,
+                1.6,
+                0.2076,
+                1,
+                0.1724,
+                1,
+                0.2076,
+                1
+              ]
+            },
+            {
+              "time": 0.3,
+              "x": 1,
+              "y": 1
+            }
+          ]
+        }
+      },
+      "slots": {
+        "face": {
+          "attachment": [
+            {
+              "time": 0,
+              "name": "face_angry"
+            }
+          ]
+        }
+      }
+    },
+    "death": {
+      "bones": {
+        "trunk": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.252,
+                0,
+                0.348,
+                -80
+              ]
+            },
+            {
+              "time": 0.6,
+              "value": -80
+            }
+          ]
+        },
+        "canopy": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 1,
+              "curve": [
+                0.252,
+                1,
+                0.348,
+                0.8,
+                0.252,
+                1,
+                0.348,
+                0.8
+              ]
+            },
+            {
+              "time": 0.6,
+              "x": 0.8,
+              "y": 0.8
+            }
+          ]
+        }
+      },
+      "slots": {
+        "root_back": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.4,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.7,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "root_front": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.4,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.7,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "branch_back": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.4,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.7,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "fist_back": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.4,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.7,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "trunk": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.4,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.7,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "face": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.4,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.7,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "branch_front": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.4,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.7,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "fist_front": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.4,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.7,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "canopy": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.4,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.7,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "canopy_front": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.4,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.7,
+              "color": "ffffff00"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

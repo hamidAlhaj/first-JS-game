@@ -55,6 +55,10 @@ export interface PlayerState extends EntityState {
   skillInvulnerable: boolean;
   /** Seconds spent on lava since the last burn (level 3 hazard). */
   lavaTimer: number;
+  /** Forced slide (Banana Swing knock-back): velocity px/s and seconds left; input is ignored meanwhile. */
+  pushX: number;
+  pushY: number;
+  pushTimer: number;
 }
 
 export function createPlayerState(
@@ -98,5 +102,8 @@ export function createPlayerState(
     skillDirY: 0,
     skillInvulnerable: false,
     lavaTimer: 0,
+    pushX: 0,
+    pushY: 0,
+    pushTimer: 0,
   };
 }

@@ -25,6 +25,10 @@ export interface LevelConfig {
   /** Chance (0..1) that a wave enemy is an elite. */
   readonly eliteChance: number;
   readonly hazard: LevelHazard;
+  /** Not playable yet (Coming soon): its biome has no monsters from our artist. */
+  readonly locked: boolean;
+  /** Can be started from level select without clearing the level before it (final boss test). */
+  readonly alwaysOpen: boolean;
 }
 
 interface Row {
@@ -38,6 +42,8 @@ interface Row {
   hp: number;
   elite: number;
   boss?: string;
+  locked?: boolean;
+  alwaysOpen?: boolean;
 }
 
 const HAZARD_BY_BIOME: Readonly<Record<Biome, LevelHazard>> = { forest: 'none', ice: 'ice', lava: 'lava' };
@@ -45,14 +51,16 @@ const HAZARD_BY_BIOME: Readonly<Record<Biome, LevelHazard>> = { forest: 'none', 
 const ROWS: Readonly<Record<LevelNumber, Row>> = {
   1: { name: 'Whispering Wood', difficulty: 'Easy', biome: 'forest', combat: 3, chests: 1, waves: [1, 1], enemies: [3, 4], hp: 1.0, elite: 0 },
   2: { name: 'Deep Wood', difficulty: 'Easy', biome: 'forest', combat: 4, chests: 1, waves: [1, 2], enemies: [3, 5], hp: 1.1, elite: 0.05 },
-  // boss level: only the start room and the boss arena
+  // boss level: only the start room and the boss arena — the Banana Ape, alone
   3: { name: "Ape's Clearing", difficulty: 'Boss', biome: 'forest', combat: 0, chests: 0, waves: [0, 0], enemies: [0, 0], hp: 1.0, elite: 0, boss: 'banana_ape' },
-  4: { name: 'Frozen Halls I', difficulty: 'Medium', biome: 'ice', combat: 4, chests: 1, waves: [1, 2], enemies: [4, 6], hp: 1.2, elite: 0.08 },
-  5: { name: 'Frozen Halls II', difficulty: 'Medium', biome: 'ice', combat: 5, chests: 1, waves: [2, 2], enemies: [5, 6], hp: 1.3, elite: 0.1 },
-  6: { name: 'Frozen Halls III', difficulty: 'Boss', biome: 'ice', combat: 5, chests: 1, waves: [2, 2], enemies: [5, 7], hp: 1.4, elite: 0.1, boss: 'frost_gravemaw' },
-  7: { name: 'Ember Forge I', difficulty: 'Hard', biome: 'lava', combat: 5, chests: 1, waves: [2, 2], enemies: [6, 7], hp: 1.5, elite: 0.12 },
-  8: { name: 'Ember Forge II', difficulty: 'Hard', biome: 'lava', combat: 5, chests: 1, waves: [2, 3], enemies: [6, 8], hp: 1.6, elite: 0.14 },
-  9: { name: 'Ember Forge III', difficulty: 'Final', biome: 'lava', combat: 5, chests: 1, waves: [2, 3], enemies: [7, 9], hp: 1.75, elite: 0.16, boss: 'gravemaw' },
+  // Ice and Lava: LOCKED ("Coming soon") until our artist sends their monsters; tiles and hazards stay ready
+  4: { name: 'Frozen Halls I', difficulty: 'Medium', biome: 'ice', combat: 4, chests: 1, waves: [1, 2], enemies: [4, 6], hp: 1.2, elite: 0.08, locked: true },
+  5: { name: 'Frozen Halls II', difficulty: 'Medium', biome: 'ice', combat: 5, chests: 1, waves: [2, 2], enemies: [5, 6], hp: 1.3, elite: 0.1, locked: true },
+  6: { name: 'Frozen Halls III', difficulty: 'Medium', biome: 'ice', combat: 5, chests: 1, waves: [2, 2], enemies: [5, 7], hp: 1.4, elite: 0.1, locked: true },
+  7: { name: 'Ember Forge I', difficulty: 'Hard', biome: 'lava', combat: 5, chests: 1, waves: [2, 2], enemies: [6, 7], hp: 1.5, elite: 0.12, locked: true },
+  8: { name: 'Ember Forge II', difficulty: 'Hard', biome: 'lava', combat: 5, chests: 1, waves: [2, 3], enemies: [6, 8], hp: 1.6, elite: 0.14, locked: true },
+  // final boss test: start room + arena, Gravemaw alone; always playable from level select
+  9: { name: 'Ember Forge III', difficulty: 'Final boss', biome: 'lava', combat: 0, chests: 0, waves: [0, 0], enemies: [0, 0], hp: 1.0, elite: 0, boss: 'gravemaw', alwaysOpen: true },
 };
 
 function build(n: LevelNumber): LevelConfig {
@@ -73,6 +81,8 @@ function build(n: LevelNumber): LevelConfig {
     enemyHpMultiplier: r.hp,
     eliteChance: r.elite,
     hazard: HAZARD_BY_BIOME[r.biome],
+    locked: r.locked ?? false,
+    alwaysOpen: r.alwaysOpen ?? false,
   };
 }
 
@@ -92,4 +102,12 @@ export const LEVELS: Readonly<Record<LevelNumber, LevelConfig>> = {
 
 export function getLevel(n: number): LevelConfig {
   return LEVELS[(Math.min(Math.max(Math.round(n), 1), LEVEL_COUNT) as LevelNumber)];
+}
+
+/** The level a run continues to after `n`, or null when the run is won (the next level is locked or there is none). */
+export function nextPlayableLevel(n: number): LevelNumber | null {
+  const next = Math.round(n) + 1;
+  if (next > LEVEL_COUNT) return null;
+  const cfg = getLevel(next);
+  return cfg.locked ? null : cfg.number;
 }

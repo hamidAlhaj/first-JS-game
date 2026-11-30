@@ -1,4 +1,4 @@
-import { LEVEL_COUNT, createDefaultSave, sanitizeSave } from '@alaa/shared';
+import { LEVEL_COUNT, createDefaultSave, getLevel, sanitizeSave } from '@alaa/shared';
 import type { LevelKey, SaveData, Settings } from '@alaa/shared';
 
 const STORAGE_KEY = 'alaa.save.v1';
@@ -23,8 +23,12 @@ class SaveManagerImpl {
     return this.data.settings;
   }
 
+  /** Playable from level select: cleared up to it (or always-open, e.g. the final boss test), and not "Coming soon". */
   isUnlocked(level: number): boolean {
-    return level >= 1 && level <= this.data.unlockedLevel;
+    if (level < 1 || level > LEVEL_COUNT) return false;
+    const cfg = getLevel(level);
+    if (cfg.locked) return false;
+    return cfg.alwaysOpen || level <= this.data.unlockedLevel;
   }
 
   bestTime(level: number): number | undefined {

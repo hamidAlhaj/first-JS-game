@@ -1,3 +1,4 @@
+import { isHittable } from '../types/EnemyState';
 import { getWeapon } from '../config/weapons';
 import type { MeleeWeaponConfig, RangedWeaponConfig } from '../config/weapons';
 import type { InputCommand } from '../types/InputCommand';
@@ -103,9 +104,8 @@ export class CombatSystem {
 
     const halfArc = (weapon.arcDeg / 2) * DEG_TO_RAD;
     for (const e of world.enemies.values()) {
-      if (e.state !== 'alive') continue;
+      if (!isHittable(e)) continue;
       if (!inArc(player.x, player.y, player.meleeAngle, halfArc, weapon.range + e.radius, e.x, e.y)) continue;
-      // The sword ignores the Shield Beetle's armor (GAME_DESIGN).
       const hitAngle = Math.atan2(e.y - player.y, e.x - player.x);
       damageEnemy(world, e, weapon.damage, hitAngle, weapon.knockback);
     }

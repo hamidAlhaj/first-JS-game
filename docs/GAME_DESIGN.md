@@ -1,9 +1,11 @@
 # Game Design — Phase 1 (temporary world, will be replaced by our story)
 
+Graphics: smooth HD 2D (1920×1080, or 1280×720 "Standard" in Settings), game logic in 480×270 units — see docs/ART_PIPELINE_2D.md.
+
 All numbers are starting values; tune them in `packages/shared/src/config`.
 
 ## Core loop
-Pick hero → enter level → walk through connected rooms → combat rooms lock until all enemy waves are dead → loot (energy, coins, potions, chest) → reach the exit portal → next level. **9 levels in 3 biomes** (Forest 1–3, Ice 4–6, Lava 7–9); levels 3, 6 and 9 end with a boss. Die = run over, back to menu.
+Pick hero → enter level → walk through connected rooms → combat rooms lock until all enemy waves are dead → loot (energy, coins, potions, chest) → reach the exit portal → next level. **9 levels in 3 biomes** (Forest 1–3, Ice 4–6, Lava 7–9). Playable now: Forest 1–3 (level 3 = Banana Ape) and the level 9 Gravemaw test; Ice and Lava are "Coming soon". Die = run over, back to menu.
 
 ## Player stats (HUD top-left: three bars)
 | Stat | Value | Behaviour |
@@ -38,79 +40,84 @@ Player carries **2 weapon slots**; the swap button switches. Auto-aim: if an ene
 Weapon system must be data-driven (`shared/config/weapons.ts`) so we can add energy weapons later (shotgun, rifle, staff...) with `energyCost > 0`.
 
 ## Enemies
-All enemy hits deal **100** (contact, bullets, arrows, lasers) unless noted.
+**Rule: every biome uses ONLY the monsters our artist sends for it.** All old placeholder enemies
+(Moss Slime, Cave Bat, Bone Archer, Shield Beetle, Ember Wisp, Rust Drone, Pyre Fiend) are removed;
+their art is archived in `art-source/archive/`. Gravemaw is the only old thing that stays (level 9).
 
-### Forest (levels 1–2) — art from our artist (`art-source/enemies/forest/`)
-| Enemy | HP | Behaviour | Appears in |
+### Forest (levels 1–3) — designs from our artist (`art-source/enemies/forest/`)
+Shown as HD puppets (temporary art drawn in code until the artist's part PNGs arrive, see docs/ART_PIPELINE_2D.md).
+
+| Monster | HP | Behaviour | Appears in |
 |---|---|---|---|
-| Grass Mound | 500 | Green mound with eyes. Squashes (0.5 s telegraph) and hops toward the nearest player; contact damage. | L1, L2 |
-| Dirt Mound | 700 | Sleepy brown mound: slower, longer hops, tougher. Contact damage. | L1, L2 |
-| Sapling | 600 | Walking sapling. Keeps ~110 px away, glows (0.5 s) and throws one slow leaf every 1.8 s. | L1 (less often), L2 |
-| Wood Golem | 1400 | Slow walker with a green core. Stops (0.6 s telegraph) and spits a fan of 3 seeds; below 40% HP it enrages (30% faster, fan of 5). | L2 (rare, max 1 per wave) |
-| Elder Tree | 1800 | Rooted, never moves. Charges (0.8 s) and releases a ring of 12 slow leaves **with a 2-leaf gap** every 3.2 s. Touching it hurts. | L2 (rare, max 1 per wave) |
+| Grass Mound | 600 | Squashes (0.5 s telegraph) and hops toward the nearest player. Contact damage 100. | L1, L2 |
+| Dirt Mound | 400 | **Hidden mine:** buried, almost invisible (a tiny dirt bump), cannot be hit or targeted and does not keep a room closed. When a player comes within **20 px** it bursts out and deals **50 damage instantly — unavoidable by design** (the one exception to the fairness rules). Afterwards a slow hopper (contact 100) that never buries again. Max 2 per wave. | L1, L2 |
+| Sapling | 800 | Keeps ~110 px away; eyes glow (0.5 s) and it throws a leaf every 1.5 s (100). | L1, L2 |
+| Wood Golem | 1000 | Walks slowly; its chest core glows (0.6 s), then its branch arm fires 3 seeds in a 30° fan every 2 s (100 each). Max 1 per wave. | L2 |
+| Ancient Tree | 1800 | Rooted, never moves. Canopy glows (0.8 s) → ring of 12 green orbs every 3 s (100 each) **with a 2-orb gap**. A player within **40 px**: roots glow **0.4 s**, then both roots slash at once — one cone to the left, one to the right — like two swords (**150**). Contact 100. Max 1 per wave. | L2 |
 
-### Ice (levels 4–6) and Lava (levels 7–9) — placeholder art
-| Enemy | HP | Behaviour | Appears in |
-|---|---|---|---|
-| Moss Slime | 600 | Slowly hops toward the nearest player (0.5 s squash telegraph), contact damage. Splits into 2 mini slimes (200 HP) on death. | L4–L6 |
-| Cave Bat | 400 | Fast erratic flight; hovers and shakes 0.5 s, then dives. | L4–L8 |
-| Bone Archer | 800 | Keeps distance (~120 px), draws 0.5 s, shoots 1 slow arrow every 1.5 s. | L4–L9 |
-| Shield Beetle | 1400 | Front is armored (bullets from the front deal 0). Must be hit from side/back or with the sword. | L4–L9 |
-| Ember Wisp | 700 | Floats, glows 0.6 s, fires a ring of 8 slow fireballs **with a gap** every 3 s. | L7–L9 |
-| Rust Drone | 1000 | Charges a laser line (telegraphed red line 0.8 s) then fires. | L7–L9 |
-| Pyre Fiend | 1600 | Walks toward the nearest player on three legs; every 2 s stops (0.5 s telegraph) and fires a fan of 3 slow fireballs (30° spread). **Below 50% HP it enrages**: 40% faster, fan of 5. | L5–L6 (rare, max 1 per wave), L7–L9 |
+Enemies drop: blue energy orbs (always 1–3), coins (50%), small potion (5%). Golem and Tree drop more.
+Elite version (from L2, 5%): 2× HP, tinted, bigger, drops more.
 
-Enemies drop: blue energy orbs (always 1–3), coins (50%), small potion (5%).
-Pyre Fiend drops double energy orbs (2–6) and has a higher coin chance (80%).
-Elite version (L2+, chance rises from 5% to 16% by level 9): 2× HP, tinted, drops more.
+### Ice (levels 4–6) and Lava (levels 7–8)
+**Coming soon** — locked in level select until our artist sends their monsters. Their tilesets and
+hazards (slippery ice, lava 100/s) stay in the code, ready.
 
 ### Fairness rules (apply to every enemy and boss, now and later)
 1. **Enemy projectiles are slower than the player** (player 90 px/s; enemy bullets at most 85 px/s, enforced in code).
 2. **Every damaging attack has a visible telegraph of at least 0.5 s** (squash, glow, red line, red circle…) before it can hit.
 3. **Contact damage at most once per 0.6 s** per enemy.
-4. **Nothing spawns within 48 px of a player** (waves, boss summons, slime splits).
+4. **Nothing spawns within 48 px of a player.**
 5. **Rings and spirals always leave a safe gap** wide enough to walk through (rings skip bullets; spirals fire in bursts).
 
+**Exceptions, by design:** the Dirt Mound's burst (50, unavoidable — the point of a mine) and the
+Ancient Tree's root slash (0.4 s telegraph, only when you stand right next to it).
+
 ## Levels
-Each level is generated from a seed: a grid of rooms connected by corridors. Difficulty rises smoothly from 1 to 9.
+Each level is generated from a seed: a grid of rooms connected by corridors. Difficulty rises from 1 to 9.
 
-| Level | Biome | Name | Rooms (combat + chest) | Waves | Enemies / wave | Enemy HP × | Elite chance | End |
-|---|---|---|---|---|---|---|---|---|
-| 1 | Forest | Whispering Wood | 3 + 1 | 1 | 3–4 | 1.00 | 0% | portal |
-| 2 | Forest | Deep Wood | 4 + 1 | 1–2 | 3–5 | 1.10 | 5% | portal |
-| 3 | Forest | Ape's Clearing | **start room + boss arena only** | — | — | — | — | **Banana Ape** |
-| 4 | Ice | Frozen Halls I | 4 + 1 | 1–2 | 4–6 | 1.20 | 8% | portal |
-| 5 | Ice | Frozen Halls II | 5 + 1 | 2 | 5–6 | 1.30 | 10% | portal |
-| 6 | Ice | Frozen Halls III | 5 + 1 | 2 | 5–7 | 1.40 | 10% | **Frost Gravemaw** |
-| 7 | Lava | Ember Forge I | 5 + 1 | 2 | 6–7 | 1.50 | 12% | portal |
-| 8 | Lava | Ember Forge II | 5 + 1 | 2–3 | 6–8 | 1.60 | 14% | portal |
-| 9 | Lava | Ember Forge III | 5 + 1 | 2–3 | 7–9 | 1.75 | 16% | **Gravemaw** → victory |
+| Level | Biome | Name | Rooms (combat + chest) | Waves | Enemies / wave | Enemy HP × | Elite | Monsters | End |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | Forest | Whispering Wood | 3 + 1 | 1 | 3–4 | 1.00 | 0% | Grass Mound, Dirt Mound, Sapling | portal |
+| 2 | Forest | Deep Wood | 4 + 1 | 1–2 | 3–5 | 1.10 | 5% | all 5 Forest monsters | portal |
+| 3 | Forest | Ape's Clearing | **start room + boss arena only** | — | — | — | — | — | **Banana Ape**, alone |
+| 4–8 | Ice / Lava | Frozen Halls I–III, Ember Forge I–II | | | | | | | **LOCKED — "Coming soon"** |
+| 9 | Lava | Ember Forge III | **start room + boss arena only** | — | — | — | — | — | **Gravemaw**, alone |
 
-| Biome | Palette | Hazard |
+- Level 9 is **always playable from level select** as a test of the final boss.
+- A run continues to the next level through the portal; when the next level is locked (after level 3
+  today), the run ends in victory ("The Forest is cleared! More levels coming soon.").
+- The numbers for levels 4–8 (rooms, waves, HP ×1.2–1.6, elites 8–14%) stay in `shared/config/levels.ts`
+  for when their monsters arrive.
+
+| Biome | Look | Hazard |
 |---|---|---|
-| Forest | grass greens, bark brown | none |
-| Ice | icy blue, white | slippery ice tiles |
-| Lava | dark red, orange lava cracks | lava tiles (100 damage/s) |
-
-After a boss on level 3 or 6 the portal leads to the next level; beating Gravemaw on level 9 wins the run.
+| Forest | HD: grass floor, log walls, hedge tops | none |
+| Ice | icy blue, white (pixel placeholder) | slippery ice tiles |
+| Lava | dark red, orange lava cracks (pixel placeholder) | lava tiles (100 damage/s) |
 
 Room rules (Soul-Knight-like): when the player enters a combat room, doors close (barrier), enemies spawn with a short spawn effect, doors open when all waves are cleared and a small reward drops. Chest room: 1 chest with a random pickup. A minimap (top-right) shows visited rooms.
 
 ## Bosses
-| Level | Boss | HP | Summons | Notes |
-|---|---|---|---|---|
-| 3 | **Banana Ape**, King of the Canopy | 12000 | Grass Mounds | **Placeholder:** uses Gravemaw's attacks with the ape art (phase 2 = big banana). Its own moveset comes in part 2. |
-| 6 | **Frost Gravemaw**, the Frozen Colossus | 18200 (70%) | Cave Bats | Temporary: Gravemaw with an ice tint. |
-| 9 | **Gravemaw**, the Rust Colossus | 26000 | Rust Drones | Final boss (below). |
+Bosses fight **alone** (no summons).
+
+### Banana Ape, King of the Canopy (level 3)
+A huge forest ape (artist's design: `art-source/enemies/forest/boss_ape_*.png`, sketch `sketches/boss_ape.jpg`).
+HP **18000**, contact 100. Beatable with the pistol and the sword.
+- **Phase 1 — fists**
+  - *Punch Combo:* two punches. Before each, the fist is raised and a red circle shows the impact spot (0.5 s); each punch lunges a little and hits for **150**.
+  - *Ground Pound:* leaps; his **shadow on the landing spot** grows for **0.7 s**; on landing: 100 in the circle, **screen shake** and a **shockwave ring** (100 each, 3-bullet gap, slower than the player).
+- **Phase 2 — below 50% HP:** *Banana Draw* — he pulls the giant banana from his back (1.2 s), then:
+  - *Banana Swing:* wide 140° arc in front of him, **cone telegraph 0.6 s**, **100** damage and a **knock-back that slides the player to the arena edge** (stops at walls).
+  - *Ground Pound* continues, slightly faster (0.6 s shadow). He walks 15% faster.
+- Death: he topples; coins rain; portal.
 
 ### Gravemaw, the Rust Colossus (level 9)
-Original design — **do not base it on any existing character**. A huge rusted iron golem (48×48 px sprite) with a glowing green furnace in its chest, mossy shoulders and chain-wrapped arms.
+Original design — **do not base it on any existing character**. A huge rusted iron golem (current crimson sprite, 48×48 at game size).
 
-- HP 26000, boss health bar at the top of the screen with its name.
+- HP 26000, boss health bar at the top of the screen with its name. **Fights alone** (the Summon attack is removed).
 - **Phase 1 (100%–50%)**
   - *Chain Slam:* raises arm (telegraph 0.7 s, red circle), slams (100) → shockwave ring with a 3-bullet gap.
   - *Furnace Spray:* sweeps a cone of 12 bullets (80 px/s).
-  - *Summon:* spawns 3 Rust Drones every 20 s.
 - **Phase 2 (<50%)** — furnace turns bright green, moves 30% faster.
   - *Spiral Burst:* rotating spiral of bullets for 3 s, fired in bursts so the arms have gaps.
   - *Charge:* telegraphed dash across the room, stuns itself 1.5 s if it hits a wall (damage window).

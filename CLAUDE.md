@@ -41,10 +41,11 @@ Phase 1 is **single-player only**, but it MUST be structured for online co-op (2
 - Phaser scenes: `BootScene`, `PreloadScene`, `MenuScene`, `GameScene`, `UIScene` (HUD overlay, runs in parallel), `GameOverScene`.
 - Systems (plain classes): `InputSystem`, `CombatSystem`, `EnemyAISystem`, `DungeonGenerator`, `RoomController`, `LootSystem`, `SkillSystem`.
 - All magic numbers go into `shared/src/config/*`.
-- Game resolution: **480×270** internal, `pixelArt: true`, `Scale.FIT`, landscape. Tile size **16 px**.
+- Game logic units: **480×270** view, tile size **16**. Rendering is **HD 2D**: 1920×1080 canvas (1280×720 "Standard" option), every camera zooms ×4 (×2.667), `pixelArt: false`, `Scale.FIT`, landscape — see `docs/ART_PIPELINE_2D.md`.
 
 ## Assets
-- Until real art exists, generate **placeholder textures at runtime** (colored shapes with Phaser Graphics → `generateTexture`) using the SAME texture keys the real art will use (see `docs/ART_SPEC.md`).
+- Characters are **puppets** (separate body-part images + Spine-JSON-subset rigs, `apps/client/src/rig/`). Until real art exists, parts and textures are **drawn in code as smooth HD vector art** under the SAME names/keys the real art will use (see `docs/ART_PIPELINE_2D.md`). Real part PNGs go to `apps/client/src/assets/rigs/<rig>/images/`.
+- Every biome uses ONLY the monsters our artist sends for it.
 - All asset paths/keys live in one manifest: `apps/client/src/assets/manifest.ts`. Swapping art = dropping PNGs into `apps/client/public/assets/` and updating the manifest only.
 
 ## Workflow rules for Claude

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import VirtualJoystick from 'phaser3-rex-plugins/plugins/virtualjoystick.js';
 import { GAME_WIDTH, JOYSTICK, JOYSTICK_SIZE_SCALE, TOUCH_BUTTONS } from '@alaa/shared';
 import { SaveManager } from '../save/SaveManager';
-import { TextureKeys } from '../assets/manifest';
+import { TextureKeys, textureDisplayScale } from '../assets/manifest';
 import { TouchButton } from '../ui/TouchButton';
 import type { VirtualInputState } from './VirtualInputState';
 
@@ -31,8 +31,8 @@ export class TouchControls {
   ) {
     // joystick size from Settings (small / medium / large)
     this.sizeScale = JOYSTICK_SIZE_SCALE[SaveManager.settings.joystickSize];
-    this.base = scene.add.image(0, 0, TextureKeys.JoystickBase).setScale(this.sizeScale);
-    this.thumb = scene.add.image(0, 0, TextureKeys.JoystickThumb).setScale(this.sizeScale);
+    this.base = scene.add.image(0, 0, TextureKeys.JoystickBase).setScale(this.sizeScale * textureDisplayScale(TextureKeys.JoystickBase));
+    this.thumb = scene.add.image(0, 0, TextureKeys.JoystickThumb).setScale(this.sizeScale * textureDisplayScale(TextureKeys.JoystickThumb));
     this.joystick = new VirtualJoystick(scene, {
       x: JOYSTICK.restX,
       y: JOYSTICK.restY,
@@ -85,8 +85,9 @@ export class TouchControls {
   }
 
   private handlePointerDown(pointer: Phaser.Input.Pointer): void {
-    if (this.joystick.pointer || pointer.x > GAME_WIDTH * JOYSTICK.activeAreaWidth) return;
-    this.joystick.setPosition(pointer.x, pointer.y);
+    const p = pointer.positionToCamera(this.scene.cameras.main) as Phaser.Math.Vector2;
+    if (this.joystick.pointer || p.x > GAME_WIDTH * JOYSTICK.activeAreaWidth) return;
+    this.joystick.setPosition(p.x, p.y);
     this.setJoystickAlpha(JOYSTICK.activeAlpha);
     (this.joystick as unknown as TouchCursorInternals).touchCursor?.onKeyDownStart?.(pointer);
   }

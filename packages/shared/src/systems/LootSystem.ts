@@ -6,17 +6,12 @@ import type { PickupState } from '../types/PickupState';
 import type { PlayerState } from '../types/PlayerState';
 import { distSq } from '../util/math';
 import type { World } from '../world/World';
-import { applyKnockback } from './DamageRules';
 import { dropLoot } from './drops';
-import { farFromPlayers, spawnEnemy } from './spawnEnemy';
 
-/** Mini slimes pop out this far from the parent, px. */
-const SPLIT_OFFSET = 5;
-const SPLIT_PUSH = 10;
 const PICKUP_HALF = 2;
 
 /**
- * Enemy deaths → drops (energy orbs, coins, potions) and slime splits, then removal.
+ * Enemy deaths → drops (energy orbs, coins, potions), then removal.
  * Pickups scatter, fly to a nearby player (magnet) and are collected.
  */
 export class LootSystem {
@@ -34,21 +29,6 @@ export class LootSystem {
       if (!config) continue;
       dropLoot(world, e.x, e.y, config.drops, e.elite ? ELITE.dropMultiplier : 1);
 
-      const ai = config.ai;
-      if (ai.behaviour === 'slime' && ai.splitInto) {
-        const count = ai.splitCount ?? 2;
-        for (let i = 0; i < count; i++) {
-          const a = (i / count) * Math.PI * 2 + world.rng.range(-0.4, 0.4);
-          const x = e.x + Math.cos(a) * SPLIT_OFFSET;
-          const y = e.y + Math.sin(a) * SPLIT_OFFSET;
-          // fairness: next to a player the minis appear with the normal (harmless) spawn effect
-          const child = spawnEnemy(world, ai.splitInto, x, y, { instant: farFromPlayers(world, x, y), elite: e.elite });
-          if (child) {
-            applyKnockback(child, a, SPLIT_PUSH);
-            child.attackTimer = 0.6; // brief pause before the minis start hopping
-          }
-        }
-      }
     }
   }
 

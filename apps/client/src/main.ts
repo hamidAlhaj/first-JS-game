@@ -1,7 +1,14 @@
 import './phaserGlobal'; // must stay first: plugins below need the global
 import Phaser from 'phaser';
+import { RENDER_SCALE } from './config/display';
 import { gameConfig } from './config/gameConfig';
 import { setupNativeApp } from './platform/nativeApp';
+
+// HD: every Text is rendered at the screen's resolution (UI layouts are in 480×270 units, zoomed ×4)
+const factoryText = Phaser.GameObjects.GameObjectFactory.prototype.text;
+Phaser.GameObjects.GameObjectFactory.prototype.text = function (this: Phaser.GameObjects.GameObjectFactory, ...args: Parameters<typeof factoryText>) {
+  return factoryText.apply(this, args).setResolution(Math.ceil(RENDER_SCALE));
+};
 
 const game = new Phaser.Game(gameConfig);
 setupNativeApp(game);

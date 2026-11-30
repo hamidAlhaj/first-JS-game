@@ -16,9 +16,7 @@ export class BossView implements EnemyLikeView {
   private readonly glow: Phaser.GameObjects.Graphics;
   private readonly overlay: Phaser.GameObjects.Graphics;
   private readonly baseScale: number;
-  private readonly tint: number | undefined;
-  private readonly baseKey: string;
-  private readonly phase2Key: string | undefined;
+  private dying = false;
   private prevX: number;
   private prevY: number;
   private flashUntil = 0;
@@ -32,9 +30,6 @@ export class BossView implements EnemyLikeView {
   ) {
     const visual = enemyVisual(state.typeId);
     this.baseScale = visual.scale;
-    this.tint = visual.tint;
-    this.baseKey = visual.key;
-    this.phase2Key = visual.phase2Key;
     this.prevX = state.x;
     this.prevY = state.y;
     this.spawnedAt = scene.time.now;
@@ -48,10 +43,6 @@ export class BossView implements EnemyLikeView {
     return this.state.id;
   }
 
-  get snapshot(): { key: string; scale: number; x: number; y: number; flipX: boolean } {
-    return { key: this.sprite.texture.key, scale: this.baseScale, x: this.sprite.x, y: this.sprite.y, flipX: this.sprite.flipX };
-  }
-
   capturePrevious(): void {
     this.prevX = this.state.x;
     this.prevY = this.state.y;
@@ -62,8 +53,17 @@ export class BossView implements EnemyLikeView {
   }
 
   /** Called on attack release: squash for the slam impact. */
-  squash(): void {
+  onAttack(): void {
     this.squashStart = this.scene.time.now;
+  }
+
+  /** Gravemaw explodes (GameScene effect); the sprite just disappears. */
+  die(): void {
+    this.dying = true;
+  }
+
+  get done(): boolean {
+    return this.dying;
   }
 
   enrage(): void {
@@ -101,8 +101,8 @@ export class BossView implements EnemyLikeView {
       sy += k * BOSS_FX.slamStretch;
       sx -= k * BOSS_FX.slamStretch * 0.5;
     }
-    // summon / spiral wind-up: puff up
-    if ((b?.attack === 'summon' || b?.attack === 'spiral') && s.action === 'windup') {
+    // spiral wind-up: puff up
+    if (b?.attack === 'spiral' && s.action === 'windup') {
       const k = Math.sin(timeMs * 0.03) * 0.03;
       sx += 0.05 + k;
       sy += 0.05 + k;
@@ -132,12 +132,7 @@ export class BossView implements EnemyLikeView {
     this.sprite.setDepth(feetY);
     this.shadow.setPosition(x, feetY).setDepth(feetY - 0.6).setScale(1 - lift / 40, 1);
 
-    if (this.phase2Key) {
-      const key = phase2 ? this.phase2Key : this.baseKey;
-      if (this.sprite.texture.key !== key) this.sprite.setTexture(key);
-    }
     if (timeMs < this.flashUntil) this.sprite.setTintFill(0xffffff);
-    else if (this.tint !== undefined) this.sprite.setTint(this.tint);
     else this.sprite.clearTint();
 
     // glow pulse (stronger + faster in phase 2)
@@ -221,19 +216,6 @@ export class BossView implements EnemyLikeView {
         const k = 1 - s.actionTimer / BOSS.spiralBurst.telegraph;
         g.setDepth(10_000);
         g.lineStyle(2, BOSS_FX.telegraphRed, 0.8 * blink).strokeCircle(x, bodyBottom - 22, 10 + k * 20);
-        break;
-      }
-      case 'summon': {
-        g.setDepth(10_000);
-        for (let i = 0; i < BOSS.summon.count; i++) {
-          const a = (i / BOSS.summon.count) * Math.PI * 2 + Math.PI / 2;
-          g.lineStyle(1, 0xc89bff, 0.8 * blink).strokeEllipse(
-            s.x + Math.cos(a) * BOSS.summon.distance,
-            s.y + Math.sin(a) * BOSS.summon.distance + 6,
-            18,
-            8,
-          );
-        }
         break;
       }
     }

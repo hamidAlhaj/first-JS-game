@@ -3,6 +3,7 @@ import { RENDER } from '@alaa/shared';
 import type { PickupState } from '@alaa/shared';
 import { pickupTexture } from '../assets/entityTextures';
 import { TextureKeys } from '../assets/manifest';
+import { textureDisplayScale } from '../assets/manifest';
 
 /**
  * Mirrors world.pickups with a pool of images (no allocation while playing).
@@ -32,7 +33,8 @@ export class PickupViews {
       let img = this.shown.get(p.id);
       if (!img) {
         img = this.free.pop() ?? this.make();
-        img.setTexture(pickupTexture(p.kind)).setVisible(true);
+        const key = pickupTexture(p.kind);
+        img.setTexture(key).setScale(textureDisplayScale(key)).setVisible(true);
         this.shown.set(p.id, img);
       }
       const bob = p.targetId ? 0 : Math.sin(timeMs * 0.008 + p.x) * RENDER.pickupBobPx;

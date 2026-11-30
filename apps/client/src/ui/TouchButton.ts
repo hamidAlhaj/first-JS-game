@@ -74,11 +74,11 @@ export class TouchButton extends Phaser.GameObjects.Container {
     this.fitIcon();
   }
 
-  /** Scale the icon to fit the button, keeping its aspect ratio and whole-pixel scale where possible. */
+  /** Scale the icon to fit the button, keeping its aspect ratio (works for any texture resolution). */
   private fitIcon(): void {
     if (!this.icon) return;
     const fit = this.iconMaxSize / Math.max(this.icon.width, this.icon.height);
-    this.icon.setScale(fit >= 1 ? Math.floor(fit) : fit);
+    this.icon.setScale(fit);
   }
 
   private handleDown(pointer: Phaser.Input.Pointer): void {

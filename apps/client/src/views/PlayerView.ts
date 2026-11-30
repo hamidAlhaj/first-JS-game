@@ -2,22 +2,24 @@ import Phaser from 'phaser';
 import { DEG_TO_RAD, RENDER, SURGE_FX, getWeapon } from '@alaa/shared';
 import type { HeroConfig, PlayerState } from '@alaa/shared';
 import { weaponTexture } from '../assets/entityTextures';
+import { textureDisplayScale } from '../assets/manifest';
+import { PuppetRigView } from '../rig/PuppetRigView';
 
-const RUN_BOB_PX = 1;
-const RUN_BOB_SPEED = 0.025;
 const RECOIL_PX = 2;
+const RAD_TO_DEG = 180 / Math.PI;
 
 /**
- * Displays a PlayerState (body, shadow, held weapon). Holds no gameplay data:
- * it reads the state and interpolates between the previous and current logic step.
+ * Displays a PlayerState as the Alaa puppet (HD, docs/ART_PIPELINE_2D.md §6.1). Holds no gameplay
+ * data: clips are chosen from the state (idle / run / dash / death) plus one-shot events (hit),
+ * and the front arm + weapon follow `aimAngle` procedurally. Remote players work the same way.
  */
 export class PlayerView {
-  readonly sprite: Phaser.GameObjects.Sprite;
+  readonly puppet: PuppetRigView;
   private readonly shadow: Phaser.GameObjects.Ellipse;
   private readonly weapon: Phaser.GameObjects.Image;
   private prevX: number;
   private prevY: number;
-  private readonly hasAnims: boolean;
+  private lastTime = -1;
 
   private swingStart = -1;
   private swingDuration = 0;
@@ -29,16 +31,17 @@ export class PlayerView {
     private readonly scene: Phaser.Scene,
     private readonly state: PlayerState,
     private readonly hero: HeroConfig,
-    textureKey: string,
   ) {
     this.prevX = state.x;
     this.prevY = state.y;
-    this.shadow = scene.add.ellipse(state.x, state.y, hero.hitboxWidth + 2, 4, 0x000000, 0.35);
-    this.sprite = scene.add.sprite(state.x, state.y, textureKey).setOrigin(0.5, 1);
+    this.shadow = scene.add.ellipse(state.x, state.y, hero.hitboxWidth + 4, 4, 0x000000, 0.3);
+    this.puppet = new PuppetRigView(scene, 'alaa').play('idle');
     this.weapon = scene.add.image(state.x, state.y, weaponTexture(state.weapons[state.activeSlot])).setOrigin(0.2, 0.5);
-    // Placeholders have no Aseprite data, so only ask when the JSON was actually loaded.
-    this.hasAnims =
-      scene.cache.json.exists(textureKey) && this.sprite.anims.createFromAseprite(textureKey).length > 0;
+  }
+
+  /** Camera follow target (at the feet). */
+  get anchor(): Phaser.GameObjects.Zone {
+    return this.puppet.anchor;
   }
 
   /** Call at the start of every logic step, before the state changes. */
@@ -60,68 +63,82 @@ export class PlayerView {
     this.recoilUntil = this.scene.time.now + RENDER.muzzleFlashMs;
   }
 
+  playHit(): void {
+    this.puppet.playOverlay('hit');
+  }
+
+  /** Golden Surge afterimage. */
+  ghost(): void {
+    this.puppet.ghost(SURGE_FX.dashTint, 0.5, 220, this.puppet.depth - 0.01);
+  }
+
   /** Call every render frame. `alpha` is the fixed-timestep interpolation factor (0..1). */
   render(alpha: number, timeMs: number): void {
     const s = this.state;
+    const dt = this.lastTime < 0 ? 0 : Math.min(0.1, (timeMs - this.lastTime) / 1000);
+    this.lastTime = timeMs;
     const x = Phaser.Math.Linear(this.prevX, s.x, alpha);
     const y = Phaser.Math.Linear(this.prevY, s.y, alpha);
     const feetY = y + this.hero.hitboxHeight / 2;
     const dead = s.state !== 'alive';
+    const dashing = s.skillTimer > 0;
+    const p = this.puppet;
 
-    let bob = 0;
-    if (this.hasAnims) {
-      this.sprite.play(dead ? 'death' : s.moving ? 'run' : 'idle', true);
-    } else if (s.moving) {
-      bob = Math.round(Math.abs(Math.sin(timeMs * RUN_BOB_SPEED)) * -RUN_BOB_PX);
+    if (dead) p.play('death', { loop: false });
+    else if (dashing) p.play('dash', { mix: 0.05 });
+    else if (s.moving) p.play('run', { speed: s.pushTimer > 0 ? 0.4 : 1 });
+    else p.play('idle', { mix: 0.18 });
+
+    // aim: current weapon angle (sweeps during a sword slash)
+    let angle = s.aimAngle;
+    const swingT = this.swingStart >= 0 ? (timeMs - this.swingStart) / this.swingDuration : 1;
+    if (swingT < 1) angle = this.swingAngle + Phaser.Math.Linear(-this.swingHalfArc, this.swingHalfArc, swingT) * s.facing;
+    else this.swingStart = -1;
+
+    if (!dead) {
+      // screen angle → rig angle (y up, mirrored when facing left); the arm's rest pose points down (-90°)
+      const rigAngle = Math.atan2(-Math.sin(angle), s.facing * Math.cos(angle)) * RAD_TO_DEG;
+      const armRot = Phaser.Math.Clamp(rigAngle, -110, 110) + 90;
+      p.addBoneRotation('arm_upper_front', armRot);
+      p.addBoneRotation('head', Phaser.Math.Clamp(rigAngle * 0.25, -12, 14));
     }
 
-    this.sprite.setPosition(x, feetY + bob);
-    this.sprite.setFlipX(s.facing < 0);
-    this.sprite.setDepth(feetY);
-    this.sprite.setAngle(dead && !this.hasAnims ? 90 : 0);
-    // invulnerability blink
-    const dashing = s.skillTimer > 0;
-    const blinkOff = !dashing && s.invulnTimer > 0 && Math.floor(timeMs / RENDER.blinkPeriodMs) % 2 === 0;
-    this.sprite.setAlpha(blinkOff ? 0.25 : 1);
-    // golden glow while the Golden Surge dash is active
-    if (dashing) this.sprite.setTint(SURGE_FX.dashTint);
-    else this.sprite.clearTint();
-    this.shadow.setPosition(x, feetY);
-    this.shadow.setDepth(feetY - 0.5);
+    p.x = x;
+    p.y = feetY;
+    p.facing = s.facing;
+    p.depth = feetY;
+    p.update(dt);
+    // invulnerability blink, golden glow while dashing
+    const blinkOff = !dashing && !dead && s.invulnTimer > 0 && Math.floor(timeMs / RENDER.blinkPeriodMs) % 2 === 0;
+    p.alpha = blinkOff ? 0.3 : 1;
+    p.tint = dashing ? SURGE_FX.dashTint : null;
+    p.render();
 
-    this.renderWeapon(x, y, feetY, timeMs, dead);
+    this.shadow.setPosition(x, feetY).setDepth(feetY - 0.5);
+    this.renderWeapon(angle, timeMs, dead, feetY);
   }
 
   destroy(): void {
-    this.sprite.destroy();
+    this.puppet.destroy();
     this.shadow.destroy();
     this.weapon.destroy();
   }
 
-  private renderWeapon(x: number, y: number, feetY: number, timeMs: number, dead: boolean): void {
+  private renderWeapon(angle: number, timeMs: number, dead: boolean, feetY: number): void {
     const s = this.state;
     this.weapon.setVisible(!dead);
     if (dead) return;
-    this.weapon.setTexture(weaponTexture(s.weapons[s.activeSlot]));
-
-    let angle = s.aimAngle;
-    const swingT = this.swingStart >= 0 ? (timeMs - this.swingStart) / this.swingDuration : 1;
-    if (swingT < 1) {
-      // sweep from one edge of the arc to the other, top-to-bottom on the facing side
-      const dir = s.facing;
-      angle = this.swingAngle + Phaser.Math.Linear(-this.swingHalfArc, this.swingHalfArc, swingT) * dir;
-    } else {
-      this.swingStart = -1;
-    }
-
+    const key = weaponTexture(s.weapons[s.activeSlot]);
+    if (this.weapon.texture.key !== key) this.weapon.setTexture(key);
+    const grip = this.puppet.bonePosition('weapon_grip');
     const recoil = timeMs < this.recoilUntil ? RECOIL_PX : 0;
-    const px = x + RENDER.weaponHoldX * s.facing - Math.cos(angle) * recoil;
-    const py = y + RENDER.weaponHoldY - Math.sin(angle) * recoil;
-    this.weapon.setPosition(px, py);
-    this.weapon.setRotation(angle);
-    this.weapon.setFlipY(Math.cos(angle) < 0);
-    this.weapon.setAlpha(this.sprite.alpha);
-    // in front of the body when aiming down, behind when aiming up
-    this.weapon.setDepth(feetY + (Math.sin(angle) >= 0 ? 0.25 : -0.25));
+    const scale = textureDisplayScale(key);
+    this.weapon
+      .setPosition(grip.x - Math.cos(angle) * recoil, grip.y - Math.sin(angle) * recoil)
+      .setRotation(angle)
+      .setScale(scale, Math.cos(angle) < 0 ? -scale : scale)
+      .setAlpha(this.puppet.alpha)
+      // in front of the body when aiming down, behind when aiming up
+      .setDepth(feetY + (Math.sin(angle) >= 0 ? 0.05 : -0.05));
   }
 }

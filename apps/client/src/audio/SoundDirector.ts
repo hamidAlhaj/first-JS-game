@@ -46,8 +46,8 @@ export class SoundDirector {
         AudioSystem.play(SoundKeys.BulletCut);
         break;
       case 'enemyAttack':
-        if (e.kind === 'laser') AudioSystem.play(SoundKeys.Laser, near(e.x, e.y));
-        else if (e.kind === 'arrow' || e.kind === 'fan' || e.kind === 'ring') AudioSystem.play(SoundKeys.EnemyShoot, near(e.x, e.y));
+        if (e.kind === 'slash' || e.kind === 'burst') AudioSystem.play(SoundKeys.BossSlam, near(e.x, e.y) * 0.7);
+        else if (e.kind === 'leaf' || e.kind === 'seeds' || e.kind === 'ring') AudioSystem.play(SoundKeys.EnemyShoot, near(e.x, e.y));
         break;
       case 'enemySpawned':
         AudioSystem.play(SoundKeys.Spawn, near(e.x, e.y) * 0.6);
