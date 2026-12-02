@@ -19,6 +19,8 @@ import {
   buildSnowmanRig,
   buildSnowPuffRig,
 } from './rigs/ice';
+import { GOD_BUILDERS, PYRAMID_HELPER_BUILDERS } from './rigs/pyramid';
+import { buildAmistabArmorRig, buildAmistabHumanRig } from './rigs/amistab';
 import { buildAshfangRig, buildBurningSkullRig, buildCinderDropRig, buildFurnaceBotRig, buildLavaBlobRig, buildLavaGolemRig } from './rigs/lava';
 
 /**
@@ -54,6 +56,10 @@ const BUILDERS: Readonly<Record<string, () => RigDef>> = {
   furnace_bot: buildFurnaceBotRig,
   burning_skull: buildBurningSkullRig,
   ashfang: buildAshfangRig,
+  ...GOD_BUILDERS,
+  ...PYRAMID_HELPER_BUILDERS,
+  amistab_human: buildAmistabHumanRig,
+  amistab_armor: buildAmistabArmorRig,
 };
 
 const REAL_PARTS = import.meta.glob('../assets/rigs/*/images/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;

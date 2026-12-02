@@ -30,6 +30,11 @@ export const TextureKeys = {
   BulletShockwave: 'bullet_shockwave',
   BulletShard: 'bullet_shard',
   BulletFrostLeaf: 'bullet_frost_leaf',
+  BulletArrow: 'bullet_arrow',
+  BulletFeather: 'bullet_feather',
+  BulletMagic: 'bullet_magic',
+  BulletVenom: 'bullet_venom',
+  BulletSound: 'bullet_sound',
   // pickups & props
   Coin: 'pickup_coin',
   EnergyOrb: 'pickup_energy',
@@ -40,6 +45,7 @@ export const TextureKeys = {
   TilesForest: 'tiles_forest',
   TilesIce: 'tiles_ice',
   TilesLava: 'tiles_lava',
+  TilesPyramid: 'tiles_pyramid',
   // ui
   IconSkill: 'icon_skill',
   IconSwap: 'icon_swap',
@@ -90,9 +96,13 @@ export const TileFrame = {
   WallTop: 3,
   Hazard: 4,
   Barrier: 5,
+  /** Pyramid only: stairs between rooms, wall faces with hieroglyph paintings / a torch. */
+  Stairs: 6,
+  WallPainted: 7,
+  WallTorch: 8,
 } as const;
 
-const TILESET_FRAMES = 6;
+const TILESET_FRAMES = 9;
 
 /** Texture pixels per logic unit for HD entries. */
 const HD_RES = 4;
@@ -135,6 +145,11 @@ export const TEXTURE_MANIFEST: readonly TextureEntry[] = [
   hd(TextureKeys.BulletShockwave, 'fx/bullet_shockwave.png', [9, 9], 'dustShot'),
   hd(TextureKeys.BulletShard, 'fx/bullet_shard.png', [10, 6], 'shardShot'),
   hd(TextureKeys.BulletFrostLeaf, 'fx/bullet_frost_leaf.png', [10, 7], 'frostLeafShot'),
+  hd(TextureKeys.BulletArrow, 'fx/bullet_arrow.png', [12, 5], 'arrowShot'),
+  hd(TextureKeys.BulletFeather, 'fx/bullet_feather.png', [11, 6], 'featherShot'),
+  hd(TextureKeys.BulletMagic, 'fx/bullet_magic.png', [9, 9], 'orbViolet'),
+  hd(TextureKeys.BulletVenom, 'fx/bullet_venom.png', [8, 8], 'orbVenom'),
+  hd(TextureKeys.BulletSound, 'fx/bullet_sound.png', [10, 10], 'soundShot'),
 
   hd(TextureKeys.Coin, 'pickups/coin.png', [8, 8], 'coin'),
   hd(TextureKeys.EnergyOrb, 'pickups/energy_orb.png', [8, 8], 'energy'),
@@ -149,6 +164,8 @@ export const TEXTURE_MANIFEST: readonly TextureEntry[] = [
   hd(TextureKeys.TilesIce, 'tiles/tiles_ice.png', [16, 16], 'tilesIce', TILESET_FRAMES, 'spritesheet'),
   // Lava (levels 7–9): HD basalt floor, glowing cracks, lava pools, obsidian walls
   hd(TextureKeys.TilesLava, 'tiles/tiles_lava.png', [16, 16], 'tilesLava', TILESET_FRAMES, 'spritesheet'),
+  // Pyramid Palace (levels 10–15): sandstone floor, hieroglyph walls with gold trims, torches, stairs
+  hd(TextureKeys.TilesPyramid, 'tiles/tiles_pyramid.png', [16, 16], 'tilesPyramid', TILESET_FRAMES, 'spritesheet'),
 
   hd(TextureKeys.IconSkill, 'ui/icon_skill.png', [32, 32], 'iconSkill'),
   hd(TextureKeys.IconSwap, 'ui/icon_swap.png', [32, 32], 'iconSwap'),

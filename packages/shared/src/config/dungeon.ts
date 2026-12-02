@@ -23,6 +23,8 @@ export const DUNGEON = {
     /** Level 6 maze: small icy rooms between the guardian arena and the final room. */
     maze: { w: [7, 9], h: [6, 8] },
     final: { w: [18, 20], h: [13, 15] },
+    /** Pyramid: one mini-boss alone in a big hall. */
+    mini: { w: [20, 22], h: [15, 16] },
   },
   /** Combat rooms get 0..max 2×2 pillars, kept away from walls and doorway lanes. */
   maxPillars: 3,
@@ -47,6 +49,9 @@ export const ROOMS = {
 
 /** Small reward dropped in the middle of a combat room when it is cleared. */
 export const ROOM_CLEAR_REWARD: DropTable = { energyMin: 2, energyMax: 4, coinChance: 1, potionChance: 0.1 };
+
+/** Dropped where a pyramid mini-boss falls (no regular monsters there, so a potion every room). */
+export const MINI_BOSS_REWARD: DropTable = { energyMin: 6, energyMax: 9, coinChance: 1, potionChance: 1 };
 
 export type ChestContent = 'potion' | 'coins' | 'energy';
 

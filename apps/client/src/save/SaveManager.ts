@@ -49,6 +49,17 @@ class SaveManagerImpl {
     return isBest;
   }
 
+  /** Unlock an achievement (kept once). */
+  addAchievement(id: string): void {
+    if (this.data.achievements.includes(id)) return;
+    this.data.achievements.push(id);
+    this.save();
+  }
+
+  hasAchievement(id: string): boolean {
+    return this.data.achievements.includes(id);
+  }
+
   /** End of a run (death or victory): bank the coins. */
   addCoins(coins: number): void {
     this.data.totalCoins += Math.max(0, Math.floor(coins));

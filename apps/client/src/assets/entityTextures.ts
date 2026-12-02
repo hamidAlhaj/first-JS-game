@@ -24,6 +24,11 @@ const BULLET_TEXTURES: Readonly<Record<BulletKind, TextureKey>> = {
   shockwave: TextureKeys.BulletShockwave,
   shard: TextureKeys.BulletShard,
   frostLeaf: TextureKeys.BulletFrostLeaf,
+  arrow: TextureKeys.BulletArrow,
+  feather: TextureKeys.BulletFeather,
+  magic: TextureKeys.BulletMagic,
+  venom: TextureKeys.BulletVenom,
+  sound: TextureKeys.BulletSound,
 };
 
 const PICKUP_TEXTURES: Readonly<Record<PickupKind, TextureKey>> = {
@@ -48,7 +53,7 @@ export function bulletTexture(kind: BulletKind): TextureKey {
 
 /** Bullets that point along their flight (the rest are round). */
 export function bulletRotates(kind: BulletKind): boolean {
-  return kind === 'leaf' || kind === 'seed' || kind === 'shard' || kind === 'frostLeaf';
+  return kind === 'leaf' || kind === 'seed' || kind === 'shard' || kind === 'frostLeaf' || kind === 'arrow' || kind === 'feather';
 }
 
 export function pickupTexture(kind: PickupKind): TextureKey {

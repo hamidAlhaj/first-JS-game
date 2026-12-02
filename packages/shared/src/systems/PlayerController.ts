@@ -20,6 +20,14 @@ export class PlayerController {
   step(world: World, player: PlayerState, cmd: InputCommand, dt: number): void {
     const hero = HEROES[player.heroId];
     if (!hero) return;
+    // stone (Wadjet): no moving, shooting or skill; net (Neith): no moving or dashing
+    if (player.stoneTimer > 0 || player.rootTimer > 0) {
+      const stone = player.stoneTimer > 0;
+      player.stoneTimer = Math.max(0, player.stoneTimer - dt);
+      player.rootTimer = Math.max(0, player.rootTimer - dt);
+      player.pushTimer = 0;
+      cmd = { ...cmd, moveX: 0, moveY: 0, skill: false, ...(stone ? { attack: false, swap: false } : {}) };
+    }
     this.skills.update(world, player, cmd, dt);
     if (!this.skills.isBusy(player)) applyPlayerMovement(player, cmd, hero, world.grid, dt);
     this.combat.updatePlayer(world, player, cmd, dt);

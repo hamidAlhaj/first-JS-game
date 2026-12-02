@@ -9,6 +9,7 @@ import type { PickupState } from '../types/PickupState';
 import type { PlayerState } from '../types/PlayerState';
 import type { ChestState, PortalState, RoomState } from '../types/RoomState';
 import type { TileGrid } from './TileGrid';
+import type { MarkState } from '../types/MarkState';
 
 /**
  * Everything the simulation needs, in one plain container.
@@ -30,6 +31,17 @@ export interface World {
   /** Gameplay randomness (spread, AI wobble, drops, waves...). Separate from level-generation RNG. */
   rng: SeededRng;
   ids: IdGenerator;
+  /** Telegraphed floor marks: glyph traps, star shadows, water / venom / time zones, serpent lanes. */
+  marks: MarkState[];
+  /**
+   * Level 11 story choice ("Become one of my followers?"): 'pending' while Amistab waits for the
+   * answer. Only 'no' moves the story on (the 'yes' bad ending is shown and the choice comes back).
+   */
+  choice: 'none' | 'pending' | 'no';
+  /** Level 11: set when the armored Amistab's final slam lands (the scripted defeat). */
+  scriptedDefeat: boolean;
+  /** Player hits stop at 1 HP (the level 11 armor overwhelms but never kills). */
+  nonLethal: boolean;
   /** Events produced during the current step; the renderer drains them. */
   events: CombatEvent[];
 }
@@ -48,6 +60,10 @@ export function createWorld(grid: TileGrid, seed: number | string, level = 1): W
     bullets: new BulletPool(),
     rng: new SeededRng(seed),
     ids: new IdGenerator(),
+    marks: [],
+    choice: 'none',
+    scriptedDefeat: false,
+    nonLethal: false,
     events: [],
   };
 }
@@ -61,7 +77,7 @@ export function createDungeonWorld(dungeon: Dungeon, gameplaySeed: number | stri
     world.rooms.set(room.id, {
       roomId: room.id,
       visited: false,
-      phase: room.type === 'combat' || room.type === 'boss' || room.type === 'final' ? 'idle' : 'cleared',
+      phase: room.type === 'combat' || room.type === 'boss' || room.type === 'final' || room.type === 'mini' ? 'idle' : 'cleared',
       wave: 0,
       waveTimer: 0,
       enemyIds: [],

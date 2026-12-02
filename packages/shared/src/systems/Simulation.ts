@@ -5,6 +5,7 @@ import type { World } from '../world/World';
 import { BulletSystem } from './BulletSystem';
 import { EnemyAISystem } from './EnemyAISystem';
 import { LootSystem } from './LootSystem';
+import { MarkSystem } from './MarkSystem';
 import { PlayerController } from './PlayerController';
 import { RoomController } from './RoomController';
 
@@ -22,6 +23,7 @@ export class Simulation {
   private readonly enemyAI = new EnemyAISystem();
   private readonly bullets = new BulletSystem();
   private readonly loot = new LootSystem();
+  private readonly marks = new MarkSystem();
 
   /** `commands`: player id → that player's command this tick (a player with none stands still). */
   step(world: World, commands: ReadonlyMap<string, InputCommand>, dt: number, tick: number): void {
@@ -30,6 +32,7 @@ export class Simulation {
     }
     this.rooms.update(world, dt);
     this.enemyAI.update(world, dt);
+    this.marks.update(world, dt);
     this.bullets.update(world, dt);
     this.loot.update(world, dt);
   }

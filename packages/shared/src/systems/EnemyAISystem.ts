@@ -7,6 +7,8 @@ import type { World } from '../world/World';
 import { acolyteBehaviour } from './ai/acolyteAI';
 import { apeBehaviour } from './ai/apeAI';
 import { ashfangBehaviour } from './ai/ashfangAI';
+import { amistabBehaviour } from './ai/amistabAI';
+import { pharaohBehaviour } from './ai/pharaohAI';
 import { bomberBehaviour, breatherBehaviour, slammerBehaviour } from './ai/lavaAI';
 import { buildContext, setAction, stop } from './ai/common';
 import type { AIContext } from './ai/common';
@@ -120,7 +122,7 @@ export class EnemyAISystem {
 
   private contactDamage(world: World): void {
     for (const e of world.enemies.values()) {
-      if (e.state !== 'alive' || e.hidden || e.stunTimer > 0 || e.contactTimer > 0) continue;
+      if (e.state !== 'alive' || e.hidden || e.immune || e.stunTimer > 0 || e.contactTimer > 0) continue;
       const config = getEnemy(e.typeId);
       if (!config || config.contactDamage <= 0) continue;
       for (const p of world.players.values()) {
@@ -193,6 +195,12 @@ function runBehaviour(ctx: AIContext): void {
       break;
     case 'ashfang':
       ashfangBehaviour(ctx);
+      break;
+    case 'pharaoh':
+      pharaohBehaviour(ctx, ai);
+      break;
+    case 'amistab':
+      amistabBehaviour(ctx, ai);
       break;
   }
 }

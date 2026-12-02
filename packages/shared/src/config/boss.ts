@@ -1,3 +1,4 @@
+import { PYRAMID_BOSSES } from './pyramid';
 import type { EnemyConfig } from './enemies';
 
 /**
@@ -90,6 +91,9 @@ export const BOSS_PROFILES: Readonly<Record<string, BossProfile>> = {
   banana_ape: { name: 'Banana Ape', title: 'King of the Canopy' },
   frost_acolyte: { name: 'Frost Acolyte', title: 'servant of Amistab' },
   ashfang: { name: 'Ashfang', title: "Gravemaw's Hound" },
+  ...Object.fromEntries(PYRAMID_BOSSES.map((b) => [b.id, b.profile])),
+  amistab_throne: { name: 'Amistab', title: 'the Pharaoh of Africa' },
+  amistab: { name: 'Amistab', title: 'the Pharaoh of Africa' },
 };
 
 export function getBossProfile(typeId: string): BossProfile {

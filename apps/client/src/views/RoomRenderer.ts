@@ -21,6 +21,8 @@ export class TileGridRenderer {
     private readonly grid: TileGrid,
     tilesetKey: string,
     rng: SeededRng,
+    /** Pyramid tileset: decorated wall faces. */
+    private readonly decorated = false,
   ) {
     this.floorVariant = new Uint8Array(grid.cols * grid.rows);
     for (let i = 0; i < this.floorVariant.length; i++) this.floorVariant[i] = rng.chance(FLOOR_VARIANT_CHANCE) ? 1 : 0;
@@ -54,10 +56,14 @@ export class TileGridRenderer {
     const t = getTile(this.grid, c, r);
     if (t === TileType.Barrier) return TileFrame.Barrier;
     if (t === TileType.Ice || t === TileType.Lava) return TileFrame.Hazard;
+    if (t === TileType.Stairs) return TileFrame.Stairs;
     if (t === TileType.Wall) {
       const below = r + 1 < this.grid.rows ? getTile(this.grid, c, r + 1) : TileType.Wall;
       // brick face only where you can stand in front of the wall
-      return below === TileType.Wall || below === TileType.Barrier ? TileFrame.WallTop : TileFrame.Wall;
+      if (below === TileType.Wall || below === TileType.Barrier) return TileFrame.WallTop;
+      // pyramid walls: some faces carry hieroglyph paintings or a torch (other tilesets draw them plain)
+      const v = (c * 7 + r * 13) % 11;
+      return this.decorated && v === 0 ? TileFrame.WallTorch : this.decorated && v < 4 ? TileFrame.WallPainted : TileFrame.Wall;
     }
     return this.floorVariant[r * this.grid.cols + c] ? TileFrame.FloorAlt : TileFrame.Floor;
   }

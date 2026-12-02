@@ -14,6 +14,8 @@ const RAD_TO_DEG = 180 / Math.PI;
  * and the front arm + weapon follow `aimAngle` procedurally. Remote players work the same way.
  */
 export class PlayerView {
+  private kneeling = false;
+  private thrown = -1;
   readonly puppet: PuppetRigView;
   private readonly shadow: Phaser.GameObjects.Ellipse;
   private readonly weapon: Phaser.GameObjects.Image;
@@ -84,7 +86,13 @@ export class PlayerView {
     const dashing = s.skillTimer > 0;
     const p = this.puppet;
 
-    if (dead) p.play('death', { loop: false });
+    const stone = s.stoneTimer > 0;
+    if (this.thrown >= 0) {
+      // the scripted defeat: flung up and away, spinning
+      this.thrown += dt;
+      p.play('death', { loop: false });
+    } else if (this.kneeling) p.pose('death', 0.3, 0.2);
+    else if (dead) p.play('death', { loop: false });
     else if (dashing) p.play('dash', { mix: 0.05 });
     else if (s.moving) p.play('run', { speed: s.pushTimer > 0 ? 0.4 : 1 });
     else p.play('idle', { mix: 0.18 });
@@ -105,17 +113,29 @@ export class PlayerView {
 
     p.x = x;
     p.y = feetY;
+    p.lift = this.thrown >= 0 ? this.thrown * 220 : 0;
     p.facing = s.facing;
     p.depth = feetY;
-    p.update(dt);
+    p.update(stone ? 0 : dt);
     // invulnerability blink, golden glow while dashing
     const blinkOff = !dashing && !dead && s.invulnTimer > 0 && Math.floor(timeMs / RENDER.blinkPeriodMs) % 2 === 0;
-    p.alpha = blinkOff ? 0.3 : 1;
-    p.tint = dashing ? SURGE_FX.dashTint : null;
+    p.alpha = this.thrown >= 0 ? Math.max(0, 1 - this.thrown) : blinkOff ? 0.3 : 1;
+    // Wadjet's stone gaze: grey and frozen; Neith's net: a pale tint
+    p.tint = stone ? 0x9a9488 : s.rootTimer > 0 ? 0xe0d090 : dashing ? SURGE_FX.dashTint : null;
     p.render();
 
     this.shadow.setPosition(x, feetY).setDepth(feetY - 0.5);
     this.renderWeapon(angle, timeMs, dead, feetY);
+  }
+
+  /** Level 11 secret ending: Alaa kneels before Amistab. */
+  setKneeling(on: boolean): void {
+    this.kneeling = on;
+  }
+
+  /** Level 11 scripted defeat: thrown into the air. */
+  setThrown(on: boolean): void {
+    this.thrown = on ? 0 : -1;
   }
 
   destroy(): void {

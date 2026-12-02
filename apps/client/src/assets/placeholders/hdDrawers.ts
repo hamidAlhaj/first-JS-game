@@ -29,7 +29,13 @@ export type HdKind =
   | 'tilesIce'
   | 'tilesLava'
   | 'shardShot'
-  | 'frostLeafShot';
+  | 'frostLeafShot'
+  | 'arrowShot'
+  | 'featherShot'
+  | 'orbViolet'
+  | 'orbVenom'
+  | 'soundShot'
+  | 'tilesPyramid';
 
 /** (painter, frame width, frame height, frame index) in master px. */
 export type HdDrawer = (p: HdPainter, w: number, h: number, frame: number) => void;
@@ -354,6 +360,149 @@ export const HD_DRAWERS: Readonly<Record<HdKind, HdDrawer>> = {
         p.lineWidth = 3;
         for (const x of [0.2, 0.5, 0.8]) p.rrect(w * x - 7, 2, 14, h - 4, 6, '#8b5a2b', '#3a2410');
         p.glow(w / 2, h / 2, w * 0.6, '#c9ff8a', 0.35);
+      }
+    }
+  },
+  arrowShot: (p, w, h) => {
+    p.lineWidth = 2;
+    p.stroke([[3, h / 2], [w - 8, h / 2]], 3, '#3a2a1a');
+    p.stroke([[3, h / 2], [w - 8, h / 2]], 1.6, '#c89a5a');
+    p.poly([[w - 10, h * 0.15], [w - 1, h / 2], [w - 10, h * 0.85]], '#d8dde6', '#2a2a30');
+    p.poly([[2, h * 0.1], [10, h / 2], [2, h * 0.9], [6, h / 2]], '#f0f0e6', '#6a6a60');
+  },
+  featherShot: (p, w, h) => {
+    p.glow(w / 2, h / 2, w / 2, '#fff6d0', 0.35);
+    p.lineWidth = 2;
+    p.blob([[3, h / 2], [w * 0.4, h * 0.12], [w - 3, h / 2], [w * 0.4, h * 0.88]], '#f8f4e6', '#8a7a5a');
+    p.stroke([[4, h / 2], [w - 4, h / 2]], 1.4, '#c8a84a');
+  },
+  orbViolet: orb('#f0d8ff', '#9a4aff'),
+  orbVenom: orb('#e0ffc0', '#5ac83a'),
+  soundShot: (p, w, h) => {
+    // a ring of sound from Hathor's sistrum
+    p.glow(w / 2, h / 2, w / 2, '#ffb0d0', 0.4);
+    const c = p.ctx;
+    c.save();
+    c.beginPath();
+    c.arc(w / 2, h / 2, w * 0.32, 0, Math.PI * 2);
+    c.lineWidth = 7;
+    c.strokeStyle = '#7a2a4a';
+    c.stroke();
+    c.lineWidth = 4;
+    c.strokeStyle = '#ffd0e4';
+    c.stroke();
+    c.restore();
+  },
+  // frames: 0 sandstone floor, 1 floor with an inlaid glyph, 2 wall face (sandstone blocks + gold trim),
+  // 3 wall top, 4 hazard (unused), 5 barrier (golden gate), 6 stairs, 7 wall with hieroglyph paintings, 8 wall with a torch
+  tilesPyramid: (p, w, h, frame) => {
+    const c = p.ctx;
+    const fill = (col: string | CanvasGradient): void => {
+      c.fillStyle = col;
+      c.fillRect(0, 0, w, h);
+    };
+    const wallFace = (): void => {
+      fill('#a8783a');
+      for (let r = 0; r < 3; r++) {
+        for (let k = -1; k < 3; k++) {
+          const x = k * (w / 2) + (r % 2) * (w / 4);
+          p.lineWidth = 2;
+          p.rrect(x + 1, 8 + r * ((h - 14) / 3), w / 2 - 2, (h - 14) / 3 - 2, 2, r % 2 ? '#c8974e' : '#bd8c45', '#6a4a1e');
+        }
+      }
+      // gold trim along the top with a lapis band
+      p.lineWidth = 2;
+      p.rrect(0, 0, w, 8, 0, '#f0c040', '#8a5a10');
+      c.fillStyle = '#1f5aa8';
+      c.fillRect(0, 3, w, 2);
+    };
+    switch (frame) {
+      case 0:
+      case 1: {
+        const g = c.createLinearGradient(0, 0, w, h);
+        g.addColorStop(0, '#d8b070');
+        g.addColorStop(1, '#c89c5c');
+        fill(g);
+        // big floor slabs
+        p.stroke([[0, h / 2], [w, h / 2]], 1.5, 'rgba(110,70,30,0.5)', false);
+        p.stroke([[w / 2, 0], [w / 2, h / 2]], 1.5, 'rgba(110,70,30,0.5)', false);
+        p.stroke([[w * 0.2, h / 2], [w * 0.2, h]], 1.5, 'rgba(110,70,30,0.5)', false);
+        let s = 11 + frame * 37;
+        const rnd = (): number => ((s = (s * 16807) % 2147483647) / 2147483647);
+        for (let i = 0; i < 5; i++) p.ellipse(rnd() * w, rnd() * h, 1.5 + rnd() * 2, 1 + rnd() * 1.5, '#b8884a', false);
+        if (frame === 1) {
+          // inlaid golden ankh glyph
+          p.stroke([[w * 0.62, h * 0.3], [w * 0.62, h * 0.88]], 3, '#e8b530');
+          p.stroke([[w * 0.48, h * 0.48], [w * 0.76, h * 0.48]], 3, '#e8b530');
+          c.save();
+          c.beginPath();
+          c.ellipse(w * 0.62, h * 0.2, 5, 7, 0, 0, Math.PI * 2);
+          c.lineWidth = 3;
+          c.strokeStyle = '#e8b530';
+          c.stroke();
+          c.restore();
+        }
+        break;
+      }
+      case 2:
+        wallFace();
+        break;
+      case 3: {
+        fill('#5a3e1c');
+        p.lineWidth = 0;
+        for (const [x, y] of [[0.3, 0.3], [0.72, 0.68]] as const) p.ellipse(w * x, h * y, w * 0.24, h * 0.18, '#6a4a22', false);
+        break;
+      }
+      case 4:
+        fill('#c89c5c');
+        break;
+      case 6: {
+        // stairs going up (north): steps with lit edges and shadowed risers
+        fill('#9a6e34');
+        for (let i = 0; i < 4; i++) {
+          const y = i * (h / 4);
+          c.fillStyle = '#d8b070';
+          c.fillRect(0, y, w, h / 4 - 4);
+          c.fillStyle = '#f0d090';
+          c.fillRect(0, y, w, 2);
+          c.fillStyle = '#7a5428';
+          c.fillRect(0, y + h / 4 - 4, w, 4);
+        }
+        break;
+      }
+      case 7: {
+        wallFace();
+        // painted hieroglyph panel: eye, ankh, bird, wave, in red ochre / lapis / turquoise
+        p.lineWidth = 2;
+        p.rrect(w * 0.1, h * 0.28, w * 0.8, h * 0.62, 2, '#ead2a0', '#6a4a1e');
+        const ink = ['#a83a2a', '#1f5aa8', '#2a8a8a'];
+        p.stroke([[w * 0.18, h * 0.45], [w * 0.3, h * 0.4], [w * 0.42, h * 0.45], [w * 0.3, h * 0.5], [w * 0.18, h * 0.45]], 2, ink[1] as string);
+        p.ellipse(w * 0.3, h * 0.45, 2.5, 2.5, '#1a1410', false);
+        p.stroke([[w * 0.3, h * 0.5], [w * 0.26, h * 0.6]], 2, ink[1] as string);
+        p.stroke([[w * 0.6, h * 0.36], [w * 0.6, h * 0.62]], 2.5, ink[0] as string);
+        p.stroke([[w * 0.52, h * 0.46], [w * 0.68, h * 0.46]], 2.5, ink[0] as string);
+        p.ellipse(w * 0.6, h * 0.33, 3, 4, 'rgba(0,0,0,0)', ink[0] as string);
+        p.stroke([[w * 0.18, h * 0.78], [w * 0.28, h * 0.72], [w * 0.38, h * 0.78], [w * 0.48, h * 0.72], [w * 0.58, h * 0.78], [w * 0.68, h * 0.72], [w * 0.8, h * 0.78]], 2, ink[2] as string);
+        p.blob([[w * 0.72, h * 0.62], [w * 0.78, h * 0.42], [w * 0.86, h * 0.5], [w * 0.82, h * 0.64]], ink[2] as string, '#1a1410');
+        break;
+      }
+      case 8: {
+        wallFace();
+        // torch: bracket, flame, warm light on the stone
+        p.glow(w / 2, h * 0.42, w * 0.55, '#ffb040', 0.55);
+        p.lineWidth = 2;
+        p.rrect(w / 2 - 3, h * 0.5, 6, h * 0.3, 2, '#6a4a1e', '#2a1a08');
+        p.rrect(w / 2 - 7, h * 0.48, 14, 6, 2, '#e8b530', '#6a4a10');
+        p.blob([[w / 2, h * 0.18], [w / 2 + 6, h * 0.38], [w / 2, h * 0.48], [w / 2 - 6, h * 0.38]], '#ff8a1c', false);
+        p.blob([[w / 2, h * 0.28], [w / 2 + 3, h * 0.4], [w / 2, h * 0.46], [w / 2 - 3, h * 0.4]], '#ffe08a', false);
+        break;
+      }
+      default: {
+        // golden gate (closed door)
+        fill('#c89c5c');
+        p.lineWidth = 3;
+        for (const x of [0.2, 0.5, 0.8]) p.rrect(w * x - 6, 2, 12, h - 4, 3, '#e8b530', '#6a4a10');
+        p.glow(w / 2, h / 2, w * 0.6, '#ffe08a', 0.35);
       }
     }
   },

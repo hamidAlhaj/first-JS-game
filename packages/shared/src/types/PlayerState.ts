@@ -62,6 +62,10 @@ export interface PlayerState extends EntityState {
   /** Frost aura slow: seconds left and how much slower (0..1) while it lasts. */
   slowTimer: number;
   slowAmount: number;
+  /** Wadjet's Stone Gaze: turned to stone, cannot move, shoot or use the skill. */
+  stoneTimer: number;
+  /** Neith's net: cannot move or dash (can still shoot). */
+  rootTimer: number;
 }
 
 export function createPlayerState(
@@ -110,5 +114,7 @@ export function createPlayerState(
     pushTimer: 0,
     slowTimer: 0,
     slowAmount: 0,
+    stoneTimer: 0,
+    rootTimer: 0,
   };
 }

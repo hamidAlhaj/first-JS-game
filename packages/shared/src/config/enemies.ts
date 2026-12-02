@@ -6,6 +6,10 @@ import { ASHFANG_HOUND } from './ashfang';
 import { ICE_ENEMIES } from './ice';
 import { LAVA_ENEMIES } from './lava';
 import type { LevelNumber } from './levels';
+import { PYRAMID_ENEMIES } from './pyramid';
+import type { PharaohAI } from './pyramid';
+import { AMISTAB_FINAL, AMISTAB_THRONE } from './amistab';
+import type { AmistabAI } from './amistab';
 /**
  * Enemy definitions — docs/GAME_DESIGN.md is the source of truth for HP and behaviour.
  * Behaviour-specific numbers live in each enemy's `ai` block.
@@ -271,7 +275,9 @@ export type EnemyAIConfig =
   | BomberAI
   | SlammerAI
   | BreatherAI
-  | AshfangAI;
+  | AshfangAI
+  | PharaohAI
+  | AmistabAI;
 
 export interface EnemyConfig {
   readonly id: string;
@@ -426,6 +432,9 @@ export const ENEMIES: Readonly<Record<string, EnemyConfig>> = {
   ...Object.fromEntries(ICE_ENEMIES.map((e) => [e.id, e])),
   ...Object.fromEntries(LAVA_ENEMIES.map((e) => [e.id, e])),
   [ASHFANG_HOUND.id]: ASHFANG_HOUND,
+  ...Object.fromEntries(PYRAMID_ENEMIES.map((e) => [e.id, e])),
+  [AMISTAB_THRONE.id]: AMISTAB_THRONE,
+  [AMISTAB_FINAL.id]: AMISTAB_FINAL,
 };
 
 /** Wave enemies, all biomes (the wave picker and the debug spawner use these). */

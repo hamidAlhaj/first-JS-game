@@ -30,6 +30,7 @@ const DIRS: readonly { dir: Direction; dx: number; dy: number; opposite: Directi
 export class DungeonGenerator {
   generate(seed: string, level: LevelNumber): Dungeon {
     const cfg = getLevel(level);
+    if (cfg.biome === 'pyramid') return this.generateClimb(seed, level);
     const maze = cfg.mazeRooms > 0;
     // maze: start + arena + maze rooms + final room
     const roomCount = maze ? 3 + cfg.mazeRooms : 1 + cfg.combatRooms + cfg.chestRooms + 1;
@@ -48,6 +49,34 @@ export class DungeonGenerator {
       return this.build(rng, seed, level, layout, types, cfg.wavesMin, cfg.wavesMax, cfg.hazard);
     }
     throw new Error(`DungeonGenerator: no valid layout for seed "${seed}" level ${level}`);
+  }
+
+  /**
+   * Pyramid: a chain of rooms climbing UP (start at the bottom → one mini-boss room each → exit
+   * portal or the throne room at the top). Vertical corridors are stairs. Each step goes up, or
+   * sideways (always the same side, then up again) so the chain never runs into itself.
+   */
+  private generateClimb(seed: string, level: LevelNumber): Dungeon {
+    const cfg = getLevel(level);
+    const rng = new SeededRng(`${seed}#L${level}`);
+    const types: RoomType[] = ['start', ...cfg.miniBosses.map((): RoomType => 'mini'), cfg.end === 'boss' ? 'boss' : 'exit'];
+    const n = types.length;
+    const side = rng.chance(0.5) ? 1 : -1;
+    const cells: Cell[] = [{ gx: 0, gy: 0 }];
+    let sideways = false;
+    for (let i = 1; i < n; i++) {
+      const prev = cells[i - 1] as Cell;
+      sideways = !sideways && i < n - 1 && rng.chance(0.45);
+      cells.push(sideways ? { gx: prev.gx + side, gy: prev.gy } : { gx: prev.gx, gy: prev.gy - 1 });
+    }
+    const edges: [number, number][] = cells.slice(1).map((_, i) => [i, i + 1]);
+    const d = this.build(rng, seed, level, { cells, edges }, types, 0, 0, 'none');
+    let mini = 0;
+    d.rooms.forEach((r, i) => {
+      r.climb = i;
+      if (r.type === 'mini') r.miniBoss = cfg.miniBosses[mini++];
+    });
+    return d;
   }
 
   /** Random tree growth from the centre cell. Returns cells and parent links (tree edges). */
@@ -203,9 +232,9 @@ export class DungeonGenerator {
     for (const [a, b] of layout.edges) {
       const ra = rooms[a];
       const rb = rooms[b];
-      if (ra && rb) this.connect(grid, ra, rb);
+      if (ra && rb) this.connect(grid, ra, rb, getLevel(level).biome === 'pyramid');
     }
-    for (const r of rooms) if (r.type === 'combat') this.addPillars(rng, grid, r);
+    for (const r of rooms) if (r.type === 'combat' || r.type === 'mini') this.addPillars(rng, grid, r);
     if (hazard !== 'none') for (const r of rooms) if (r.type === 'combat' || r.type === 'maze') this.addHazards(rng, grid, r, hazard);
 
     const start = rooms[0];
@@ -213,7 +242,7 @@ export class DungeonGenerator {
   }
 
   /** Carves a straight corridor between two adjacent rooms and records the doors on both. */
-  private connect(grid: Dungeon['grid'], a: RoomData, b: RoomData): void {
+  private connect(grid: Dungeon['grid'], a: RoomData, b: RoomData, stairs = false): void {
     const half = Math.floor(DUNGEON.corridorWidth / 2);
     const cellT = DUNGEON.cellTiles;
     const dir = DIRS.find((d) => d.dx === b.gx - a.gx && d.dy === b.gy - a.gy);
@@ -228,7 +257,7 @@ export class DungeonGenerator {
     } else {
       const [top, bottom] = dir.dy > 0 ? [a, b] : [b, a];
       const cx = top.gx * cellT + Math.floor(cellT / 2);
-      fillTiles(grid, cx - half, top.y1 + 1, DUNGEON.corridorWidth, bottom.y0 - top.y1 - 1, TileType.Floor);
+      fillTiles(grid, cx - half, top.y1 + 1, DUNGEON.corridorWidth, bottom.y0 - top.y1 - 1, stairs ? TileType.Stairs : TileType.Floor);
       const cols = range(cx - half, cx + half);
       top.doors.push({ dir: 's', toRoomId: bottom.id, tiles: cols.map((c) => [c, top.y1 + 1] as const) });
       bottom.doors.push({ dir: 'n', toRoomId: top.id, tiles: cols.map((c) => [c, bottom.y0 - 1] as const) });

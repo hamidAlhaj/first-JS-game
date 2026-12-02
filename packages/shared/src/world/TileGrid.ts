@@ -8,6 +8,8 @@ export const TileType = {
   Ice: 3,
   /** Walkable hazard (level 3): burns players standing on it. */
   Lava: 4,
+  /** Walkable stairs between pyramid rooms (we climb the pyramid). */
+  Stairs: 5,
 } as const;
 export type TileType = (typeof TileType)[keyof typeof TileType];
 

@@ -12,8 +12,9 @@ import { SceneKeys } from './SceneKeys';
 import type { GameSceneData } from './GameScene';
 import { fitCamera } from '../config/display';
 
-/** 3×3 grid: one column per biome (Forest 1–3, Ice 4–6, Lava 7–9). */
-const CARD = { w: 140, h: 52, gapX: 10, gapY: 6, top: 52 } as const;
+/** 5×3 grid, three levels per column: Forest 1–3, Ice 4–6, Lava 7–9, Pyramid 10–15. */
+const CARD = { w: 88, h: 52, gapX: 4, gapY: 6, top: 52 } as const;
+const COLUMNS = 5;
 
 /** Choose a level: unlocked ones can be started, locked ones show a lock. 1–9 keys, Esc = back. */
 export class LevelSelectScene extends Phaser.Scene {
@@ -27,7 +28,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.add.image(GAME_WIDTH - 40, 14, TextureKeys.Coin).setScale(1.25 * textureDisplayScale(TextureKeys.Coin));
     label(this, GAME_WIDTH - 24, 14, `${SaveManager.get().totalCoins}`, { size: 9, color: Theme.accent }).setOrigin(0, 0.5);
 
-    const totalW = 3 * CARD.w + 2 * CARD.gapX;
+    const totalW = COLUMNS * CARD.w + (COLUMNS - 1) * CARD.gapX;
     for (let n = 1; n <= LEVEL_COUNT; n++) {
       const col = Math.floor((n - 1) / 3);
       const row = (n - 1) % 3;
@@ -56,28 +57,24 @@ export class LevelSelectScene extends Phaser.Scene {
       .rectangle(x, y, CARD.w, CARD.h, unlocked ? 0x221f2e : 0x15141b)
       .setStrokeStyle(1, unlocked ? (isBoss ? 0xff5a5a : 0xffd54a) : 0x4a4858);
     // tile preview in the biome's palette
-    for (let i = 0; i < 2; i++) {
-      for (let j = 0; j < 2; j++) {
-        this.add
-          .image(left + 12 + i * 16, y - 8 + j * 16, levelTileset(n), i + j === 1 ? 4 : (i + j) % 2)
-          .setScale(textureDisplayScale(levelTileset(n)))
-          .setAlpha(unlocked ? 1 : 0.3);
-      }
-    }
-    const tx = left + 40;
-    label(this, tx, y - 15, `LEVEL ${n}${isBoss ? '  ★ BOSS' : ''}`, { size: 7, color: isBoss ? '#ff8a8a' : Theme.textDim }).setOrigin(0, 0.5);
-    label(this, tx, y - 3, cfg.name, { size: 9, color: unlocked ? Theme.text : Theme.textDim, bold: true }).setOrigin(0, 0.5);
-    label(this, tx, y + 9, cfg.difficulty, { size: 7, color: unlocked ? color : Theme.textDim }).setOrigin(0, 0.5);
+    this.add
+      .image(left + 11, y - 14, levelTileset(n), cfg.biome === 'pyramid' ? 7 : 1)
+      .setScale(textureDisplayScale(levelTileset(n)))
+      .setAlpha(unlocked ? 1 : 0.3);
+    const tx = left + 22;
+    label(this, tx, y - 15, `LEVEL ${n}${isBoss ? ' ★' : ''}`, { size: 7, color: isBoss ? '#ff8a8a' : Theme.textDim }).setOrigin(0, 0.5);
+    label(this, left + 5, y - 2, cfg.name, { size: 7, color: unlocked ? Theme.text : Theme.textDim, bold: true }).setOrigin(0, 0.5);
+    label(this, left + 5, y + 9, cfg.difficulty, { size: 6, color: unlocked ? color : Theme.textDim }).setOrigin(0, 0.5);
 
     if (unlocked) {
-      label(this, tx, y + 19, best !== undefined ? `best ${formatTime(best)}` : 'not cleared yet', { size: 6, color: Theme.textDim }).setOrigin(0, 0.5);
+      label(this, left + 5, y + 19, best !== undefined ? `best ${formatTime(best)}` : 'not cleared yet', { size: 5, color: Theme.textDim }).setOrigin(0, 0.5);
       bg.setInteractive({ useHandCursor: true });
       bg.on('pointerover', () => bg.setFillStyle(0x2f2b40));
       bg.on('pointerout', () => bg.setFillStyle(0x221f2e));
       bg.on('pointerup', () => this.startLevel(n));
     } else if (cfg.locked) {
       // biome without monsters from our artist yet
-      label(this, tx, y + 19, 'Coming soon', { size: 7, color: '#c89bff', bold: true }).setOrigin(0, 0.5);
+      label(this, left + 5, y + 19, 'Coming soon', { size: 7, color: '#c89bff', bold: true }).setOrigin(0, 0.5);
       this.lockIcon(x + CARD.w / 2 - 14, y + 4);
     } else {
       this.lockIcon(x + CARD.w / 2 - 14, y + 4);

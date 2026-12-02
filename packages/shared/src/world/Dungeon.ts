@@ -1,8 +1,8 @@
 import type { LevelNumber } from '../config/levels';
 import type { TileGrid } from './TileGrid';
 
-/** maze / final: level 6 (icy maze rooms between the guardian arena and the final room). */
-export type RoomType = 'start' | 'combat' | 'chest' | 'exit' | 'boss' | 'maze' | 'final';
+/** maze / final: level 6 (icy maze rooms between the guardian arena and the final room). mini: pyramid mini-boss room. */
+export type RoomType = 'start' | 'combat' | 'chest' | 'exit' | 'boss' | 'maze' | 'final' | 'mini';
 export type Direction = 'n' | 's' | 'e' | 'w';
 
 /** Opening in a room's wall where a corridor connects; closed with Barrier tiles when locked. */
@@ -29,6 +29,10 @@ export interface RoomData {
   doors: DoorData[];
   /** Combat rooms: how many waves (seeded at generation). 0 otherwise. */
   waves: number;
+  /** Mini-boss rooms: the enemy id waiting inside. */
+  miniBoss?: string;
+  /** Position in the climb (pyramid chain), 0 = bottom. */
+  climb?: number;
 }
 
 /** A whole generated level: everything needed to rebuild it exactly on another machine. */

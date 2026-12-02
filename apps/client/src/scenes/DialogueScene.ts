@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, localize } from '@alaa/shared';
-import type { StoryLine } from '@alaa/shared';
+import type { Localized, StoryLine } from '@alaa/shared';
 import { fitCamera } from '../config/display';
 import { STORY_FONT, Theme } from '../config/theme';
 import { SaveManager } from '../save/SaveManager';
@@ -9,6 +9,9 @@ import { SceneKeys } from './SceneKeys';
 export interface DialogueSceneData {
   lines: readonly StoryLine[];
   onDone: () => void;
+  /** Buttons after the last line (the level 11 choice); the box closes only through them. */
+  choices?: readonly Localized[];
+  onChoice?: (index: number) => void;
 }
 
 const BOX = { h: 74, margin: 10, pad: 10 } as const;
@@ -26,6 +29,7 @@ const CHARS_PER_SECOND = 38;
 export class DialogueScene extends Phaser.Scene {
   private dialog!: DialogueSceneData;
   private index = 0;
+  private choosing = false;
   private shown = 0;
   private full = '';
   /** The full text already word-wrapped into lines (typewriter reveals across them). */
@@ -42,6 +46,7 @@ export class DialogueScene extends Phaser.Scene {
   init(data: DialogueSceneData): void {
     this.dialog = data;
     this.index = 0;
+    this.choosing = false;
   }
 
   create(): void {
@@ -124,8 +129,46 @@ export class DialogueScene extends Phaser.Scene {
       this.showLine();
       return;
     }
+    const choices = this.dialog.choices;
+    if (choices?.length) {
+      this.index--;
+      this.showChoices(choices);
+      return;
+    }
     const done = this.dialog.onDone;
     this.scene.stop();
     done();
+  }
+
+  /** Big buttons above the box (Arabic order: first choice on the right). */
+  private showChoices(choices: readonly Localized[]): void {
+    if (this.choosing) return;
+    this.choosing = true;
+    this.hint.setAlpha(0);
+    const lang = SaveManager.settings.language;
+    const y = GAME_HEIGHT - BOX.h - BOX.margin - 26;
+    const n = choices.length;
+    choices.forEach((c, i) => {
+      const slot = this.rtl ? n - 1 - i : i;
+      const x = GAME_WIDTH / 2 + (slot - (n - 1) / 2) * 110;
+      const bg = this.add.rectangle(x, y, 96, 26, 0x2a1a08, 0.96).setStrokeStyle(1.5, 0xffd54a).setInteractive({ useHandCursor: true });
+      this.add.text(x, y, this.dir(localize(c, lang)), { fontFamily: STORY_FONT, fontSize: '12px', fontStyle: 'bold', color: Theme.accent }).setOrigin(0.5);
+      bg.on('pointerover', () => bg.setFillStyle(0x4a2e10));
+      bg.on('pointerout', () => bg.setFillStyle(0x2a1a08));
+      bg.on('pointerup', () => {
+        const pick = this.dialog.onChoice;
+        this.scene.stop();
+        pick?.(i);
+      });
+    });
+    // keyboard: 1 / 2
+    this.input.keyboard?.on('keydown', (e: KeyboardEvent) => {
+      const i = Number(e.key) - 1;
+      if (i >= 0 && i < n) {
+        const pick = this.dialog.onChoice;
+        this.scene.stop();
+        pick?.(i);
+      }
+    });
   }
 }

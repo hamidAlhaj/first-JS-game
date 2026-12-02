@@ -1,7 +1,7 @@
 export type Team = 'player' | 'enemy';
 
 /** Visual/gameplay flavour of a bullet (picks its texture). */
-export type BulletKind = 'pistol' | 'enemy' | 'boss' | 'leaf' | 'seed' | 'orb' | 'shockwave' | 'shard' | 'frostLeaf';
+export type BulletKind = 'pistol' | 'enemy' | 'boss' | 'leaf' | 'seed' | 'orb' | 'shockwave' | 'shard' | 'frostLeaf' | 'arrow' | 'feather' | 'magic' | 'venom' | 'sound';
 
 /** One slot of the bullet pool. Inactive slots are reused. */
 export interface BulletState {
@@ -19,6 +19,8 @@ export interface BulletState {
   radius: number;
   /** Seconds left before it disappears. */
   ttl: number;
+  /** Homing turn rate toward the nearest player, rad/s (0 = flies straight). */
+  homing: number;
 }
 
 export function createInactiveBullet(): BulletState {
@@ -35,5 +37,6 @@ export function createInactiveBullet(): BulletState {
     damage: 0,
     radius: 0,
     ttl: 0,
+    homing: 0,
   };
 }

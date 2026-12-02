@@ -27,17 +27,19 @@ export interface SaveData {
   bestTimes: Partial<Record<LevelKey, number>>;
   /** Coins collected over all runs (nothing to buy yet). */
   totalCoins: number;
+  /** Achievement ids (e.g. 'follower_of_the_pharaoh', the level 11 secret ending). */
+  achievements: string[];
   settings: Settings;
 }
 
 /** Level number as a string key ('1'..'9'). */
-export type LevelKey = '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
-const LEVEL_KEYS: readonly LevelKey[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
+export type LevelKey = '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '10' | '11' | '12' | '13' | '14' | '15';
+const LEVEL_KEYS: readonly LevelKey[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15'];
 
 export const DEFAULT_SETTINGS: Settings = { soundVolume: 0.8, musicVolume: 0.6, joystickSize: 'medium', graphics: 'hd', language: 'ar' };
 
 export function createDefaultSave(): SaveData {
-  return { version: 2, unlockedLevel: 1, bestTimes: {}, totalCoins: 0, settings: { ...DEFAULT_SETTINGS } };
+  return { version: 2, unlockedLevel: 1, bestTimes: {}, totalCoins: 0, achievements: [], settings: { ...DEFAULT_SETTINGS } };
 }
 
 /** Repairs anything missing or out of range (old saves, hand-edited storage). */
@@ -62,6 +64,7 @@ export function sanitizeSave(raw: unknown): SaveData {
     unlockedLevel: sameLayout ? Math.round(num(r.unlockedLevel, 1, LEVEL_COUNT, 1)) : 1,
     bestTimes,
     totalCoins: Math.floor(num(r.totalCoins, 0, Number.MAX_SAFE_INTEGER, 0)),
+    achievements: Array.isArray(r.achievements) ? r.achievements.filter((a): a is string => typeof a === 'string').slice(0, 50) : [],
     settings: {
       soundVolume: num(s?.soundVolume, 0, 1, DEFAULT_SETTINGS.soundVolume),
       musicVolume: num(s?.musicVolume, 0, 1, DEFAULT_SETTINGS.musicVolume),

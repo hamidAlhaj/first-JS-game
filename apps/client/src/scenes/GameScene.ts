@@ -11,6 +11,10 @@ import {
   CINDER_DROP,
   APE,
   BOSS_LAST_WORDS,
+  ACHIEVEMENT_FOLLOWER,
+  PYRAMID_STORY,
+  STORY_UI,
+  getEnemy,
   nextPlayableLevel,
   LOGIC_HZ,
   JUICE,
@@ -27,7 +31,7 @@ import {
   TileType,
   tileAtPx,
 } from '@alaa/shared';
-import type { BossProfile, CombatEvent, InputCommand, Dungeon, LevelConfig, PlayerState, RoomData, RoomState, World } from '@alaa/shared';
+import type { BossProfile, CombatEvent, InputCommand, Dungeon, LevelConfig, PlayerState, RoomData, RoomState, StoryLine, World } from '@alaa/shared';
 import { AudioSystem } from '../audio/AudioSystem';
 import { SoundDirector } from '../audio/SoundDirector';
 import { GameEvents } from '../config/gameEvents';
@@ -46,6 +50,12 @@ import { BossView } from '../views/BossView';
 import { AcolyteView } from '../views/AcolyteView';
 import { ApeView } from '../views/ApeView';
 import { AshfangView } from '../views/AshfangView';
+import { AmistabView } from '../views/AmistabView';
+import { PharaohView, GOD_SIZE } from '../views/PharaohView';
+import { MarksView } from '../views/MarksView';
+import { Darkness } from '../views/Darkness';
+import { PuppetRigView } from '../rig/PuppetRigView';
+import type { CreditsSceneData } from './CreditsScene';
 import { EnemyView } from '../views/EnemyView';
 import type { EnemyLikeView } from '../views/EnemyLikeView';
 import { Particles } from '../views/Particles';
@@ -150,6 +160,12 @@ export class GameScene extends Phaser.Scene {
   private startLevel = 1;
   private newBests: number[] = [];
   private paused = false;
+  private marksView!: MarksView;
+  private darkness!: Darkness;
+  /** Room darkness of the room the player is in (pyramid levels 12–15). */
+  private roomDark = 0;
+  /** Level 11 throne cutscene: the charging crowd of warriors and gods. */
+  private crowd: { puppet: PuppetRigView; pos: { x: number; y: number } }[] = [];
 
   constructor() {
     super(SceneKeys.Game);
@@ -210,7 +226,11 @@ export class GameScene extends Phaser.Scene {
     // --- world: same seed + level → same dungeon everywhere
     const dungeon = new DungeonGenerator().generate(this.runSeed, this.level.number);
     this.world = createDungeonWorld(dungeon, `${this.runSeed}#play${this.level.number}`);
-    this.tiles = new TileGridRenderer(this, dungeon.grid, levelTileset(this.level.number), new SeededRng(`${this.runSeed}#tiles`));
+    this.tiles = new TileGridRenderer(this, dungeon.grid, levelTileset(this.level.number), new SeededRng(`${this.runSeed}#tiles`), this.level.biome === 'pyramid');
+    this.marksView = new MarksView(this);
+    this.darkness = new Darkness(this);
+    this.roomDark = this.level.darkness;
+    this.crowd = [];
 
     const start = dungeon.rooms.find((r) => r.id === dungeon.startRoomId);
     const spawn = start ? roomCenterPx(start, dungeon.grid.tileSize) : { x: 0, y: 0 };
@@ -262,6 +282,9 @@ export class GameScene extends Phaser.Scene {
     );
 
     if (this.initData.debugToBoss) this.debugToBoss();
+    // Amistab's voice when the palace opens and when Alaa reaches the top
+    if (this.level.number === 10) this.time.delayedCall(900, () => this.showLines([PYRAMID_STORY.l10Start]));
+    if (this.level.number === 15) this.time.delayedCall(900, () => this.showLines([PYRAMID_STORY.l15Start]));
     this.input.keyboard?.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard?.on('keydown-P', () => this.pauseGame());
     this.game.events.on(GameEvents.PauseRequest, this.pauseGame, this);
@@ -296,6 +319,15 @@ export class GameScene extends Phaser.Scene {
       }
     }
     this.bulletViews.render(alpha);
+    this.marksView.render(this.world.marks, time);
+    this.updateDarkness(delta / 1000);
+    for (const c of this.crowd) {
+      c.puppet.x = c.pos.x;
+      c.puppet.y = c.pos.y;
+      c.puppet.depth = c.pos.y;
+      c.puppet.update(delta / 1000);
+      c.puppet.render();
+    }
     this.pickupViews.render(time);
     this.propViews.render(time);
     this.skillEffects.render(time);
@@ -412,12 +444,25 @@ export class GameScene extends Phaser.Scene {
         this.onPortal();
         break;
       case 'bossIntro':
-        this.bossIntro(e.x, e.y);
+        if (this.world.enemies.get(e.enemyId)?.typeId === 'amistab_throne') this.throneCutscene(e.enemyId);
+        else this.bossIntro(e.x, e.y, this.profileOf(e.enemyId));
+        break;
+      case 'bossFx':
+        this.onBossFx(e.enemyId, e.fx, e.x, e.y);
+        break;
+      case 'markStrike':
+        if (e.style === 'glyph' || e.style === 'star' || e.style === 'arrows') {
+          this.particles.burst(e.x, e.y, { count: 6, color: e.style === 'glyph' ? 0xffd36a : e.style === 'star' ? 0xfff2a0 : 0xd8dde6, speed: [30, 80], life: [0.2, 0.4], z: 4 });
+          this.cameras.main.shake(70, 0.002);
+        } else if (e.style === 'shadow') {
+          this.effects.slamDust(e.x, e.y, e.radius);
+          this.cameras.main.shake(220, 0.01);
+        }
         break;
       case 'bossPhase':
         this.enemyViews.get(e.enemyId)?.enrage();
         this.cameras.main.shake(300, 0.006);
-        this.game.events.emit(GameEvents.Banner, `${this.bossProfile.name} is enraged!`, 'it moves faster and fights harder', '#ff5a5a');
+        this.game.events.emit(GameEvents.Banner, `${this.profileOf(e.enemyId).name} is enraged!`, 'it moves faster and fights harder', '#ff5a5a');
         break;
       case 'bossAttack':
         if (e.stage === 'release') this.enemyViews.get(e.enemyId)?.onAttack('release');
@@ -442,6 +487,12 @@ export class GameScene extends Phaser.Scene {
         this.effects.explosion(e.x, e.y - 16);
         this.cameras.main.shake(500, 0.012);
         this.cameras.main.flash(250, 255, 255, 255);
+        if (this.level.number === 15) {
+          // the end (for now): last words, then TO BE CONTINUED and the credits
+          this.game.events.emit(GameEvents.Banner, 'Amistab defeated!', '', '#ffd54a');
+          this.showStory(e.enemyId, () => this.finalCredits());
+          break;
+        }
         this.game.events.emit(GameEvents.Banner, `${this.bossProfile.name} defeated!`, 'step into the portal', '#ffd54a');
         this.showStory(e.enemyId);
         break;
@@ -508,13 +559,19 @@ export class GameScene extends Phaser.Scene {
     return null;
   }
 
+  /** Name and title of the boss behind an enemy id (pyramid mini-bosses have their own). */
+  private profileOf(enemyId: string): BossProfile {
+    const typeId = this.world.enemies.get(enemyId)?.typeId;
+    return typeId ? getBossProfile(typeId) : this.bossProfile;
+  }
+
   /** Boss intro: pan the camera to Gravemaw, show the name, pan back to the player. */
-  private bossIntro(x: number, y: number): void {
+  private bossIntro(x: number, y: number, profile: BossProfile = this.bossProfile): void {
     const cam = this.cameras.main;
     const view = this.playerViews.get(this.localPlayerId);
     cam.stopFollow();
     cam.pan(x, y - 10, 500, 'Sine.easeInOut');
-    this.game.events.emit(GameEvents.Banner, this.bossProfile.name.toUpperCase(), this.bossProfile.title, '#ff5a5a');
+    this.game.events.emit(GameEvents.Banner, profile.name.toUpperCase(), profile.title, '#ff5a5a');
     this.time.delayedCall(1400, () => {
       const p = this.localPlayer;
       if (!p || !view) return;
@@ -570,7 +627,10 @@ export class GameScene extends Phaser.Scene {
     for (const enemy of this.world.enemies.values()) {
       if (this.enemyViews.has(enemy.id)) continue;
       let view: EnemyLikeView;
-      if (enemy.typeId === APE.id) view = new ApeView(this, enemy);
+      const behaviour = getEnemy(enemy.typeId)?.ai.behaviour;
+      if (behaviour === 'amistab') view = new AmistabView(this, enemy, this.world.grid);
+      else if (behaviour === 'pharaoh') view = new PharaohView(this, enemy, this.world.grid);
+      else if (enemy.typeId === APE.id) view = new ApeView(this, enemy);
       else if (enemy.typeId === ACOLYTE.id) view = new AcolyteView(this, enemy);
       else if (enemy.typeId === ASHFANG.id) view = new AshfangView(this, enemy);
       else if (enemy.boss) view = new BossView(this, enemy, this.world.grid);
@@ -653,29 +713,278 @@ export class GameScene extends Phaser.Scene {
 
   /** Freeze the game and show Resume / Restart / Quit. */
   /** A boss's last words (shared/config/story.ts): dialogue box, game paused until it closes. */
-  private showStory(bossEnemyId: string): void {
+  private showStory(bossEnemyId: string, after?: () => void): void {
     const typeId = this.world.enemies.get(bossEnemyId)?.typeId ?? this.level.boss ?? '';
     const line = BOSS_LAST_WORDS[typeId];
-    if (!line) return;
-    // shown on the next frame, after this logic step finished
+    if (!line) return after?.();
+    this.showLines([line], after);
+  }
+
+  /**
+   * Story dialogue (shared/config/story.ts): the game pauses under it. With `choices` the box
+   * closes only through a button (`onChoice`). Shown on the next frame, after this logic step.
+   */
+  private showLines(lines: readonly StoryLine[], after?: () => void, choice?: Pick<DialogueSceneData, 'choices' | 'onChoice'>): void {
     this.time.delayedCall(0, () => {
       if (this.paused || !this.scene.isActive()) return;
       this.paused = true;
       this.inDialogue = true;
       this.scene.pause();
       this.scene.pause(SceneKeys.UI);
+      const resume = (): void => {
+        this.inDialogue = false;
+        this.paused = false;
+        this.scene.resume();
+        this.scene.resume(SceneKeys.UI);
+        this.virtualInput.reset();
+      };
       const data: DialogueSceneData = {
-        lines: [line],
+        lines,
         onDone: () => {
-          this.inDialogue = false;
-          this.paused = false;
-          this.scene.resume();
-          this.scene.resume(SceneKeys.UI);
+          resume();
+          after?.();
+        },
+        ...(choice?.choices ? { choices: choice.choices } : {}),
+        onChoice: (i) => {
+          resume();
+          choice?.onChoice?.(i);
         },
       };
       this.scene.launch(SceneKeys.Dialogue, data);
       this.scene.bringToTop(SceneKeys.Dialogue);
     });
+  }
+
+  // ---- Pyramid Palace story (levels 10–15) ----
+
+  /** Darkness: lower tombs (brighter room by room as you climb), Nut's night, Set's sandstorm. */
+  private updateDarkness(dt: number): void {
+    const p = this.localPlayer;
+    if (!p) return;
+    const d = this.world.dungeon;
+    const room = this.currentRoomId ? d?.rooms.find((r) => r.id === this.currentRoomId) : undefined;
+    if (room && d && this.level.darkness > 0) this.roomDark = this.level.darkness * (1 - (room.climb ?? 0) / Math.max(1, d.rooms.length - 1));
+    let target = this.roomDark;
+    let hole = 1;
+    let tint = 0x000000;
+    for (const e of this.world.enemies.values()) {
+      if (e.auxTimer <= 0 || e.state !== 'alive') continue;
+      if (e.typeId === 'nut') {
+        target = 0.94;
+        hole = 0.75;
+      } else if (e.typeId === 'set') {
+        target = 0.88;
+        hole = 0.7;
+        tint = 0x8a6230;
+      }
+    }
+    this.darkness.update(p.x, p.y, target, hole, tint, dt);
+  }
+
+  private onBossFx(enemyId: string, fx: string, x: number, y: number): void {
+    const banner = (title: string, sub = '', col = '#ffd54a'): void => {
+      this.game.events.emit(GameEvents.Banner, title, sub, col);
+    };
+    switch (fx) {
+      case 'heal':
+        this.particles.burst(x, y - 10, { count: 10, color: 0x9be37b, speed: [10, 40], life: [0.4, 0.8], z: 14, lift: [20, 40] });
+        break;
+      case 'rewind':
+        this.cameras.main.flash(200, 160, 140, 255);
+        banner('Thoth turns back time!', 'he heals what he lost', '#b0a0ff');
+        break;
+      case 'revive':
+        this.cameras.main.flash(250, 160, 255, 180);
+        banner('Osiris rises again!', 'lord of the dead', '#9be37b');
+        break;
+      case 'stone':
+        this.particles.burst(x, y, { count: 12, color: 0x9a9488, speed: [20, 60], life: [0.3, 0.6], z: 8 });
+        if (this.localPlayer && Math.hypot(this.localPlayer.x - x, this.localPlayer.y - y) < 4) banner('Turned to stone!', 'never look at her while her eyes glow', '#c8c0b0');
+        break;
+      case 'choice': {
+        // Amistab stops, laughs... and offers a choice
+        this.cameras.main.shake(300, 0.004);
+        const view = this.enemyViews.get(enemyId);
+        if (view instanceof AmistabView) view.pose = 'laugh';
+        this.time.delayedCall(900, () => this.askChoice(enemyId));
+        break;
+      }
+      case 'armor':
+        this.cameras.main.flash(500, 255, 220, 120);
+        this.cameras.main.shake(600, 0.012);
+        banner('THE GOLDEN ARMOR', 'bullets and swords do nothing', '#ffd54a');
+        if (this.level.number === 11) this.time.delayedCall(700, () => this.showLines([PYRAMID_STORY.l11ArmorOn]));
+        break;
+      case 'core':
+        this.particles.burst(x, y - 30, { count: 10, color: 0x38f0ff, speed: [30, 80], life: [0.3, 0.5], z: 30 });
+        banner('The ankh core is open!', 'strike it now', '#38f0ff');
+        break;
+      case 'break':
+        this.effects.explosion(x, y - 30);
+        this.cameras.main.shake(700, 0.014);
+        this.cameras.main.flash(300, 255, 230, 160);
+        banner('The armor breaks!', 'finish him', '#ffd54a');
+        break;
+      case 'defeat':
+        this.scriptedDefeat();
+        break;
+      default:
+        break;
+    }
+  }
+
+  /** Level 11 throne hall: a crowd of warriors and gods charges at Alaa; Amistab raises his hand; they stop. */
+  private throneCutscene(enemyId: string): void {
+    const p = this.localPlayer;
+    const boss = this.world.enemies.get(enemyId);
+    if (!p || !boss) return;
+    const cam = this.cameras.main;
+    const kinds = ['bastet', 'horus', 'seshat', 'anubis', 'neith', 'wepwawet', 'hathor', 'sekhmet'];
+    kinds.forEach((rig, i) => {
+      const side = i % 2 === 0 ? -1 : 1;
+      const row = Math.floor(i / 2);
+      const pos = { x: boss.x + side * (120 + row * 14), y: boss.y - 30 + row * 26 };
+      const puppet = new PuppetRigView(this, rig).play('walk', { speed: 2 });
+      puppet.size = GOD_SIZE * 0.9;
+      puppet.facing = side < 0 ? 1 : -1;
+      this.crowd.push({ puppet, pos });
+      this.tweens.add({ targets: pos, x: p.x + side * (36 + row * 10), y: p.y - 10 + row * 8, duration: 1500, ease: 'Sine.easeIn' });
+    });
+    cam.stopFollow();
+    cam.pan(boss.x, boss.y, 500, 'Sine.easeInOut');
+    this.game.events.emit(GameEvents.Banner, 'AMISTAB', 'the Pharaoh of Africa', '#ffd54a');
+    const view = this.enemyViews.get(enemyId);
+    this.time.delayedCall(1150, () => {
+      if (view instanceof AmistabView) view.pose = 'raise';
+      cam.shake(200, 0.006);
+      for (const c of this.crowd) {
+        this.tweens.killTweensOf(c.pos);
+        c.puppet.play('idle');
+      }
+    });
+    this.time.delayedCall(1500, () =>
+      this.showLines([PYRAMID_STORY.l11Crowd], () => {
+        if (view instanceof AmistabView) view.pose = null;
+        for (const c of this.crowd) {
+          this.tweens.add({ targets: c.puppet, alpha: 0, duration: 600, onComplete: () => c.puppet.destroy() });
+        }
+        this.time.delayedCall(650, () => (this.crowd = []));
+        const pv = this.playerViews.get(this.localPlayerId);
+        if (pv) cam.startFollow(pv.anchor, true, CAMERA_LERP, CAMERA_LERP, 0, 8);
+      }),
+    );
+  }
+
+  /** "Become one of my followers?" — Yes shows the secret ending and asks again; No puts the armor on. */
+  private askChoice(enemyId: string): void {
+    this.showLines([PYRAMID_STORY.l11Choice], undefined, {
+      choices: [STORY_UI.yes, STORY_UI.no],
+      onChoice: (i) => {
+        const view = this.enemyViews.get(enemyId);
+        if (i === 1) {
+          if (view instanceof AmistabView) view.pose = null;
+          this.world.choice = 'no';
+          return;
+        }
+        this.badEnding(enemyId);
+      },
+    });
+  }
+
+  /** Secret "bad ending": Alaa kneels, then the credits, then back to the choice. */
+  private badEnding(enemyId: string): void {
+    SaveManager.addAchievement(ACHIEVEMENT_FOLLOWER);
+    const pv = this.playerViews.get(this.localPlayerId);
+    pv?.setKneeling(true);
+    this.paused = true;
+    this.inDialogue = true;
+    this.time.delayedCall(1200, () => {
+      this.scene.pause();
+      this.scene.pause(SceneKeys.UI);
+      const data: CreditsSceneData = {
+        title: STORY_UI.badEnding,
+        subtitle: STORY_UI.achievementFollower,
+        onDone: () => {
+          pv?.setKneeling(false);
+          this.inDialogue = false;
+          this.paused = false;
+          this.scene.resume();
+          this.scene.resume(SceneKeys.UI);
+          this.askChoice(enemyId);
+        },
+      };
+      this.scene.launch(SceneKeys.Credits, data);
+      this.scene.bringToTop(SceneKeys.Credits);
+    });
+  }
+
+  /** Level 11: the armor's final slam. Not a game over — Alaa is thrown to the bottom of the pyramid. */
+  private scriptedDefeat(): void {
+    if (this.ending) return;
+    this.ending = true;
+    const cam = this.cameras.main;
+    cam.shake(900, 0.02);
+    cam.flash(400, 255, 255, 255);
+    const pv = this.playerViews.get(this.localPlayerId);
+    this.time.delayedCall(500, () => {
+      pv?.setThrown(true);
+      this.showLines([PYRAMID_STORY.l11Defeat], () => {
+        cam.fadeOut(1200, 0, 0, 0);
+        const levelTime = this.loop.tick / LOGIC_HZ;
+        SaveManager.completeLevel(this.level.number, levelTime);
+        this.time.delayedCall(1300, () => {
+          this.scene.pause(SceneKeys.UI);
+          const data: CreditsSceneData = {
+            title: STORY_UI.fall,
+            onDone: () => this.toLevel(12, true),
+          };
+          this.scene.launch(SceneKeys.Credits, data);
+          this.scene.bringToTop(SceneKeys.Credits);
+        });
+      });
+    });
+  }
+
+  /** Level 15: TO BE CONTINUED, the credits, then the run's victory screen. */
+  private finalCredits(): void {
+    this.ending = true;
+    SaveManager.completeLevel(this.level.number, this.loop.tick / LOGIC_HZ);
+    this.scene.pause();
+    this.scene.pause(SceneKeys.UI);
+    const p = this.localPlayer;
+    const data: CreditsSceneData = {
+      title: STORY_UI.toBeContinued,
+      onDone: () => {
+        SaveManager.addCoins(p?.coins ?? 0);
+        this.scene.resume();
+        this.endRun(this.result(true, p?.coins ?? 0));
+      },
+    };
+    this.scene.launch(SceneKeys.Credits, data);
+    this.scene.bringToTop(SceneKeys.Credits);
+  }
+
+  /** Continue the run on another level (the scripted fall: full health on the other side). */
+  private toLevel(level: number, heal: boolean): void {
+    const p = this.localPlayer;
+    if (!p) return;
+    const next: GameSceneData = {
+      level,
+      startLevel: this.startLevel,
+      newBests: this.newBests,
+      runSeed: this.runSeed,
+      carry: {
+        hp: heal ? p.maxHp : p.hp,
+        shield: p.maxShield,
+        energy: heal ? p.maxEnergy : p.energy,
+        coins: p.coins,
+        weapons: [...p.weapons],
+        activeSlot: p.activeSlot,
+        kills: this.kills,
+        timeSeconds: this.runTime,
+      },
+    };
+    this.scene.restart(next);
   }
 
   pauseGame(): void {

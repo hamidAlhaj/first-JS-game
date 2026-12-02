@@ -82,6 +82,9 @@ export interface FanShot {
   /** Where the bullets start (default: the enemy's centre). */
   fromX?: number;
   fromY?: number;
+  /** Homing turn rate, rad/s. */
+  homing?: number;
+  lifetime?: number;
 }
 
 /** Fires `count` enemy bullets evenly across the spread (a ring when spread is 360°). */
@@ -106,7 +109,8 @@ export function fireFan(ctx: AIContext, shot: FanShot): void {
       speed: shot.speed,
       damage: shot.damage,
       radius: shot.radius ?? ENEMY_BULLET.radius,
-      lifetime: ENEMY_BULLET.lifetime,
+      lifetime: shot.lifetime ?? ENEMY_BULLET.lifetime,
+      homing: shot.homing ?? 0,
     });
   }
 }

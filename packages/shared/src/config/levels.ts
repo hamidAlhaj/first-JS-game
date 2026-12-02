@@ -1,10 +1,11 @@
-/** The nine Phase 1 levels — numbers from the level table in docs/GAME_DESIGN.md. */
+/** The fifteen levels — numbers from the level table in docs/GAME_DESIGN.md. */
 
-export type LevelNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+export type LevelNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
 export type LevelEnd = 'portal' | 'boss';
 export type LevelHazard = 'none' | 'ice' | 'lava';
-/** Three levels per biome: Forest 1–3, Ice 4–6, Lava 7–9. */
-export type Biome = 'forest' | 'ice' | 'lava';
+/** Pyramid levels 12–15 start dark (lower tombs) and get brighter room by room as you climb. */
+/** Forest 1–3, Ice 4–6, Lava 7–9, Pyramid Palace 10–15. */
+export type Biome = 'forest' | 'ice' | 'lava' | 'pyramid';
 
 export interface LevelConfig {
   readonly number: LevelNumber;
@@ -31,6 +32,13 @@ export interface LevelConfig {
   readonly mazeRooms: number;
   /** Can be started from level select without clearing the level before it (final boss test). */
   readonly alwaysOpen: boolean;
+  /**
+   * Pyramid: one mini-boss per room, in climbing order (no regular monsters). Empty elsewhere.
+   * The rooms form a chain going UP: start → mini-boss rooms → exit portal / throne room.
+   */
+  readonly miniBosses: readonly string[];
+  /** Darkness of the first room (0 = lit, 1 = black); it fades to 0 toward the top room. */
+  readonly darkness: number;
 }
 
 interface Row {
@@ -47,9 +55,13 @@ interface Row {
   maze?: number;
   locked?: boolean;
   alwaysOpen?: boolean;
+  minis?: string[];
+  dark?: number;
 }
 
-const HAZARD_BY_BIOME: Readonly<Record<Biome, LevelHazard>> = { forest: 'none', ice: 'ice', lava: 'lava' };
+const HAZARD_BY_BIOME: Readonly<Record<Biome, LevelHazard>> = { forest: 'none', ice: 'ice', lava: 'lava', pyramid: 'none' };
+
+const PYRAMID = { biome: 'pyramid', combat: 0, chests: 0, waves: [0, 0], enemies: [0, 0], hp: 1.0, elite: 0 } as const satisfies Partial<Row>;
 
 const ROWS: Readonly<Record<LevelNumber, Row>> = {
   1: { name: 'Whispering Wood', difficulty: 'Easy', biome: 'forest', combat: 3, chests: 1, waves: [1, 1], enemies: [3, 4], hp: 1.0, elite: 0 },
@@ -65,8 +77,18 @@ const ROWS: Readonly<Record<LevelNumber, Row>> = {
   7: { name: 'Ember Forge I', difficulty: 'Hard', biome: 'lava', combat: 5, chests: 1, waves: [2, 2], enemies: [4, 6], hp: 1.0, elite: 0.1 },
   // harder waves; the final room is Ashfang, Gravemaw's hound
   8: { name: 'Ember Forge II', difficulty: 'Very hard', biome: 'lava', combat: 5, chests: 1, waves: [2, 3], enemies: [5, 7], hp: 1.15, elite: 0.14, boss: 'ashfang' },
-  // final boss test: start room + arena, Gravemaw alone; always playable from level select
-  9: { name: 'Ember Forge III', difficulty: 'Final boss', biome: 'lava', combat: 0, chests: 0, waves: [0, 0], enemies: [0, 0], hp: 1.0, elite: 0, boss: 'gravemaw', alwaysOpen: true },
+  // start room + arena, Gravemaw alone
+  9: { name: 'Ember Forge III', difficulty: 'Boss', biome: 'lava', combat: 0, chests: 0, waves: [0, 0], enemies: [0, 0], hp: 1.0, elite: 0, boss: 'gravemaw' },
+  // Pyramid Palace: NO regular monsters — every room holds exactly one mini-boss (config/pyramid.ts)
+  10: { ...PYRAMID, name: 'Gate of the Pyramid', difficulty: 'Mini-bosses', minis: ['bastet', 'wepwawet', 'shu', 'seshat'] },
+  // after the four rooms: the Throne Hall — Amistab (scripted defeat, see config/amistab.ts)
+  11: { ...PYRAMID, name: 'Throne Halls', difficulty: 'Mini-bosses', minis: ['wadjet', 'anubis', 'neith', 'hathor'], boss: 'amistab_throne' },
+  // thrown to the bottom on the OTHER side of the pyramid: dark tombs, brighter as you climb
+  12: { ...PYRAMID, name: 'Lower Tombs', difficulty: 'Mini-bosses', minis: ['sobek', 'thoth', 'red_king', 'apep_priest'], dark: 0.85 },
+  13: { ...PYRAMID, name: 'Hall of Stars', difficulty: 'Mini-bosses', minis: ['nut', 'maat', 'set', 'sekhmet'], dark: 0.65 },
+  14: { ...PYRAMID, name: 'Summit Sanctum', difficulty: 'Mini-bosses', minis: ['horus', 'ra', 'osiris', 'amun'], dark: 0.45 },
+  // the top: Amistab's throne, alone
+  15: { ...PYRAMID, name: "Amistab's Throne", difficulty: 'Final boss', boss: 'amistab', dark: 0.3 },
 };
 
 function build(n: LevelNumber): LevelConfig {
@@ -90,10 +112,12 @@ function build(n: LevelNumber): LevelConfig {
     mazeRooms: r.maze ?? 0,
     locked: r.locked ?? false,
     alwaysOpen: r.alwaysOpen ?? false,
+    miniBosses: r.minis ?? [],
+    darkness: r.dark ?? 0,
   };
 }
 
-export const LEVEL_COUNT = 9;
+export const LEVEL_COUNT = 15;
 
 export const LEVELS: Readonly<Record<LevelNumber, LevelConfig>> = {
   1: build(1),
@@ -105,6 +129,12 @@ export const LEVELS: Readonly<Record<LevelNumber, LevelConfig>> = {
   7: build(7),
   8: build(8),
   9: build(9),
+  10: build(10),
+  11: build(11),
+  12: build(12),
+  13: build(13),
+  14: build(14),
+  15: build(15),
 };
 
 export function getLevel(n: number): LevelConfig {

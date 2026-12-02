@@ -1,4 +1,6 @@
-import { CHEST_CONTENTS, ROOMS, ROOM_CLEAR_REWARD } from '../config/dungeon';
+import { CHEST_CONTENTS, MINI_BOSS_REWARD, ROOMS, ROOM_CLEAR_REWARD } from '../config/dungeon';
+import { MINI_INTRO } from '../config/pyramid';
+import { AMISTAB } from '../config/amistab';
 import { ACOLYTE } from '../config/acolyte';
 import { BOSS } from '../config/boss';
 import { ENEMY_ROSTER, getEnemy } from '../config/enemies';
@@ -52,7 +54,7 @@ export class RoomController {
     for (const room of dungeon.rooms) {
       const st = world.rooms.get(room.id);
       if (st?.phase !== 'active') continue;
-      if (room.type === 'boss') this.runBoss(world, room, st);
+      if (room.type === 'boss' || room.type === 'mini') this.runBoss(world, room, st);
       else if (room.type !== 'final') this.runWaves(world, room, st, dt);
     }
 
@@ -74,7 +76,7 @@ export class RoomController {
     st.enemyIds = [];
     setDoors(world, room, TileType.Barrier);
     world.events.push({ type: 'roomLocked', roomId: room.id });
-    if (room.type === 'boss') this.spawnBoss(world, room, st);
+    if (room.type === 'boss' || room.type === 'mini') this.spawnBoss(world, room, st);
     if (room.type === 'final') {
       const boss = this.waitingBoss(world);
       if (boss?.boss) boss.boss.stage = 4; // he fights again
@@ -84,9 +86,11 @@ export class RoomController {
   /** Boss room: the level's boss appears in the centre, frozen for the intro (name banner + camera pan). */
   private spawnBoss(world: World, room: RoomData, st: RoomState): void {
     const c = roomCenterPx(room, world.grid.tileSize);
-    const boss = spawnEnemy(world, getLevel(world.level).boss ?? BOSS.id, c.x, c.y - world.grid.tileSize * 2);
+    // pyramid: the room's own mini-boss, alone
+    const typeId = room.type === 'mini' ? (room.miniBoss ?? '') : (getLevel(world.level).boss ?? BOSS.id);
+    const boss = spawnEnemy(world, typeId, c.x, c.y - world.grid.tileSize * 2);
     if (!boss) return;
-    boss.spawnTimer = BOSS.introTime;
+    boss.spawnTimer = room.type === 'mini' ? MINI_INTRO : typeId.startsWith('amistab') ? AMISTAB.intro : BOSS.introTime;
     boss.attackTimer = 0.6;
     st.bossId = boss.id;
     if (boss.typeId === ACOLYTE.id) {
@@ -108,7 +112,7 @@ export class RoomController {
       st.bossX = boss.x;
       st.bossY = boss.y;
       // the Frost Acolyte flees into the maze: open the arena (once)
-      if ((boss.boss?.stage ?? 0) >= 2 && st.wave === 0) {
+      if (boss.typeId === ACOLYTE.id && (boss.boss?.stage ?? 0) >= 2 && st.wave === 0) {
         st.wave = 1;
         setDoors(world, room, TileType.Floor);
         world.events.push({ type: 'roomCleared', roomId: room.id, x: boss.x, y: boss.y });
@@ -118,6 +122,15 @@ export class RoomController {
     // Gravemaw is down: its minions fall with it, then doors open, coins rain and the portal appears.
     for (const e of world.enemies.values()) if (e.state === 'alive') damageEnemy(world, e, e.hp, 0, 0);
     for (const e of world.enemies.values()) if (e.state === 'spawning') e.state = 'dead';
+    if (room.type === 'mini') {
+      // a pyramid mini-boss fell: its helpers with it, a reward (potion included), the doors open
+      st.phase = 'cleared';
+      setDoors(world, room, TileType.Floor);
+      dropLoot(world, st.bossX, st.bossY, MINI_BOSS_REWARD);
+      world.events.push({ type: 'roomCleared', roomId: room.id, x: st.bossX, y: st.bossY });
+      st.bossId = null;
+      return;
+    }
     st.phase = 'cleared';
     setDoors(world, room, TileType.Floor);
     // any other room still locked by the fight (level 6 final room) opens too

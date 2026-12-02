@@ -13,6 +13,8 @@ export interface BulletSpawn {
   damage: number;
   radius: number;
   lifetime: number;
+  /** Turn rate toward the nearest player, rad/s. */
+  homing?: number;
 }
 
 /** Takes a slot from the pool. Returns null if the pool is full (the shot is dropped). */
@@ -31,5 +33,6 @@ export function spawnBullet(world: World, s: BulletSpawn): BulletState | null {
   b.damage = s.damage;
   b.radius = s.radius;
   b.ttl = s.lifetime;
+  b.homing = s.homing ?? 0;
   return b;
 }

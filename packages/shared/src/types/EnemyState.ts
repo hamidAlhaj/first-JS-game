@@ -1,6 +1,7 @@
 import { ENEMY_SPAWN_TIME, ELITE } from '../config/enemies';
 import type { EnemyConfig } from '../config/enemies';
 import type { EntityState } from './EntityState';
+import type { PharaohMoveKind } from '../config/pyramid';
 
 /** spawning → alive → dead. Spawning enemies are untargetable and harmless. */
 export type EnemyLifeState = 'spawning' | 'alive' | 'dead';
@@ -55,6 +56,16 @@ export interface EnemyState extends EntityState {
   lobX: number;
   lobY: number;
   lobTimer: number;
+  /** Hits do nothing ("IMMUNE"): Amistab's golden armor. */
+  immune: boolean;
+  /** Auto-aim ignores it (Wadjet while her eyes glow, Amun while invisible). It can still be hit. */
+  veiled: boolean;
+  /** Damage stops at 1 HP; the AI decides what happens (Osiris revives, Amistab changes form). */
+  undying: boolean;
+  /** Player bullets bounce back (Ma'at's Judgment). */
+  reflecting: boolean;
+  /** Seconds since it was last damaged (Hathor heals when left alone). */
+  sinceHit: number;
   /** Enemy that spawned this one (Furnace Bot → Cinder Drop), or null. */
   ownerId: string | null;
   /** Boss-only state machine data (null for normal enemies). */
@@ -62,7 +73,10 @@ export interface EnemyState extends EntityState {
 }
 
 /** Gravemaw: slam, spray, spiral, charge. Banana Ape: punch, pound, draw (phase change), swing. Frost Acolyte: flee, caught. */
-export type BossAttack = 'slam' | 'spray' | 'spiral' | 'charge' | 'punch' | 'pound' | 'draw' | 'swing' | 'flee' | 'caught' | 'zigzag' | 'pounce' | 'circle' | 'feint' | 'bite' | 'breath' | 'howl';
+export type BossAttack =
+  | 'slam' | 'spray' | 'spiral' | 'charge' | 'punch' | 'pound' | 'draw' | 'swing' | 'flee' | 'caught'
+  | 'zigzag' | 'pounce' | 'circle' | 'feint' | 'bite' | 'breath' | 'howl'
+  | PharaohMoveKind;
 
 /** Serializable boss state (Gravemaw, Banana Ape). */
 export interface BossRuntime {
@@ -82,6 +96,14 @@ export interface BossRuntime {
   stage: number;
   /** Flee route as flat [x0, y0, x1, y1, ...] waypoints (Frost Acolyte). */
   path: number[];
+  /** Pyramid mini-bosses: index of the current move in the boss's move list. */
+  move: number;
+  /** Amistab: current form (config/amistab.ts → AMISTAB_FORM). */
+  form: number;
+  /** Thoth: HP samples, oldest first (rewind). */
+  log: number[];
+  /** One-time special already used (Thoth's rewind, Osiris's revival). */
+  used: boolean;
 }
 
 export interface EnemySpawnOptions {
@@ -135,9 +157,14 @@ export function createEnemyState(
     lobX: 0,
     lobY: 0,
     lobTimer: 0,
+    immune: false,
+    veiled: false,
+    undying: false,
+    reflecting: false,
+    sinceHit: 0,
     ownerId: null,
     boss: config.boss
-      ? { phase: 1, attack: null, lastAttack: null, step: 0, timer: 0, targetX: x, targetY: y, angle: 0, hitWall: false, stage: 0, path: [] }
+      ? { phase: 1, attack: null, lastAttack: null, step: 0, timer: 0, targetX: x, targetY: y, angle: 0, hitWall: false, stage: 0, path: [], move: 0, form: 0, log: [], used: false }
       : null,
   };
 }

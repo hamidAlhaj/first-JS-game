@@ -1,6 +1,9 @@
 import type { ChestContent } from '../config/dungeon';
 import type { RoomType } from '../world/Dungeon';
 import type { BossAttack } from './EnemyState';
+import type { MarkStyle } from './MarkState';
+
+export type BossFx = 'heal' | 'rewind' | 'revive' | 'rage' | 'stone' | 'choice' | 'armor' | 'defeat' | 'core' | 'break' | 'gaze';
 import type { PickupKind } from './PickupState';
 
 /** Which attack an enemy just performed (renderer: squash/stretch, sounds). */
@@ -40,4 +43,12 @@ export type CombatEvent =
   | { type: 'skillStarted'; playerId: string; skillId: string; x: number; y: number; angle: number }
   | { type: 'skillEnded'; playerId: string; skillId: string; x: number; y: number }
   /** Chain lightning path: points[0] is the caster, then each enemy hit in order. */
+  /** A hit on an immune enemy (Amistab's armor): "IMMUNE". */
+  | { type: 'immune'; targetId: string; x: number; y: number }
+  /** A player bullet bounced off a reflecting enemy (Ma'at). */
+  | { type: 'reflect'; enemyId: string; x: number; y: number }
+  /** A floor mark went off (glyph trap, starfall, net...) or a serpent started its sweep. */
+  | { type: 'markStrike'; markId: string; style: MarkStyle; x: number; y: number; radius: number }
+  /** Pyramid boss specials (see BossFx). */
+  | { type: 'bossFx'; enemyId: string; fx: BossFx; x: number; y: number }
   | { type: 'chainLightning'; playerId: string; points: { x: number; y: number }[]; targetIds: string[] };

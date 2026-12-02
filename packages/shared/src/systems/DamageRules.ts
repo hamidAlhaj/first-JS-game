@@ -24,7 +24,8 @@ export function damagePlayer(world: World, player: PlayerState, baseAmount: numb
   const amount = rollDamage(world, baseAmount);
 
   const shieldDamage = o.ignoreShield ? 0 : Math.min(player.shield, amount);
-  const hpDamage = Math.min(player.hp, amount - shieldDamage);
+  // scripted fights (level 11 armor) never take the last HP
+  const hpDamage = Math.min(world.nonLethal ? Math.max(0, player.hp - 1) : player.hp, amount - shieldDamage);
   player.shield -= shieldDamage;
   player.hp -= hpDamage;
   player.timeSinceHit = 0;
@@ -57,8 +58,13 @@ export function applyKnockback(enemy: EnemyState, angle: number, distance: numbe
  */
 export function damageEnemy(world: World, enemy: EnemyState, baseAmount: number, angle: number, knockback: number): boolean {
   if (enemy.state !== 'alive' || baseAmount <= 0) return false;
+  if (enemy.immune) {
+    world.events.push({ type: 'immune', targetId: enemy.id, x: enemy.x, y: enemy.y });
+    return false;
+  }
   const amount = rollDamage(world, baseAmount);
-  const floor = getEnemy(enemy.typeId)?.surrenders ? 1 : 0;
+  enemy.sinceHit = 0;
+  const floor = getEnemy(enemy.typeId)?.surrenders || enemy.undying ? 1 : 0;
   enemy.hp = Math.max(floor, enemy.hp - amount);
   world.events.push({ type: 'enemyHit', targetId: enemy.id, damage: amount, x: enemy.x, y: enemy.y, angle });
   if (enemy.hp <= 0) {

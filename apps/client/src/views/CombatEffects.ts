@@ -165,6 +165,14 @@ export class CombatEffects {
       case 'bulletWall':
         this.spark(e.x, e.y - RENDER.bulletLift, SPARK_COLOR, 2);
         break;
+      case 'immune':
+        // Amistab's golden armor: hits do nothing
+        this.spark(e.x, e.y - 10, 0xffe07a, 5);
+        this.damageNumber(e.x, e.y - 22, 'IMMUNE', '#ffd54a');
+        break;
+      case 'reflect':
+        this.spark(e.x, e.y - RENDER.bulletLift, 0xffe07a, 5);
+        break;
       default:
         break;
     }

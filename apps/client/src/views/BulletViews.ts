@@ -56,10 +56,10 @@ export class BulletViews {
         this.prevY[i] = b.y;
         const key = bulletTexture(b.kind);
         img.setTexture(key).setScale(textureDisplayScale(key));
-        // leaves and seeds point along their flight; round bullets don't need rotating
-        img.setRotation(bulletRotates(b.kind) ? Math.atan2(b.vy, b.vx) : 0);
         img.setVisible(true);
       }
+      // leaves, seeds, arrows point along their flight (homing ones turn); round bullets don't need rotating
+      img.setRotation(bulletRotates(b.kind) ? Math.atan2(b.vy, b.vx) : 0);
       const px = this.prevX[i] ?? b.x;
       const py = this.prevY[i] ?? b.y;
       const x = px + (b.x - px) * alpha;

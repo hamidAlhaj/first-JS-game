@@ -19,7 +19,7 @@ export function findAutoAimTarget(
   let best: EnemyState | null = null;
   let bestD = range * range;
   for (const e of enemies.values()) {
-    if (!isHittable(e)) continue;
+    if (!isHittable(e) || e.veiled) continue;
     const d = distSq(x, y, e.x, e.y);
     if (d > bestD) continue;
     if (!hasLineOfSight(grid, x, y, e.x, e.y)) continue;
