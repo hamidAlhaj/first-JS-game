@@ -1,0 +1,664 @@
+{
+  "skeleton": {
+    "spine": "4.2.0",
+    "images": "./images/",
+    "hash": "frost_eye"
+  },
+  "bones": [
+    {
+      "name": "root",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "shell",
+      "parent": "root",
+      "x": 0,
+      "y": 90
+    },
+    {
+      "name": "eye",
+      "parent": "shell",
+      "x": 0,
+      "y": 20
+    },
+    {
+      "name": "mouth",
+      "parent": "shell",
+      "x": 0,
+      "y": -32
+    },
+    {
+      "name": "frost_leaf_1",
+      "parent": "shell",
+      "x": -72,
+      "y": 60
+    },
+    {
+      "name": "frost_leaf_2",
+      "parent": "shell",
+      "x": -82,
+      "y": 10
+    },
+    {
+      "name": "frost_leaf_3",
+      "parent": "shell",
+      "x": -72,
+      "y": -40
+    },
+    {
+      "name": "frost_leaf_4",
+      "parent": "shell",
+      "x": 72,
+      "y": 60
+    },
+    {
+      "name": "frost_leaf_5",
+      "parent": "shell",
+      "x": 82,
+      "y": 10
+    },
+    {
+      "name": "frost_leaf_6",
+      "parent": "shell",
+      "x": 72,
+      "y": -40
+    }
+  ],
+  "slots": [
+    {
+      "name": "frost_leaf_1",
+      "bone": "frost_leaf_1",
+      "attachment": "frost_leaf_1"
+    },
+    {
+      "name": "frost_leaf_2",
+      "bone": "frost_leaf_2",
+      "attachment": "frost_leaf_2"
+    },
+    {
+      "name": "frost_leaf_3",
+      "bone": "frost_leaf_3",
+      "attachment": "frost_leaf_3"
+    },
+    {
+      "name": "frost_leaf_4",
+      "bone": "frost_leaf_4",
+      "attachment": "frost_leaf_4"
+    },
+    {
+      "name": "frost_leaf_5",
+      "bone": "frost_leaf_5",
+      "attachment": "frost_leaf_5"
+    },
+    {
+      "name": "frost_leaf_6",
+      "bone": "frost_leaf_6",
+      "attachment": "frost_leaf_6"
+    },
+    {
+      "name": "shell",
+      "bone": "shell",
+      "attachment": "shell"
+    },
+    {
+      "name": "eye",
+      "bone": "eye",
+      "attachment": "eye_closed"
+    },
+    {
+      "name": "mouth",
+      "bone": "mouth",
+      "attachment": "mouth"
+    },
+    {
+      "name": "rune",
+      "bone": "shell",
+      "attachment": "rune"
+    }
+  ],
+  "skins": [
+    {
+      "name": "default",
+      "attachments": {
+        "frost_leaf_1": {
+          "frost_leaf_1": {
+            "x": 0,
+            "y": 0,
+            "rotation": 180,
+            "width": 40,
+            "height": 34
+          }
+        },
+        "frost_leaf_2": {
+          "frost_leaf_2": {
+            "x": 0,
+            "y": 0,
+            "rotation": 180,
+            "width": 40,
+            "height": 34
+          }
+        },
+        "frost_leaf_3": {
+          "frost_leaf_3": {
+            "x": 0,
+            "y": 0,
+            "rotation": 180,
+            "width": 40,
+            "height": 34
+          }
+        },
+        "frost_leaf_4": {
+          "frost_leaf_4": {
+            "x": 0,
+            "y": 0,
+            "width": 40,
+            "height": 34
+          }
+        },
+        "frost_leaf_5": {
+          "frost_leaf_5": {
+            "x": 0,
+            "y": 0,
+            "width": 40,
+            "height": 34
+          }
+        },
+        "frost_leaf_6": {
+          "frost_leaf_6": {
+            "x": 0,
+            "y": 0,
+            "width": 40,
+            "height": 34
+          }
+        },
+        "shell": {
+          "shell": {
+            "x": 0,
+            "y": 10,
+            "width": 130,
+            "height": 196
+          }
+        },
+        "eye": {
+          "eye_closed": {
+            "x": 0,
+            "y": 0,
+            "width": 44,
+            "height": 64
+          },
+          "eye_open": {
+            "x": 0,
+            "y": 0,
+            "width": 44,
+            "height": 64
+          }
+        },
+        "mouth": {
+          "mouth": {
+            "x": 0,
+            "y": 0,
+            "width": 64,
+            "height": 22
+          }
+        },
+        "rune": {
+          "rune": {
+            "x": 0,
+            "y": 10,
+            "width": 130,
+            "height": 196
+          }
+        }
+      }
+    }
+  ],
+  "animations": {
+    "idle": {
+      "bones": {
+        "frost_leaf_1": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 6,
+              "curve": [
+                0.42,
+                6,
+                0.5800000000000001,
+                -6
+              ]
+            },
+            {
+              "time": 1,
+              "value": -6,
+              "curve": [
+                1.42,
+                -6,
+                1.58,
+                6
+              ]
+            },
+            {
+              "time": 2,
+              "value": 6
+            }
+          ]
+        },
+        "frost_leaf_2": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": -6,
+              "curve": [
+                0.42,
+                -6,
+                0.5800000000000001,
+                6
+              ]
+            },
+            {
+              "time": 1,
+              "value": 6,
+              "curve": [
+                1.42,
+                6,
+                1.58,
+                -6
+              ]
+            },
+            {
+              "time": 2,
+              "value": -6
+            }
+          ]
+        },
+        "frost_leaf_3": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 6,
+              "curve": [
+                0.42,
+                6,
+                0.5800000000000001,
+                -6
+              ]
+            },
+            {
+              "time": 1,
+              "value": -6,
+              "curve": [
+                1.42,
+                -6,
+                1.58,
+                6
+              ]
+            },
+            {
+              "time": 2,
+              "value": 6
+            }
+          ]
+        },
+        "frost_leaf_4": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": -6,
+              "curve": [
+                0.42,
+                -6,
+                0.5800000000000001,
+                6
+              ]
+            },
+            {
+              "time": 1,
+              "value": 6,
+              "curve": [
+                1.42,
+                6,
+                1.58,
+                -6
+              ]
+            },
+            {
+              "time": 2,
+              "value": -6
+            }
+          ]
+        },
+        "frost_leaf_5": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 6,
+              "curve": [
+                0.42,
+                6,
+                0.5800000000000001,
+                -6
+              ]
+            },
+            {
+              "time": 1,
+              "value": -6,
+              "curve": [
+                1.42,
+                -6,
+                1.58,
+                6
+              ]
+            },
+            {
+              "time": 2,
+              "value": 6
+            }
+          ]
+        },
+        "frost_leaf_6": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": -6,
+              "curve": [
+                0.42,
+                -6,
+                0.5800000000000001,
+                6
+              ]
+            },
+            {
+              "time": 1,
+              "value": 6,
+              "curve": [
+                1.42,
+                6,
+                1.58,
+                -6
+              ]
+            },
+            {
+              "time": 2,
+              "value": -6
+            }
+          ]
+        },
+        "shell": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 1,
+              "curve": [
+                0.42,
+                1,
+                0.5800000000000001,
+                1.02,
+                0.42,
+                1,
+                0.5800000000000001,
+                1.02
+              ]
+            },
+            {
+              "time": 1,
+              "x": 1.02,
+              "y": 1.02,
+              "curve": [
+                1.42,
+                1.02,
+                1.58,
+                1,
+                1.42,
+                1.02,
+                1.58,
+                1
+              ]
+            },
+            {
+              "time": 2,
+              "x": 1,
+              "y": 1
+            }
+          ]
+        }
+      }
+    },
+    "windup": {
+      "bones": {
+        "shell": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 1,
+              "curve": [
+                0.42,
+                1,
+                0.5800000000000001,
+                1.08,
+                0.42,
+                1,
+                0.5800000000000001,
+                1.08
+              ]
+            },
+            {
+              "time": 1,
+              "x": 1.08,
+              "y": 1.08
+            }
+          ]
+        }
+      },
+      "slots": {
+        "eye": {
+          "attachment": [
+            {
+              "time": 0,
+              "name": "eye_open"
+            }
+          ]
+        }
+      }
+    },
+    "attack": {
+      "bones": {
+        "shell": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1.08,
+              "y": 1.08,
+              "curve": [
+                0.0336,
+                1.08,
+                0.046400000000000004,
+                0.92,
+                0.0336,
+                1.08,
+                0.046400000000000004,
+                0.95
+              ]
+            },
+            {
+              "time": 0.08,
+              "x": 0.92,
+              "y": 0.95,
+              "curve": [
+                0.1724,
+                0.92,
+                0.2076,
+                1,
+                0.1724,
+                0.95,
+                0.2076,
+                1
+              ]
+            },
+            {
+              "time": 0.3,
+              "x": 1,
+              "y": 1
+            }
+          ]
+        }
+      },
+      "slots": {
+        "eye": {
+          "attachment": [
+            {
+              "time": 0,
+              "name": "eye_open"
+            }
+          ]
+        }
+      }
+    },
+    "death": {
+      "bones": {
+        "shell": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.21,
+                0,
+                0.29000000000000004,
+                -60
+              ]
+            },
+            {
+              "time": 0.5,
+              "value": -60
+            }
+          ]
+        }
+      },
+      "slots": {
+        "frost_leaf_1": {
+          "rgba": [
+            {
+              "time": 0.2,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.6,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "frost_leaf_2": {
+          "rgba": [
+            {
+              "time": 0.2,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.6,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "frost_leaf_3": {
+          "rgba": [
+            {
+              "time": 0.2,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.6,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "frost_leaf_4": {
+          "rgba": [
+            {
+              "time": 0.2,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.6,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "frost_leaf_5": {
+          "rgba": [
+            {
+              "time": 0.2,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.6,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "frost_leaf_6": {
+          "rgba": [
+            {
+              "time": 0.2,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.6,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "shell": {
+          "rgba": [
+            {
+              "time": 0.2,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.6,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "eye": {
+          "rgba": [
+            {
+              "time": 0.2,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.6,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "mouth": {
+          "rgba": [
+            {
+              "time": 0.2,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.6,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "rune": {
+          "rgba": [
+            {
+              "time": 0.2,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.6,
+              "color": "ffffff00"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

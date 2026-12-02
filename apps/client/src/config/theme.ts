@@ -11,3 +11,6 @@ export const Theme = {
   buttonStroke: 0xffd54a,
   fontFamily: '"Trebuchet MS", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
 } as const;
+
+/** Story / Arabic text: the bundled Cairo font (offline, @fontsource/cairo), then system fallbacks. */
+export const STORY_FONT = 'Cairo, "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif';

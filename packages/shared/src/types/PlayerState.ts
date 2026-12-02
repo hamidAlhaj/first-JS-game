@@ -59,6 +59,9 @@ export interface PlayerState extends EntityState {
   pushX: number;
   pushY: number;
   pushTimer: number;
+  /** Frost aura slow: seconds left and how much slower (0..1) while it lasts. */
+  slowTimer: number;
+  slowAmount: number;
 }
 
 export function createPlayerState(
@@ -105,5 +108,7 @@ export function createPlayerState(
     pushX: 0,
     pushY: 0,
     pushTimer: 0,
+    slowTimer: 0,
+    slowAmount: 0,
   };
 }

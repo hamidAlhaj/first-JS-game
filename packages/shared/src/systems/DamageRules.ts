@@ -50,7 +50,8 @@ export function applyKnockback(enemy: EnemyState, angle: number, distance: numbe
 export function damageEnemy(world: World, enemy: EnemyState, baseAmount: number, angle: number, knockback: number): boolean {
   if (enemy.state !== 'alive' || baseAmount <= 0) return false;
   const amount = rollDamage(world, baseAmount);
-  enemy.hp = Math.max(0, enemy.hp - amount);
+  const floor = getEnemy(enemy.typeId)?.surrenders ? 1 : 0;
+  enemy.hp = Math.max(floor, enemy.hp - amount);
   world.events.push({ type: 'enemyHit', targetId: enemy.id, damage: amount, x: enemy.x, y: enemy.y, angle });
   if (enemy.hp <= 0) {
     enemy.state = 'dead';

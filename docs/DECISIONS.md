@@ -270,3 +270,27 @@ Choices that the design docs did not specify. Change them freely — just update
 - Dropped: the sprite "death pop", Aseprite loading, the Mossy Crypt tileset and all pixel character drawers.
 - Old saves: unaffected (the save version stays 2; `graphics` setting added with default `hd`).
 - **Performance note:** inside the Claude app's browser pane, even an empty WebGL canvas (any size, 480×270 included) only reaches ~5 fps at the moment, so frame rate could not be judged there; the game's own work per frame measured ≈ 2 ms (logic + render submit). A real check on a mid-range phone is ART_PIPELINE step A8.
+
+## Ice biome (levels 4–6) + story (2026-12-02)
+
+**Monsters** (`shared/config/ice.ts`, AI in `shared/systems/ai/iceAI.ts`, rigs in `client/src/rig/rigs/ice.ts`)
+- Seven new behaviours: `roller` (Ice Pebble, 75 px/s), `puff` (Snow Puff: aura sets `PlayerState.slowTimer/slowAmount`, read by player movement), `dasher` (Ice Crystal: locked line, 210 px/s dash ≤ 0.55 s, 3 shards in a 50° fan aimed at the player), `charger` (Ice Cube: locked lane, 190 px/s, 150 once per charge, 1 s wall stun), `bouncer` (Rolling Snowball: reflects the axis that hit a wall), `turret` (Frost Eye: 6 frost leaves over 60°), `lobber` (Snowman: `EnemyState.lobX/lobY/lobTimer` — the landing shadow shows for the 0.7 s flight, 120 in a 20 px splash).
+- Dashes/charges are faster than the player, but they are not projectiles and are telegraphed 0.6 s along a locked line (same rule as the old bat dive). All projectiles ≤ 80 px/s. The audit script checks all of this.
+- Snowman spawns only in levels 4–5 (it has no other spawn rule). Level 5 = more waves (2–3), more enemies (5–7), HP ×1.15 and higher weights for Cube / Eye / Snowman / Crystal.
+- **Guardians:** the user asked that monsters reused as guardians look different from the earlier levels → `frost_eye_guardian`, `ice_crystal_guardian`, `ice_cube_guardian`: same behaviour, ×2 HP, own rigs (dark violet "black ice", gold rune + spiked crown). They never spawn in waves.
+- Ice tiles are now HD (snow floor, ice-block walls, glossy slippery patches); ice patches are also placed in the maze rooms.
+
+**Level 6 — Frozen Maze**
+- `LevelConfig.mazeRooms` (12): the generator lays out start → the arena (`boss` room, the start's only neighbour) → 12 small `maze` rooms → `final` room (the dead end farthest away, ≥ 6 rooms past the arena). Corridors are the normal straight ones between grid cells, so the maze is a branching tree with dead ends.
+- **Frost Acolyte** (`config/acolyte.ts`, `ai/acolyteAI.ts`): stage machine on `BossRuntime.stage` (0 shielded → 1 pistol → 2 maze flee → 3 waiting → 4 pistol → 5 room flee → 6 caught). His flee route is computed once (BFS over the room graph → door-to-door waypoints in `BossRuntime.path`, plain numbers so it serializes). `EnemyState.shielded` makes him un-hittable while guardians live. `EnemyConfig.surrenders` keeps him at ≥ 1 HP so he can never just die from damage — reaching 1 HP in stage 5 counts as "caught", as the request says.
+- RoomController: spawns the guardians around him, opens the arena when he flees, locks the final room only once he waits in it (so a player who finds it first is not locked in alone), and on his death opens everything and puts the portal where he fell.
+- He shoots an enemy copy of the Old Pistol: bursts of 3 (100 each, 80 px/s) after a 0.5 s muzzle-glow telegraph; strafes at 90 px; runs at 80 px/s (player 90).
+- Chase help: an arrow at the screen edge (UIScene) whenever he is fleeing and off screen; banners "He flees into the maze!" / "He is running away!".
+
+**Story + dialogue**
+- All text in `shared/config/story.ts` (Arabic + English, speaker names are first drafts); lore in `docs/STORY.md`. Shown by `DialogueScene` when a boss dies (the Acolyte "dies" right after being caught, so his line appears then; the game is paused under the box, so he is frozen kneeling).
+- Settings → Language: العربية (default) / English (`SaveData.settings.language`).
+- Font: **Cairo** bundled offline through `@fontsource/cairo` (weights 600/700, Arabic + Latin subsets as woff2 in the build); PreloadScene waits for it.
+- **RTL:** Phaser's own `rtl` text option draws nothing when the text resolution is above 1 (ours is 4 for HD), so the dialogue wraps every line in Unicode right-to-left embedding marks (U+202B … U+202C) instead; the browser then shapes and orders Arabic correctly, including "..." and "!".
+- Co-op: the dialogue pauses only locally for now; the plan is in PHASE2_REVIEW.md §2 item 9.
+- Not checked visually: the in-app browser pane was too narrow for readable screenshots, so the Arabic box was verified by measuring the rendered text (2 wrapped lines filling the box) — please look at it once on a real screen.

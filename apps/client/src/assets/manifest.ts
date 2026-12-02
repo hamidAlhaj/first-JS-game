@@ -28,6 +28,8 @@ export const TextureKeys = {
   BulletSeed: 'bullet_seed',
   BulletOrb: 'bullet_orb',
   BulletShockwave: 'bullet_shockwave',
+  BulletShard: 'bullet_shard',
+  BulletFrostLeaf: 'bullet_frost_leaf',
   // pickups & props
   Coin: 'pickup_coin',
   EnergyOrb: 'pickup_energy',
@@ -55,7 +57,7 @@ export type AssetFormat =
   | 'spritesheet';
 
 /** Which PIXEL placeholder drawing to use (only for the non-HD entries). */
-export type PlaceholderKind = 'boss' | 'tilesetIce' | 'tilesetForge';
+export type PlaceholderKind = 'boss' | 'tilesetForge';
 
 export interface TextureEntry {
   readonly key: TextureKey;
@@ -131,6 +133,8 @@ export const TEXTURE_MANIFEST: readonly TextureEntry[] = [
   hd(TextureKeys.BulletSeed, 'fx/bullet_seed.png', [8, 8], 'seedShot'),
   hd(TextureKeys.BulletOrb, 'fx/bullet_orb.png', [9, 9], 'orbGreen'),
   hd(TextureKeys.BulletShockwave, 'fx/bullet_shockwave.png', [9, 9], 'dustShot'),
+  hd(TextureKeys.BulletShard, 'fx/bullet_shard.png', [10, 6], 'shardShot'),
+  hd(TextureKeys.BulletFrostLeaf, 'fx/bullet_frost_leaf.png', [10, 7], 'frostLeafShot'),
 
   hd(TextureKeys.Coin, 'pickups/coin.png', [8, 8], 'coin'),
   hd(TextureKeys.EnergyOrb, 'pickups/energy_orb.png', [8, 8], 'energy'),
@@ -141,11 +145,8 @@ export const TEXTURE_MANIFEST: readonly TextureEntry[] = [
   // tileset frames: floor, floorAlt, wall, wallTop, hazard, barrier
   // Forest (levels 1–3): HD grass floor, log walls, hedge tops
   hd(TextureKeys.TilesForest, 'tiles/tiles_forest.png', [16, 16], 'tilesForest', TILESET_FRAMES, 'spritesheet'),
-  // Ice (levels 4–6, locked) — pixel placeholder until the Ice art arrives
-  // palette: [floor, floorAlt, wall, wallTop, hazard, barrier, accent, hazardDark]
-  pixel(TextureKeys.TilesIce, 'tiles/level2_ice.png', [16, 16], 'tilesetIce', [
-    '#7fa9c4', '#86b0ca', '#3e5c75', '#cfe3ef', '#c9ecff', '#c9a227', '#f4fbff', '#8fc3e0',
-  ], TILESET_FRAMES, 'spritesheet'),
+  // Ice (levels 4–6): HD snow floor, slippery ice patches, ice-block walls
+  hd(TextureKeys.TilesIce, 'tiles/tiles_ice.png', [16, 16], 'tilesIce', TILESET_FRAMES, 'spritesheet'),
   // Lava (levels 7–9) — pixel placeholder
   pixel(TextureKeys.TilesLava, 'tiles/level3_forge.png', [16, 16], 'tilesetForge', [
     '#3a1e1e', '#3d2020', '#1e0f0f', '#5e2a22', '#ff6a00', '#c9a227', '#ff8a2a', '#7a1f0a',

@@ -1,4 +1,6 @@
 import './phaserGlobal'; // must stay first: plugins below need the global
+import '@fontsource/cairo/600.css'; // bundled Arabic font (offline)
+import '@fontsource/cairo/700.css';
 import Phaser from 'phaser';
 import { RENDER_SCALE } from './config/display';
 import { gameConfig } from './config/gameConfig';

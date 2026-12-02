@@ -1,0 +1,316 @@
+{
+  "skeleton": {
+    "spine": "4.2.0",
+    "images": "./images/",
+    "hash": "ice_pebble"
+  },
+  "bones": [
+    {
+      "name": "root",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "body",
+      "parent": "root",
+      "x": 0,
+      "y": 40
+    }
+  ],
+  "slots": [
+    {
+      "name": "body",
+      "bone": "body",
+      "attachment": "body"
+    },
+    {
+      "name": "crack",
+      "bone": "body",
+      "attachment": "crack"
+    },
+    {
+      "name": "eye_back",
+      "bone": "body",
+      "attachment": "eye_back"
+    },
+    {
+      "name": "eye_front",
+      "bone": "body",
+      "attachment": "eye_front"
+    },
+    {
+      "name": "mouth",
+      "bone": "body",
+      "attachment": "mouth"
+    }
+  ],
+  "skins": [
+    {
+      "name": "default",
+      "attachments": {
+        "body": {
+          "body": {
+            "x": 0,
+            "y": 0,
+            "width": 82,
+            "height": 76
+          }
+        },
+        "crack": {
+          "crack": {
+            "x": 24,
+            "y": 22,
+            "width": 20,
+            "height": 20
+          }
+        },
+        "eye_back": {
+          "eye_back": {
+            "x": -12,
+            "y": 6,
+            "width": 12,
+            "height": 14
+          }
+        },
+        "eye_front": {
+          "eye_front": {
+            "x": 12,
+            "y": 6,
+            "width": 12,
+            "height": 14
+          }
+        },
+        "mouth": {
+          "mouth": {
+            "x": 0,
+            "y": -12,
+            "width": 12,
+            "height": 14
+          }
+        }
+      }
+    }
+  ],
+  "animations": {
+    "idle": {
+      "bones": {
+        "body": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 1,
+              "curve": [
+                0.21,
+                1,
+                0.29000000000000004,
+                1.04,
+                0.21,
+                1,
+                0.29000000000000004,
+                0.96
+              ]
+            },
+            {
+              "time": 0.5,
+              "x": 1.04,
+              "y": 0.96,
+              "curve": [
+                0.71,
+                1.04,
+                0.79,
+                1,
+                0.71,
+                0.96,
+                0.79,
+                1
+              ]
+            },
+            {
+              "time": 1,
+              "x": 1,
+              "y": 1
+            }
+          ]
+        }
+      }
+    },
+    "move": {
+      "bones": {
+        "body": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": -10
+            },
+            {
+              "time": 0.15,
+              "value": 10
+            },
+            {
+              "time": 0.3,
+              "value": -10
+            }
+          ],
+          "translate": [
+            {
+              "time": 0,
+              "x": 0,
+              "y": 0,
+              "curve": [
+                0.0315,
+                0,
+                0.0435,
+                0,
+                0.0315,
+                0,
+                0.0435,
+                5
+              ]
+            },
+            {
+              "time": 0.075,
+              "x": 0,
+              "y": 5,
+              "curve": [
+                0.1065,
+                0,
+                0.1185,
+                0,
+                0.1065,
+                5,
+                0.1185,
+                0
+              ]
+            },
+            {
+              "time": 0.15,
+              "x": 0,
+              "y": 0,
+              "curve": [
+                0.1815,
+                0,
+                0.1935,
+                0,
+                0.1815,
+                0,
+                0.1935,
+                5
+              ]
+            },
+            {
+              "time": 0.225,
+              "x": 0,
+              "y": 5,
+              "curve": [
+                0.2565,
+                0,
+                0.2685,
+                0,
+                0.2565,
+                5,
+                0.2685,
+                0
+              ]
+            },
+            {
+              "time": 0.3,
+              "x": 0,
+              "y": 0
+            }
+          ]
+        }
+      }
+    },
+    "death": {
+      "bones": {
+        "body": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 1,
+              "curve": [
+                0.126,
+                1,
+                0.174,
+                1.4,
+                0.126,
+                1,
+                0.174,
+                0.3
+              ]
+            },
+            {
+              "time": 0.3,
+              "x": 1.4,
+              "y": 0.3
+            }
+          ]
+        }
+      },
+      "slots": {
+        "body": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.35,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "eye_back": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.35,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "eye_front": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.35,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "mouth": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.35,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "crack": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.35,
+              "color": "ffffff00"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

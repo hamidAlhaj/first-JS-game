@@ -8,6 +8,7 @@ export const SceneKeys = {
   Game: 'GameScene',
   UI: 'UIScene',
   GameOver: 'GameOverScene',
+  Dialogue: 'DialogueScene',
 } as const;
 
 export type SceneKey = (typeof SceneKeys)[keyof typeof SceneKeys];

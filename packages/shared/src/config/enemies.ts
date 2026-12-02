@@ -1,6 +1,8 @@
 import type { BulletKind } from '../types/BulletState';
 import { BANANA_APE } from './ape';
+import { FROST_ACOLYTE } from './acolyte';
 import { GRAVEMAW } from './boss';
+import { ICE_ENEMIES } from './ice';
 import type { LevelNumber } from './levels';
 /**
  * Enemy definitions — docs/GAME_DESIGN.md is the source of truth for HP and behaviour.
@@ -115,7 +117,104 @@ export interface ApeAI {
   readonly behaviour: 'ape';
 }
 
-export type EnemyAIConfig = HopperAI | MineAI | ShooterAI | GolemAI | TreeAI | BossAI | ApeAI;
+/** Ice Pebble: rolls straight at the nearest player. */
+export interface RollerAI {
+  readonly behaviour: 'roller';
+  readonly speed: number;
+}
+
+/** Snow Puff: floats slowly toward the nearest player; its frost aura slows players inside it. */
+export interface PuffAI {
+  readonly behaviour: 'puff';
+  readonly speed: number;
+  readonly auraRadius: number;
+  /** Players inside the aura move at (1 - slow) of their speed. */
+  readonly slow: number;
+}
+
+/** Ice Crystal: line telegraph, straight dash, shatters into shards where it stops. */
+export interface DasherAI {
+  readonly behaviour: 'dasher';
+  readonly speed: number;
+  readonly preferredDistance: number;
+  readonly interval: number;
+  readonly windup: number;
+  readonly dashSpeed: number;
+  readonly dashTime: number;
+  readonly shards: number;
+  readonly shardSpreadDeg: number;
+  readonly shardSpeed: number;
+  readonly shardDamage: number;
+  readonly range: number;
+}
+
+/** Ice Cube: telegraph, then slides at the player; hits for `chargeDamage`; stunned when it hits a wall. */
+export interface ChargerAI {
+  readonly behaviour: 'charger';
+  readonly speed: number;
+  readonly interval: number;
+  readonly windup: number;
+  readonly chargeSpeed: number;
+  readonly chargeTime: number;
+  readonly chargeDamage: number;
+  readonly wallStun: number;
+  readonly range: number;
+}
+
+/** Rolling Snowball: rolls in straight lines and bounces off walls. */
+export interface BouncerAI {
+  readonly behaviour: 'bouncer';
+  readonly speed: number;
+}
+
+/** Frost Eye: rooted turret; the eye opens (telegraph), then an aimed spread of frost leaves. */
+export interface TurretAI {
+  readonly behaviour: 'turret';
+  readonly interval: number;
+  readonly windup: number;
+  readonly count: number;
+  readonly spreadDeg: number;
+  readonly bulletSpeed: number;
+  readonly bulletDamage: number;
+  readonly bulletKind: BulletKind;
+  readonly range: number;
+}
+
+/** Snowman: keeps its distance and lobs snowballs; the landing spot shows a shadow first. */
+export interface LobberAI {
+  readonly behaviour: 'lobber';
+  readonly speed: number;
+  readonly preferredDistance: number;
+  readonly interval: number;
+  readonly windup: number;
+  /** Flight time = how long the shadow shows before impact, s. */
+  readonly flightTime: number;
+  readonly maxRange: number;
+  readonly splashRadius: number;
+  readonly splashDamage: number;
+}
+
+/** Frost Acolyte (level 6) — numbers in config/acolyte.ts. */
+export interface AcolyteAI {
+  readonly behaviour: 'acolyte';
+}
+
+export type EnemyAIConfig =
+  | HopperAI
+  | MineAI
+  | ShooterAI
+  | GolemAI
+  | TreeAI
+  | BossAI
+  | ApeAI
+  | RollerAI
+  | PuffAI
+  | DasherAI
+  | ChargerAI
+  | BouncerAI
+  | TurretAI
+  | LobberAI
+  | AcolyteAI;
 
 export interface EnemyConfig {
   readonly id: string;
@@ -131,6 +230,8 @@ export interface EnemyConfig {
   readonly rooted?: boolean;
   /** Bosses ignore knockback and stuns. */
   readonly boss?: boolean;
+  /** Cannot be killed by damage: at 1 HP the AI lets it surrender (Frost Acolyte's last words). */
+  readonly surrenders?: boolean;
   readonly drops: DropTable;
   /** Level number → spawn rule. Missing level = never spawns there. */
   readonly spawn: Readonly<Partial<Record<LevelNumber, SpawnRule>>>;
@@ -260,10 +361,19 @@ export const ENEMIES: Readonly<Record<string, EnemyConfig>> = {
   [ANCIENT_TREE.id]: ANCIENT_TREE,
   [BANANA_APE.id]: BANANA_APE,
   [GRAVEMAW.id]: GRAVEMAW,
+  [FROST_ACOLYTE.id]: FROST_ACOLYTE,
+  ...Object.fromEntries(ICE_ENEMIES.map((e) => [e.id, e])),
 };
 
-/** Wave enemies (the wave picker and the debug spawner use these). */
-export const ENEMY_ROSTER: readonly string[] = [GRASS_MOUND.id, DIRT_MOUND.id, SAPLING.id, WOOD_GOLEM.id, ANCIENT_TREE.id];
+/** Wave enemies, all biomes (the wave picker and the debug spawner use these). */
+export const ENEMY_ROSTER: readonly string[] = [
+  GRASS_MOUND.id,
+  DIRT_MOUND.id,
+  SAPLING.id,
+  WOOD_GOLEM.id,
+  ANCIENT_TREE.id,
+  ...ICE_ENEMIES.filter((e) => !e.id.endsWith('_guardian')).map((e) => e.id),
+];
 
 /** Elite variant: stronger and richer. The chance per level is `eliteChance` in config/levels.ts. */
 export const ELITE = {

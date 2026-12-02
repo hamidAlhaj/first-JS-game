@@ -1,3 +1,4 @@
+import type { Language } from '../config/story';
 import { LEVEL_COUNT } from '../config/levels';
 
 export type JoystickSize = 'small' | 'medium' | 'large';
@@ -10,6 +11,8 @@ export interface Settings {
   joystickSize: JoystickSize;
   /** Graphics quality: 'hd' = 1920x1080, 'standard' = 1280x720 (weaker phones). */
   graphics: 'hd' | 'standard';
+  /** Story / dialogue language (default Arabic). */
+  language: Language;
 }
 
 /**
@@ -31,7 +34,7 @@ export interface SaveData {
 export type LevelKey = '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
 const LEVEL_KEYS: readonly LevelKey[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
-export const DEFAULT_SETTINGS: Settings = { soundVolume: 0.8, musicVolume: 0.6, joystickSize: 'medium', graphics: 'hd' };
+export const DEFAULT_SETTINGS: Settings = { soundVolume: 0.8, musicVolume: 0.6, joystickSize: 'medium', graphics: 'hd', language: 'ar' };
 
 export function createDefaultSave(): SaveData {
   return { version: 2, unlockedLevel: 1, bestTimes: {}, totalCoins: 0, settings: { ...DEFAULT_SETTINGS } };
@@ -64,6 +67,7 @@ export function sanitizeSave(raw: unknown): SaveData {
       musicVolume: num(s?.musicVolume, 0, 1, DEFAULT_SETTINGS.musicVolume),
       joystickSize: size === 'small' || size === 'medium' || size === 'large' ? size : DEFAULT_SETTINGS.joystickSize,
       graphics: s?.graphics === 'standard' ? 'standard' : 'hd',
+      language: s?.language === 'en' ? 'en' : 'ar',
     },
   };
 }

@@ -25,7 +25,10 @@ export type HdKind =
   | 'iconSwap'
   | 'joyBase'
   | 'joyThumb'
-  | 'tilesForest';
+  | 'tilesForest'
+  | 'tilesIce'
+  | 'shardShot'
+  | 'frostLeafShot';
 
 /** (painter, frame width, frame height, frame index) in master px. */
 export type HdDrawer = (p: HdPainter, w: number, h: number, frame: number) => void;
@@ -157,6 +160,79 @@ export const HD_DRAWERS: Readonly<Record<HdKind, HdDrawer>> = {
     p.lineWidth = 5;
     p.ellipse(w / 2, h / 2, w / 2 - 6, h / 2 - 6, '#e8ecf2', '#3a3f4a');
     p.shine(w * 0.38, h * 0.34, w * 0.14, h * 0.1, 0.7);
+  },
+  shardShot: (p, w, h) => {
+    p.glow(w / 2, h / 2, w / 2, '#bfeaff', 0.5);
+    p.lineWidth = 3;
+    p.poly([[6, h / 2], [w * 0.55, h * 0.2], [w - 6, h / 2], [w * 0.55, h * 0.8]], '#9fdcff', '#1f5f8a');
+    p.shine(w * 0.5, h * 0.4, 6, 2, 0.9);
+  },
+  frostLeafShot: (p, w, h) => {
+    p.glow(w / 2, h / 2, w / 2, '#9fe8ff', 0.4);
+    p.lineWidth = 3;
+    // spiky frost leaf (from the Frost Eye sketch)
+    p.poly([[4, h / 2], [w * 0.3, h * 0.2], [w * 0.4, h * 0.38], [w * 0.6, h * 0.12], [w * 0.7, h * 0.36], [w - 4, h / 2], [w * 0.7, h * 0.64], [w * 0.6, h * 0.88], [w * 0.4, h * 0.62], [w * 0.3, h * 0.8]], '#8fd8ff', '#1f5f8a');
+  },
+  // frames: 0 snow floor, 1 snow variant, 2 ice-block wall face, 3 wall top, 4 ice patch (slippery), 5 barrier
+  tilesIce: (p, w, h, frame) => {
+    const c = p.ctx;
+    const fill = (col: string | CanvasGradient): void => {
+      c.fillStyle = col;
+      c.fillRect(0, 0, w, h);
+    };
+    switch (frame) {
+      case 0:
+      case 1: {
+        const g = c.createLinearGradient(0, 0, w, h);
+        g.addColorStop(0, '#f2f8ff');
+        g.addColorStop(1, '#dce9f6');
+        fill(g);
+        let s = 11 + frame * 29;
+        const rnd = (): number => ((s = (s * 16807) % 2147483647) / 2147483647);
+        for (let i = 0; i < 7; i++) p.ellipse(rnd() * w, rnd() * h, 6 + rnd() * 8, 3 + rnd() * 3, '#c9dced', false);
+        if (frame === 1) for (let i = 0; i < 4; i++) p.shine(rnd() * w, rnd() * h, 2, 2, 0.9);
+        break;
+      }
+      case 2: {
+        // ice-block wall face: stacked translucent blocks
+        fill('#5d8fb8');
+        for (let r = 0; r < 2; r++) {
+          for (let k = -1; k < 2; k++) {
+            const x = k * (w / 2) + (r % 2) * (w / 4);
+            p.lineWidth = 3;
+            p.rrect(x + 2, r * (h / 2) + 2, w / 2 - 4, h / 2 - 4, 6, '#8ec3e8', '#2f5f86');
+            p.shine(x + w / 8, r * (h / 2) + h / 8, 6, 2, 0.7);
+          }
+        }
+        break;
+      }
+      case 3: {
+        fill('#4a7aa3');
+        p.lineWidth = 0;
+        for (const [x, y, r] of [[0.25, 0.3, 0.3], [0.72, 0.3, 0.28], [0.5, 0.75, 0.32]] as const) {
+          p.ellipse(w * x, h * y, w * r, h * r, '#6a9cc6', false);
+          p.ellipse(w * x - 4, h * y - 5, w * r * 0.5, h * r * 0.4, '#a9d4f2', false);
+        }
+        break;
+      }
+      case 4: {
+        // slippery ice patch: glossy blue with streaks
+        const g = c.createLinearGradient(0, 0, w, h);
+        g.addColorStop(0, '#bfe8ff');
+        g.addColorStop(0.5, '#8fd0f7');
+        g.addColorStop(1, '#a9dcfb');
+        fill(g);
+        p.stroke([[w * 0.1, h * 0.3], [w * 0.5, h * 0.1]], 3, 'rgba(255,255,255,0.8)');
+        p.stroke([[w * 0.4, h * 0.9], [w * 0.9, h * 0.55]], 3, 'rgba(255,255,255,0.6)');
+        break;
+      }
+      default: {
+        fill('#dce9f6');
+        p.lineWidth = 3;
+        for (const x of [0.2, 0.5, 0.8]) p.rrect(w * x - 7, 2, 14, h - 4, 6, '#9fdcff', '#2f5f86');
+        p.glow(w / 2, h / 2, w * 0.6, '#c9f2ff', 0.4);
+      }
+    }
   },
   // frames: 0 floor, 1 floor variant, 2 wall face, 3 wall top, 4 hazard (unused in the forest), 5 barrier
   tilesForest: (p, w, h, frame) => {

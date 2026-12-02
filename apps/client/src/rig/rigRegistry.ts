@@ -6,6 +6,19 @@ import { buildAlaaRig } from './rigs/alaa';
 import { buildApeRig } from './rigs/ape';
 import { buildAncientTreeRig, buildDirtMoundRig, buildGrassMoundRig, buildSaplingRig, buildWoodGolemRig } from './rigs/forest';
 import { RENDER_SCALE } from '../config/display';
+import {
+  buildAcolyteRig,
+  buildFrostEyeRig,
+  buildGuardianCrystalRig,
+  buildGuardianCubeRig,
+  buildGuardianEyeRig,
+  buildIceCrystalRig,
+  buildIceCubeRig,
+  buildIcePebbleRig,
+  buildRollingSnowballRig,
+  buildSnowmanRig,
+  buildSnowPuffRig,
+} from './rigs/ice';
 
 /**
  * Every puppet rig in the game. Rig name = enemy type id (or 'alaa').
@@ -23,6 +36,17 @@ const BUILDERS: Readonly<Record<string, () => RigDef>> = {
   wood_golem: buildWoodGolemRig,
   ancient_tree: buildAncientTreeRig,
   banana_ape: buildApeRig,
+  ice_pebble: buildIcePebbleRig,
+  snow_puff: buildSnowPuffRig,
+  ice_crystal: () => buildIceCrystalRig(),
+  ice_cube: () => buildIceCubeRig(),
+  rolling_snowball: buildRollingSnowballRig,
+  frost_eye: () => buildFrostEyeRig(),
+  snowman: buildSnowmanRig,
+  frost_eye_guardian: buildGuardianEyeRig,
+  ice_crystal_guardian: buildGuardianCrystalRig,
+  ice_cube_guardian: buildGuardianCubeRig,
+  frost_acolyte: buildAcolyteRig,
 };
 
 const REAL_PARTS = import.meta.glob('../assets/rigs/*/images/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;

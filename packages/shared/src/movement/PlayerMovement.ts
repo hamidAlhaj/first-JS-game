@@ -43,8 +43,10 @@ export function applyPlayerMovement(
   const startX = player.x;
   const startY = player.y;
   const box: Box = { x: player.x, y: player.y, halfW: hero.hitboxWidth / 2, halfH: hero.hitboxHeight / 2 };
-  let vx = mx * hero.speed;
-  let vy = my * hero.speed;
+  const speed = hero.speed * (player.slowTimer > 0 ? 1 - player.slowAmount : 1);
+  player.slowTimer = Math.max(0, player.slowTimer - dt);
+  let vx = mx * speed;
+  let vy = my * speed;
   if (tileAtPx(grid, player.x, player.y) === TileType.Ice) {
     // slippery: velocity eases toward the wanted one (keeps sliding when input stops)
     const k = 1 - Math.exp(-ICE.acceleration * dt);

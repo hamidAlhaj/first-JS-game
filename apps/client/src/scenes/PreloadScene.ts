@@ -33,7 +33,9 @@ export class PreloadScene extends Phaser.Scene {
     queueRealParts(this.load); // the artist's puppet parts that exist (src/assets/rigs/<rig>/images)
   }
 
-  create(): void {
+  async create(): Promise<void> {
+    // the bundled Cairo font (Arabic story text) must be loaded before Text objects measure it
+    await Promise.all([document.fonts.load('600 16px Cairo', 'أب'), document.fonts.load('700 16px Cairo', 'أب')]).catch(() => undefined);
     for (const entry of TEXTURE_MANIFEST) {
       // Skips keys that loaded from file; a file that failed to load falls back to its placeholder.
       createPlaceholderTexture(this.textures, entry);

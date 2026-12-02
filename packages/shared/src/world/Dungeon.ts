@@ -1,7 +1,8 @@
 import type { LevelNumber } from '../config/levels';
 import type { TileGrid } from './TileGrid';
 
-export type RoomType = 'start' | 'combat' | 'chest' | 'exit' | 'boss';
+/** maze / final: level 6 (icy maze rooms between the guardian arena and the final room). */
+export type RoomType = 'start' | 'combat' | 'chest' | 'exit' | 'boss' | 'maze' | 'final';
 export type Direction = 'n' | 's' | 'e' | 'w';
 
 /** Opening in a room's wall where a corridor connects; closed with Barrier tiles when locked. */

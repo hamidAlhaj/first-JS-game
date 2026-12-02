@@ -53,7 +53,15 @@ export class SettingsScene extends Phaser.Scene {
       this.time.delayedCall(150, () => window.location.reload());
     }, { width: 96, height: 18, fontSize: 9 });
 
-    const reset = new TextButton(this, GAME_WIDTH / 2, 206, 'RESET PROGRESS', () => {
+    // story language (dialogue); Arabic is the default
+    const langName = (): string => (SaveManager.settings.language === 'ar' ? 'العربية' : 'English');
+    label(this, 150, ROW_Y[2] + 52, 'Language / اللغة', { size: 10 }).setOrigin(0, 0.5);
+    const lang = new TextButton(this, 318, ROW_Y[2] + 52, langName(), () => {
+      SaveManager.updateSettings({ language: SaveManager.settings.language === 'ar' ? 'en' : 'ar' });
+      lang.setText(langName());
+    }, { width: 96, height: 18, fontSize: 9 });
+
+    const reset = new TextButton(this, GAME_WIDTH / 2, 214, 'RESET PROGRESS', () => {
       if (!this.resetArmed) {
         this.resetArmed = true;
         reset.setText('TAP AGAIN TO CONFIRM');

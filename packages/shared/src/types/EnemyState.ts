@@ -49,12 +49,18 @@ export interface EnemyState extends EntityState {
   contactTimer: number;
   /** Buried / hidden (Dirt Mound mine): cannot be hit, targeted or touched, and does not hold a room shut. */
   hidden: boolean;
+  /** Behind a frost shield (Frost Acolyte while his guardians live): cannot be hit or targeted. */
+  shielded: boolean;
+  /** Snowman lob in flight: landing point and seconds until impact (0 = none). */
+  lobX: number;
+  lobY: number;
+  lobTimer: number;
   /** Boss-only state machine data (null for normal enemies). */
   boss: BossRuntime | null;
 }
 
-/** Gravemaw: slam, spray, spiral, charge. Banana Ape: punch, pound, draw (phase change), swing. */
-export type BossAttack = 'slam' | 'spray' | 'spiral' | 'charge' | 'punch' | 'pound' | 'draw' | 'swing';
+/** Gravemaw: slam, spray, spiral, charge. Banana Ape: punch, pound, draw (phase change), swing. Frost Acolyte: flee, caught. */
+export type BossAttack = 'slam' | 'spray' | 'spiral' | 'charge' | 'punch' | 'pound' | 'draw' | 'swing' | 'flee' | 'caught';
 
 /** Serializable boss state (Gravemaw, Banana Ape). */
 export interface BossRuntime {
@@ -70,6 +76,10 @@ export interface BossRuntime {
   angle: number;
   /** Set when a Charge ended against a wall (stunned damage window). */
   hitWall: boolean;
+  /** Multi-stage bosses (Frost Acolyte): current stage, see config/acolyte.ts. */
+  stage: number;
+  /** Flee route as flat [x0, y0, x1, y1, ...] waypoints (Frost Acolyte). */
+  path: number[];
 }
 
 export interface EnemySpawnOptions {
@@ -119,8 +129,12 @@ export function createEnemyState(
     stunTimer: 0,
     contactTimer: 0,
     hidden: config.ai.behaviour === 'mine',
+    shielded: false,
+    lobX: 0,
+    lobY: 0,
+    lobTimer: 0,
     boss: config.boss
-      ? { phase: 1, attack: null, lastAttack: null, step: 0, timer: 0, targetX: x, targetY: y, angle: 0, hitWall: false }
+      ? { phase: 1, attack: null, lastAttack: null, step: 0, timer: 0, targetX: x, targetY: y, angle: 0, hitWall: false, stage: 0, path: [] }
       : null,
   };
 }
@@ -134,5 +148,5 @@ function hashId(id: string): number {
 
 /** Can be hit, targeted and auto-aimed at (alive and not buried). */
 export function isHittable(e: EnemyState): boolean {
-  return e.state === 'alive' && !e.hidden;
+  return e.state === 'alive' && !e.hidden && !e.shielded;
 }

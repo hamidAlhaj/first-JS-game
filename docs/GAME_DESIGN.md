@@ -58,9 +58,21 @@ Shown as HD puppets (temporary art drawn in code until the artist's part PNGs ar
 Enemies drop: blue energy orbs (always 1–3), coins (50%), small potion (5%). Golem and Tree drop more.
 Elite version (from L2, 5%): 2× HP, tinted, bigger, drops more.
 
-### Ice (levels 4–6) and Lava (levels 7–8)
-**Coming soon** — locked in level select until our artist sends their monsters. Their tilesets and
-hazards (slippery ice, lava 100/s) stay in the code, ready.
+### Ice (levels 4–6) — designs from our artist (`art-source/sketches/ice/`, refs `art-source/enemies/ice/`)
+HD puppets drawn close to the sketches. Levels 4 and 5 mix all seven; level 5 has more waves and more of the strong ones.
+
+| Monster | HP | Behaviour | Appears in |
+|---|---|---|---|
+| Ice Pebble | 400 | Small rough rock with a surprised face. Rolls straight at the nearest player (75 px/s, slower than you). Contact 100. | L4, L5 |
+| Snow Puff | 700 | Fluffy cloud with almond eyes, round nose and a wide grin. Floats slowly toward you; its **frost aura (radius 40 px) slows players by 40%** while inside. Contact 100. | L4, L5 |
+| Ice Crystal | 800 | Diamond with an inner diamond. **0.6 s line telegraph**, then dashes straight along it; where it stops it **shatters 3 shards** at you (100 each). | L4, L5 |
+| Ice Cube | 1200 | Square ice block, **no face, a notch on its left side**. **0.6 s telegraph** (lane shown), then slides at you (**150**); **stunned 1 s** if it hits a wall. | L4, L5 |
+| Rolling Snowball | 600 | Snowball with eyes and a carrot nose. Rolls in straight lines, **bouncing off walls**. Contact 100. | L4, L5 |
+| Frost Eye | 1400 | Rooted spiky ice crown with **one big eye and a toothy mouth**. **Eye opens 0.5 s**, then an aimed spread of **6 frost leaves** (100 each). | L4, L5 |
+| Snowman | 1100 | Keeps its distance and **lobs snowballs in an arc**; the landing spot shows a **shadow 0.7 s** before impact (**120** splash). **Only in levels 4 and 5.** | L4, L5 |
+
+### Lava (levels 7–8)
+**Coming soon** — locked in level select until our artist sends its monsters. Tiles and lava hazard stay in the code.
 
 ### Fairness rules (apply to every enemy and boss, now and later)
 1. **Enemy projectiles are slower than the player** (player 90 px/s; enemy bullets at most 85 px/s, enforced in code).
@@ -80,19 +92,21 @@ Each level is generated from a seed: a grid of rooms connected by corridors. Dif
 | 1 | Forest | Whispering Wood | 3 + 1 | 1 | 3–4 | 1.00 | 0% | Grass Mound, Dirt Mound, Sapling | portal |
 | 2 | Forest | Deep Wood | 4 + 1 | 1–2 | 3–5 | 1.10 | 5% | all 5 Forest monsters | portal |
 | 3 | Forest | Ape's Clearing | **start room + boss arena only** | — | — | — | — | — | **Banana Ape**, alone |
-| 4–8 | Ice / Lava | Frozen Halls I–III, Ember Forge I–II | | | | | | | **LOCKED — "Coming soon"** |
+| 4 | Ice | Frozen Halls I | 4 + 1 | 1–2 | 4–6 | 1.00 | 8% | all 7 Ice monsters | portal |
+| 5 | Ice | Frozen Halls II | 5 + 1 | 2–3 | 5–7 | 1.15 | 10% | all 7, strong ones more often | portal |
+| 6 | Ice | Frozen Maze | **start → guardian arena → maze of 12 small icy rooms → final room** | — | — | — | — | 3 guardians | **Frost Acolyte** |
+| 7–8 | Lava | Ember Forge I–II | | | | | | | **LOCKED — "Coming soon"** |
 | 9 | Lava | Ember Forge III | **start room + boss arena only** | — | — | — | — | — | **Gravemaw**, alone |
 
 - Level 9 is **always playable from level select** as a test of the final boss.
-- A run continues to the next level through the portal; when the next level is locked (after level 3
-  today), the run ends in victory ("The Forest is cleared! More levels coming soon.").
-- The numbers for levels 4–8 (rooms, waves, HP ×1.2–1.6, elites 8–14%) stay in `shared/config/levels.ts`
-  for when their monsters arrive.
+- A run continues to the next level through the portal; when the next level is locked (after level 6
+  today), the run ends in victory ("More levels coming soon").
+- The numbers for levels 7–8 stay in `shared/config/levels.ts` for when their monsters arrive.
 
 | Biome | Look | Hazard |
 |---|---|---|
 | Forest | HD: grass floor, log walls, hedge tops | none |
-| Ice | icy blue, white (pixel placeholder) | slippery ice tiles |
+| Ice | HD: snow floor, ice-block walls, glossy ice patches | slippery ice patches (combat and maze rooms) |
 | Lava | dark red, orange lava cracks (pixel placeholder) | lava tiles (100 damage/s) |
 
 Room rules (Soul-Knight-like): when the player enters a combat room, doors close (barrier), enemies spawn with a short spawn effect, doors open when all waves are cleared and a small reward drops. Chest room: 1 chest with a random pickup. A minimap (top-right) shows visited rooms.
@@ -111,6 +125,14 @@ HP **18000**, contact 100. Beatable with the pistol and the sword.
   - *Ground Pound* continues, slightly faster (0.6 s shadow). He walks 15% faster.
 - Death: he topples; coins rain; portal.
 
+### Frost Acolyte (level 6)
+A **weak human mage** (artist's sketch `i8_ice_boss_mage`: brown hair, blue jumpsuit, frost swirl in his hand), HP **6000**.
+- **Guardian arena:** three guardians protect him — **Guardian Eye, Guardian Crystal, Guardian Cube** (the Frost Eye, Ice Crystal and Ice Cube with **×2 HP** and their **own look**: dark violet "black ice", gold runes and a spiked crown, so they never look like the level 4–5 monsters). He stands behind a **frost shield** and **cannot be hit** until all three are dead.
+- **Pistol:** then he fights with the **same weapon as the player** — an enemy Old Pistol: bursts of 3 shots (100 each, normal enemy bullet speed), the muzzle glows **0.5 s** before each burst; he keeps his distance and keeps shooting.
+- **75% HP → he flees into the maze.** The arena opens; he runs through the icy corridors and rooms (80 px/s, slightly slower than you). An **arrow at the screen edge** points to him while he is off screen.
+- **Final room:** when you reach it, the **doors lock** and he fights again with the pistol.
+- **25% HP → he flees again** inside the final room. When you **catch him** (touch him, or bring him to his last HP — he cannot die from damage) he stops, says his **last words**, then dies. Portal in the final room.
+
 ### Gravemaw, the Rust Colossus (level 9)
 Original design — **do not base it on any existing character**. A huge rusted iron golem (current crimson sprite, 48×48 at game size).
 
@@ -122,6 +144,12 @@ Original design — **do not base it on any existing character**. A huge rusted 
   - *Spiral Burst:* rotating spiral of bullets for 3 s, fired in bursts so the arms have gaps.
   - *Charge:* telegraphed dash across the room, stuns itself 1.5 s if it hits a wall (damage window).
 - Death: big explosion, coins rain, portal → Victory screen.
+
+## Story
+The full lore is in **docs/STORY.md**; every line of text lives in `packages/shared/src/config/story.ts`.
+- **Dialogue box** at the bottom: speaker name, typewriter text, **tap / click / Space to continue**; the game is paused while it shows.
+- **Language** setting (Settings → Language): **العربية** (default) or English. Arabic is drawn right-to-left with the bundled offline **Cairo** font.
+- Bosses say their last words when they die (the Frost Acolyte when he is caught).
 
 ## Economy & save (Phase 1)
 - Coins collected per run (shown top-right). Nothing to buy yet — keep the system ready.

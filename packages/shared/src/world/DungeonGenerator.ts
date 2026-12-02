@@ -30,12 +30,19 @@ const DIRS: readonly { dir: Direction; dx: number; dy: number; opposite: Directi
 export class DungeonGenerator {
   generate(seed: string, level: LevelNumber): Dungeon {
     const cfg = getLevel(level);
-    const roomCount = 1 + cfg.combatRooms + cfg.chestRooms + 1;
+    const maze = cfg.mazeRooms > 0;
+    // maze: start + arena + maze rooms + final room
+    const roomCount = maze ? 3 + cfg.mazeRooms : 1 + cfg.combatRooms + cfg.chestRooms + 1;
     const rng = new SeededRng(`${seed}#L${level}`);
     const size = Math.ceil(Math.sqrt(roomCount)) + DUNGEON.layoutPadding;
 
     for (let attempt = 0; attempt < DUNGEON.maxAttempts; attempt++) {
-      const layout = this.growLayout(rng, size, roomCount);
+      const layout = this.growLayout(rng, size, roomCount, maze ? 1 : 4);
+      if (maze) {
+        const mazeTypes = this.assignMazeTypes(layout);
+        if (!mazeTypes) continue;
+        return this.build(rng, seed, level, layout, mazeTypes, 0, 0, cfg.hazard);
+      }
       const types = this.assignTypes(rng, layout, cfg.chestRooms, cfg.end === 'boss' ? 'boss' : 'exit', Math.min(DUNGEON.minEndDepth, roomCount - 1));
       if (!types) continue;
       return this.build(rng, seed, level, layout, types, cfg.wavesMin, cfg.wavesMax, cfg.hazard);
@@ -44,7 +51,7 @@ export class DungeonGenerator {
   }
 
   /** Random tree growth from the centre cell. Returns cells and parent links (tree edges). */
-  private growLayout(rng: SeededRng, size: number, count: number): { cells: Cell[]; edges: [number, number][] } {
+  private growLayout(rng: SeededRng, size: number, count: number, startDegreeMax: number): { cells: Cell[]; edges: [number, number][] } {
     const start = Math.floor(size / 2);
     const cells: Cell[] = [{ gx: start, gy: start }];
     const edges: [number, number][] = [];
@@ -56,6 +63,7 @@ export class DungeonGenerator {
       const base = cells[from];
       if (!base) continue;
       const degree = edges.filter(([a, b]) => a === from || b === from).length;
+      if (from === 0 && degree >= startDegreeMax) continue;
       if (degree >= 3 && rng.chance(0.8)) continue;
       const d = rng.pick(DIRS);
       const gx = base.gx + d.dx;
@@ -66,6 +74,45 @@ export class DungeonGenerator {
       edges.push([from, cells.length - 1]);
     }
     return { cells, edges };
+  }
+
+  /**
+   * Maze level: start = cell 0, the guardian arena ('boss') = its only neighbour, the final room =
+   * the dead end farthest from the arena, every other room a small 'maze' room.
+   */
+  private assignMazeTypes(layout: { cells: Cell[]; edges: [number, number][] }): RoomType[] | null {
+    const n = layout.cells.length;
+    const depth = this.depths(n, layout.edges);
+    let final = -1;
+    for (let i = 2; i < n; i++) if (final < 0 || (depth[i] ?? 0) > (depth[final] ?? 0)) final = i;
+    if (final < 0 || (depth[final] ?? 0) - 1 < DUNGEON.mazeMinDepth) return null;
+    const types = new Array<RoomType>(n).fill('maze');
+    types[0] = 'start';
+    types[1] = 'boss';
+    types[final] = 'final';
+    return types;
+  }
+
+  /** Rooms' distance (in rooms) from the start room. */
+  private depths(n: number, edges: readonly [number, number][]): number[] {
+    const adj: number[][] = Array.from({ length: n }, () => []);
+    for (const [a, b] of edges) {
+      adj[a]?.push(b);
+      adj[b]?.push(a);
+    }
+    const depth = new Array<number>(n).fill(-1);
+    depth[0] = 0;
+    const queue = [0];
+    while (queue.length) {
+      const i = queue.shift() as number;
+      for (const j of adj[i] ?? []) {
+        if (depth[j] === -1) {
+          depth[j] = (depth[i] ?? 0) + 1;
+          queue.push(j);
+        }
+      }
+    }
+    return depth;
   }
 
   /** start = cell 0; end room = farthest dead end; chests on other dead ends where possible. */
@@ -159,7 +206,7 @@ export class DungeonGenerator {
       if (ra && rb) this.connect(grid, ra, rb);
     }
     for (const r of rooms) if (r.type === 'combat') this.addPillars(rng, grid, r);
-    if (hazard !== 'none') for (const r of rooms) if (r.type === 'combat') this.addHazards(rng, grid, r, hazard);
+    if (hazard !== 'none') for (const r of rooms) if (r.type === 'combat' || r.type === 'maze') this.addHazards(rng, grid, r, hazard);
 
     const start = rooms[0];
     return { seed, level, grid, rooms, startRoomId: start?.id ?? 'room_0', layoutW, layoutH };

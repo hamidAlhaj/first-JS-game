@@ -6,7 +6,9 @@ import {
   DungeonGenerator,
   FixedTimestep,
   HERO_ALAA,
+  ACOLYTE,
   APE,
+  BOSS_LAST_WORDS,
   nextPlayableLevel,
   LOGIC_HZ,
   JUICE,
@@ -39,6 +41,7 @@ import { TickScheduler } from '../systems/TickScheduler';
 import { BulletViews } from '../views/BulletViews';
 import { CombatEffects } from '../views/CombatEffects';
 import { BossView } from '../views/BossView';
+import { AcolyteView } from '../views/AcolyteView';
 import { ApeView } from '../views/ApeView';
 import { EnemyView } from '../views/EnemyView';
 import type { EnemyLikeView } from '../views/EnemyLikeView';
@@ -50,6 +53,7 @@ import { SkillEffects } from '../views/SkillEffects';
 import { TileGridRenderer } from '../views/RoomRenderer';
 import { DebugTools } from '../debug/DebugTools';
 import { SceneKeys } from './SceneKeys';
+import type { DialogueSceneData } from './DialogueScene';
 import type { GameOverData } from './GameOverScene';
 import type { UISceneData } from './UIScene';
 import type { PauseSceneData } from './PauseScene';
@@ -133,6 +137,8 @@ export class GameScene extends Phaser.Scene {
   /** Run time carried from earlier levels, s. */
   private timeOffset = 0;
   private ending = false;
+  /** A story dialogue is open (the game is paused under it). */
+  private inDialogue = false;
   private currentRoomId: string | null = null;
   private initData: GameSceneData = {};
   private startLevel = 1;
@@ -407,6 +413,9 @@ export class GameScene extends Phaser.Scene {
           // Banana Ape lands: dust + screen shake
           this.effects.slamDust(e.x, e.y, APE.pound.radius);
           this.cameras.main.shake(260, 0.012);
+        } else if (e.stage === 'release' && e.attack === 'flee') {
+          const maze = (this.world.enemies.get(e.enemyId)?.boss?.stage ?? 0) === 2;
+          this.game.events.emit(GameEvents.Banner, maze ? 'He flees into the maze!' : 'He is running away!', maze ? 'follow the arrow' : 'catch him', '#9fdcff');
         } else if (e.stage === 'release' && (e.attack === 'punch' || e.attack === 'swing')) {
           this.cameras.main.shake(90, 0.004);
         } else if (e.stage === 'wall') {
@@ -418,6 +427,7 @@ export class GameScene extends Phaser.Scene {
         this.cameras.main.shake(500, 0.012);
         this.cameras.main.flash(250, 255, 255, 255);
         this.game.events.emit(GameEvents.Banner, `${this.bossProfile.name} defeated!`, 'step into the portal', '#ffd54a');
+        this.showStory(e.enemyId);
         break;
       case 'skillStarted':
         this.cameras.main.shake(60, 0.002);
@@ -498,6 +508,21 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
+  /**
+   * The fleeing Frost Acolyte when he is off screen: direction from the screen centre (radians),
+   * for the UI arrow. null when there is nothing to point at.
+   */
+  get chaseArrow(): number | null {
+    for (const e of this.world.enemies.values()) {
+      const stage = e.boss?.stage ?? 0;
+      if (e.typeId !== ACOLYTE.id || e.state !== 'alive' || stage < 2 || stage > 5) continue;
+      const view = this.cameras.main.worldView;
+      if (view.contains(e.x, e.y)) return null;
+      return Math.atan2(e.y - view.centerY, e.x - view.centerX);
+    }
+    return null;
+  }
+
   /** Skill cooldown for the HUD: seconds left and the full cooldown. */
   get skillCooldown(): { left: number; total: number } {
     const p = this.localPlayer;
@@ -530,6 +555,7 @@ export class GameScene extends Phaser.Scene {
       if (this.enemyViews.has(enemy.id)) continue;
       let view: EnemyLikeView;
       if (enemy.typeId === APE.id) view = new ApeView(this, enemy);
+      else if (enemy.typeId === ACOLYTE.id) view = new AcolyteView(this, enemy);
       else if (enemy.boss) view = new BossView(this, enemy, this.world.grid);
       else view = new EnemyView(this, enemy);
       this.enemyViews.set(enemy.id, view);
@@ -609,8 +635,34 @@ export class GameScene extends Phaser.Scene {
   // ---- pause ----
 
   /** Freeze the game and show Resume / Restart / Quit. */
+  /** A boss's last words (shared/config/story.ts): dialogue box, game paused until it closes. */
+  private showStory(bossEnemyId: string): void {
+    const typeId = this.world.enemies.get(bossEnemyId)?.typeId ?? this.level.boss ?? '';
+    const line = BOSS_LAST_WORDS[typeId];
+    if (!line) return;
+    // shown on the next frame, after this logic step finished
+    this.time.delayedCall(0, () => {
+      if (this.paused || !this.scene.isActive()) return;
+      this.paused = true;
+      this.inDialogue = true;
+      this.scene.pause();
+      this.scene.pause(SceneKeys.UI);
+      const data: DialogueSceneData = {
+        lines: [line],
+        onDone: () => {
+          this.inDialogue = false;
+          this.paused = false;
+          this.scene.resume();
+          this.scene.resume(SceneKeys.UI);
+        },
+      };
+      this.scene.launch(SceneKeys.Dialogue, data);
+      this.scene.bringToTop(SceneKeys.Dialogue);
+    });
+  }
+
   pauseGame(): void {
-    if (this.paused || this.ending || !this.scene.isActive()) return;
+    if (this.paused || this.ending || !this.scene.isActive() || this.inDialogue) return;
     this.paused = true;
     this.scene.pause();
     this.scene.pause(SceneKeys.UI);

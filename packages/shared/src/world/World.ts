@@ -61,7 +61,7 @@ export function createDungeonWorld(dungeon: Dungeon, gameplaySeed: number | stri
     world.rooms.set(room.id, {
       roomId: room.id,
       visited: false,
-      phase: room.type === 'combat' || room.type === 'boss' ? 'idle' : 'cleared',
+      phase: room.type === 'combat' || room.type === 'boss' || room.type === 'final' ? 'idle' : 'cleared',
       wave: 0,
       waveTimer: 0,
       enemyIds: [],

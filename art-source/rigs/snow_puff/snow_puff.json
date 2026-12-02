@@ -1,0 +1,346 @@
+{
+  "skeleton": {
+    "spine": "4.2.0",
+    "images": "./images/",
+    "hash": "snow_puff"
+  },
+  "bones": [
+    {
+      "name": "root",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "body",
+      "parent": "root",
+      "x": 0,
+      "y": 60
+    },
+    {
+      "name": "aura",
+      "parent": "root",
+      "x": 0,
+      "y": 60
+    }
+  ],
+  "slots": [
+    {
+      "name": "aura",
+      "bone": "aura",
+      "attachment": "aura"
+    },
+    {
+      "name": "body",
+      "bone": "body",
+      "attachment": "body"
+    },
+    {
+      "name": "eye_back",
+      "bone": "body",
+      "attachment": "eye_back"
+    },
+    {
+      "name": "eye_front",
+      "bone": "body",
+      "attachment": "eye_front"
+    },
+    {
+      "name": "nose",
+      "bone": "body",
+      "attachment": "nose"
+    },
+    {
+      "name": "mouth",
+      "bone": "body",
+      "attachment": "mouth"
+    }
+  ],
+  "skins": [
+    {
+      "name": "default",
+      "attachments": {
+        "aura": {
+          "aura": {
+            "x": 0,
+            "y": 0,
+            "width": 640,
+            "height": 640
+          }
+        },
+        "body": {
+          "body": {
+            "x": 0,
+            "y": 0,
+            "width": 124,
+            "height": 104
+          }
+        },
+        "eye_back": {
+          "eye_back": {
+            "x": -20,
+            "y": 12,
+            "width": 16,
+            "height": 26
+          }
+        },
+        "eye_front": {
+          "eye_front": {
+            "x": 20,
+            "y": 12,
+            "width": 16,
+            "height": 26
+          }
+        },
+        "nose": {
+          "nose": {
+            "x": 0,
+            "y": 0,
+            "width": 14,
+            "height": 14
+          }
+        },
+        "mouth": {
+          "mouth": {
+            "x": 0,
+            "y": -20,
+            "width": 72,
+            "height": 26
+          }
+        }
+      }
+    }
+  ],
+  "animations": {
+    "idle": {
+      "bones": {
+        "body": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0,
+              "y": 0,
+              "curve": [
+                0.378,
+                0,
+                0.522,
+                0,
+                0.378,
+                0,
+                0.522,
+                10
+              ]
+            },
+            {
+              "time": 0.9,
+              "x": 0,
+              "y": 10,
+              "curve": [
+                1.278,
+                0,
+                1.4220000000000002,
+                0,
+                1.278,
+                10,
+                1.4220000000000002,
+                0
+              ]
+            },
+            {
+              "time": 1.8,
+              "x": 0,
+              "y": 0
+            }
+          ],
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 1,
+              "curve": [
+                0.378,
+                1,
+                0.522,
+                1.04,
+                0.378,
+                1,
+                0.522,
+                0.97
+              ]
+            },
+            {
+              "time": 0.9,
+              "x": 1.04,
+              "y": 0.97,
+              "curve": [
+                1.278,
+                1.04,
+                1.4220000000000002,
+                1,
+                1.278,
+                0.97,
+                1.4220000000000002,
+                1
+              ]
+            },
+            {
+              "time": 1.8,
+              "x": 1,
+              "y": 1
+            }
+          ]
+        },
+        "aura": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 1.8,
+              "value": -60
+            }
+          ],
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 1,
+              "curve": [
+                0.378,
+                1,
+                0.522,
+                1.04,
+                0.378,
+                1,
+                0.522,
+                1.04
+              ]
+            },
+            {
+              "time": 0.9,
+              "x": 1.04,
+              "y": 1.04,
+              "curve": [
+                1.278,
+                1.04,
+                1.4220000000000002,
+                1,
+                1.278,
+                1.04,
+                1.4220000000000002,
+                1
+              ]
+            },
+            {
+              "time": 1.8,
+              "x": 1,
+              "y": 1
+            }
+          ]
+        }
+      }
+    },
+    "death": {
+      "bones": {
+        "body": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 1,
+              "curve": [
+                0.168,
+                1,
+                0.232,
+                1.4,
+                0.168,
+                1,
+                0.232,
+                1.4
+              ]
+            },
+            {
+              "time": 0.4,
+              "x": 1.4,
+              "y": 1.4
+            }
+          ]
+        }
+      },
+      "slots": {
+        "aura": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.4,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "body": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.4,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "eye_back": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.4,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "eye_front": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.4,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "nose": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.4,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "mouth": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.4,
+              "color": "ffffff00"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

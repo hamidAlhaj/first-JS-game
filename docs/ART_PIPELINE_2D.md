@@ -125,7 +125,7 @@ apps/client/src/assets/rigs/<rig>/images/<image>.png   ← DROP THE REAL PARTS H
 `apps/client/src/assets/rigs/<rig>/images/` (e.g. `alaa/images/head.png`). Vite picks it up at build
 time and it replaces the drawn placeholder; it is scaled to the listed size, so masters at 8 px per
 logic unit fit exactly. Parts without a PNG keep their placeholder. **No code changes.**
-`<rig>` = `alaa`, `grass_mound`, `dirt_mound`, `sapling`, `wood_golem`, `ancient_tree`, `banana_ape`.
+`<rig>` = `alaa`, `grass_mound`, `dirt_mound`, `sapling`, `wood_golem`, `ancient_tree`, `banana_ape`, `ice_pebble`, `snow_puff`, `ice_crystal`, `ice_cube`, `rolling_snowball`, `frost_eye`, `snowman`, `frost_eye_guardian`, `ice_crystal_guardian`, `ice_cube_guardian`, `frost_acolyte`.
 Today the rigs live in code (`apps/client/src/rig/rigs/*.ts`, written in rest-pose coordinates);
 an atlas packer comes with step A3/A8.
 
@@ -303,7 +303,132 @@ Phase 1 shows `banana_back` (on his back); from the Banana Draw on, `banana_held
 
 Animations: `idle` · `walk` · `punch_windup` · `punch` · `pound_air` · `pound_land` · `banana_draw` · `swing_windup` · `swing` · `death`
 
-### 6.8 Gravemaw — level 9 boss (LATER: still a sprite today; master 384 × 384, from your crimson armored design)
+### 6.8a Ice Pebble (rough octagon rock, two eyes, "o" mouth, crack top-right)
+
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `body` | body | body | 0, 40 | root | 82 × 76 |
+| `crack` | crack | body | 0, 40 | root | 20 × 20 |
+| `eye_back` | eye_back | body | 0, 40 | root | 12 × 14 |
+| `eye_front` | eye_front | body | 0, 40 | root | 12 × 14 |
+| `mouth` | mouth | body | 0, 40 | root | 12 × 14 |
+
+Animations: `idle` · `move` · `death`
+
+### 6.8b Snow Puff (fluffy cloud: almond eyes, round nose, wide grin; frost aura = the 40 px slow zone)
+
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `aura` | aura | aura | 0, 60 | root | 640 × 640 |
+| `body` | body | body | 0, 60 | root | 124 × 104 |
+| `eye_back` | eye_back | body | 0, 60 | root | 16 × 26 |
+| `eye_front` | eye_front | body | 0, 60 | root | 16 × 26 |
+| `nose` | nose | body | 0, 60 | root | 14 × 14 |
+| `mouth` | mouth | body | 0, 60 | root | 72 × 26 |
+
+Animations: `idle` · `death`
+
+### 6.8c Ice Crystal (diamond with an inner diamond, 3 shards below)
+
+`rune` is empty on the normal crystal; the guardian version draws its gold crown/rune there.
+
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `shard_1` | shard_1 | shards | 0, 18 | crystal | 22 × 20 |
+| `shard_2` | shard_2 | shards | 0, 18 | crystal | 22 × 20 |
+| `shard_3` | shard_3 | shards | 0, 18 | crystal | 22 × 20 |
+| `crystal` | crystal | crystal | 0, 70 | root | 84 × 116 |
+| `rune` | rune | crystal | 0, 70 | root | 84 × 116 |
+
+Animations: `idle` · `windup` · `dash` · `death`
+
+### 6.8d Ice Cube (square block, NO face, notch on its left side)
+
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `cube` | cube | cube | 0, 0 | root | 124 × 108 |
+| `rune` | rune | cube | 0, 0 | root | 124 × 108 |
+
+Animations: `idle` · `move` · `windup` · `charge` · `stunned` · `death`
+
+### 6.8e Rolling Snowball (eyes, carrot nose, mouth dots)
+
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `ball` | ball | ball | 0, 56 | root | 112 × 112 |
+| `face` | face | face | 6, 60 | ball | 70 × 50 |
+| `nose` | nose | face | 6, 60 | ball | 46 × 14 |
+
+Animations: `idle` · `move` · `death`
+
+### 6.8f Frost Eye (spiky ice crown: ONE big eye + toothy mouth, 6 frost leaves around)
+
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `frost_leaf_1` | frost_leaf_1 | frost_leaf_1 | -72, 150 | shell | 40 × 34 |
+| `frost_leaf_2` | frost_leaf_2 | frost_leaf_2 | -82, 100 | shell | 40 × 34 |
+| `frost_leaf_3` | frost_leaf_3 | frost_leaf_3 | -72, 50 | shell | 40 × 34 |
+| `frost_leaf_4` | frost_leaf_4 | frost_leaf_4 | 72, 150 | shell | 40 × 34 |
+| `frost_leaf_5` | frost_leaf_5 | frost_leaf_5 | 82, 100 | shell | 40 × 34 |
+| `frost_leaf_6` | frost_leaf_6 | frost_leaf_6 | 72, 50 | shell | 40 × 34 |
+| `shell` | shell | shell | 0, 90 | root | 130 × 196 |
+| `eye_closed` | eye | eye | 0, 110 | shell | 44 × 64 |
+| `eye_open` *(alt)* | eye | eye | 0, 110 | shell | 44 × 64 |
+| `mouth` | mouth | mouth | 0, 58 | shell | 64 × 22 |
+| `rune` | rune | shell | 0, 90 | root | 130 × 196 |
+
+Animations: `idle` · `windup` · `attack` · `death`
+
+### 6.8g Snowman (two snow balls + head, stick arms, carrot, bow tie, buttons)
+
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `arm_back` | arm_back | arm_back | -30, 130 | ball_middle | 44 × 40 |
+| `ball_bottom` | ball_bottom | ball_bottom | 0, 0 | root | 124 × 104 |
+| `ball_middle` | ball_middle | ball_middle | 0, 96 | ball_bottom | 92 × 80 |
+| `bowtie` | bowtie | ball_middle | 0, 96 | ball_bottom | 30 × 14 |
+| `head` | head | head | 0, 150 | ball_middle | 70 × 64 |
+| `nose` | nose | head | 0, 150 | ball_middle | 40 × 12 |
+| `arm_front` | arm_front | arm_front | 30, 130 | ball_middle | 44 × 40 |
+| `snowball_held` *(alt)* | snowball_held | arm_front | 30, 130 | ball_middle | 24 × 24 |
+
+Animations: `idle` · `walk` · `windup` · `attack` · `death`
+
+### 6.8h Guardians (level 6): Guardian Eye / Crystal / Cube
+
+Same parts and pivots as 6.8f / 6.8c / 6.8d under the rig names `frost_eye_guardian`,
+`ice_crystal_guardian`, `ice_cube_guardian`, but a **different look**: dark violet "black ice",
+gold rune + spiked crown in the `rune` image. Draw them as their own images in
+`apps/client/src/assets/rigs/<guardian rig>/images/`.
+
+### 6.8i Frost Acolyte — level 6 boss (human mage; same bone names as Alaa so aiming works the same)
+
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `spell` | spell | spell | -13, 64 | hand_back | 34 × 34 |
+| `arm_upper_back` | arm_upper_back | arm_upper_back | -12, 124 | torso | 16 × 32 |
+| `arm_lower_back` | arm_lower_back | arm_lower_back | -13, 98 | arm_upper_back | 14 × 30 |
+| `hand_back` | hand_back | hand_back | -13, 74 | arm_lower_back | 14 × 14 |
+| `thigh_back` | thigh_back | thigh_back | -8, 68 | pelvis | 20 × 38 |
+| `shin_back` | shin_back | shin_back | -8, 38 | thigh_back | 18 × 36 |
+| `foot_back` | foot_back | foot_back | -8, 10 | shin_back | 26 × 12 |
+| `pelvis` | pelvis | pelvis | 0, 70 | root | 40 × 22 |
+| `thigh_front` | thigh_front | thigh_front | 8, 66 | pelvis | 20 × 38 |
+| `shin_front` | shin_front | shin_front | 8, 36 | thigh_front | 18 × 36 |
+| `foot_front` | foot_front | foot_front | 8, 8 | shin_front | 26 × 12 |
+| `torso` | torso | torso | 0, 78 | pelvis | 46 × 60 |
+| `neck` | neck | neck | 2, 132 | torso | 16 × 16 |
+| `head` | head | head | 2, 140 | neck | 54 × 56 |
+| `hair` | hair | head | 2, 140 | neck | 58 × 30 |
+| `arm_upper_front` | arm_upper_front | arm_upper_front | 12, 122 | torso | 16 × 32 |
+| `arm_lower_front` | arm_lower_front | arm_lower_front | 13, 96 | arm_upper_front | 14 × 30 |
+| `hand_front` | hand_front | hand_front | 14, 72 | arm_lower_front | 16 × 16 |
+
+Animations: `idle` · `run` · `hit` · `caught` · `death`
+
+The enemy Old Pistol is drawn at `weapon_grip` (tinted ice blue); `spell` is the frost swirl in his back hand.
+
+### 6.9 Gravemaw — level 9 boss (LATER: still a sprite today; master 384 × 384, from your crimson armored design)
 
 | Part | Draws | Pivot | Parent | ≈ size |
 |---|---|---|---|---|
@@ -346,6 +471,13 @@ them by the **progress of the logic telegraph** (0 → 1), so the art always mat
 | Sapling | `idle` · `walk` · `windup` *(posed: eyes glow, arm back)* · `attack` (throw, overlay) · `death` |
 | Wood Golem | `idle` · `walk` · `windup` *(posed: core glows)* · `attack` (arm recoil, overlay) · `death` |
 | Ancient Tree | `idle` · `ring_windup` *(posed: canopy swells/glows)* · `ring` (overlay) · `slash_windup` *(posed: roots glow)* · `slash` (both roots, overlay) · `death` |
+| Ice Pebble / Rolling Snowball | `idle` · `move` (rolling) · `death` |
+| Snow Puff | `idle` (float, aura turning) · `death` |
+| Ice Crystal (+ guardian) | `idle` · `windup` *(posed)* · `dash` · `death` |
+| Ice Cube (+ guardian) | `idle` · `move` · `windup` *(posed)* · `charge` · `stunned` · `death` |
+| Frost Eye (+ guardian) | `idle` · `windup` *(posed: eye opens)* · `attack` (overlay) · `death` |
+| Snowman | `idle` · `walk` · `windup` *(posed: snowball in hand)* · `attack` (throw, overlay) · `death` |
+| Frost Acolyte | `idle` · `run` · `hit` (overlay) · `caught` (kneels) · `death` · *procedural:* pistol arm aims |
 | Banana Ape | `idle` · `walk` · `punch_windup` *(posed)* · `punch` (overlay) · `pound_air` *(posed: leap)* · `pound_land` (overlay) · `banana_draw` *(posed, phase change)* · `swing_windup` *(posed)* · `swing` (overlay) · `death` |
 
 On every character: white **hit flash**, elite tint, spawn-in flicker — done by code (tint/alpha), no

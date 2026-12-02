@@ -27,6 +27,8 @@ export interface LevelConfig {
   readonly hazard: LevelHazard;
   /** Not playable yet (Coming soon): its biome has no monsters from our artist. */
   readonly locked: boolean;
+  /** Maze rooms between the boss arena and the final room (level 6); 0 = normal layout. */
+  readonly mazeRooms: number;
   /** Can be started from level select without clearing the level before it (final boss test). */
   readonly alwaysOpen: boolean;
 }
@@ -42,6 +44,7 @@ interface Row {
   hp: number;
   elite: number;
   boss?: string;
+  maze?: number;
   locked?: boolean;
   alwaysOpen?: boolean;
 }
@@ -53,10 +56,12 @@ const ROWS: Readonly<Record<LevelNumber, Row>> = {
   2: { name: 'Deep Wood', difficulty: 'Easy', biome: 'forest', combat: 4, chests: 1, waves: [1, 2], enemies: [3, 5], hp: 1.1, elite: 0.05 },
   // boss level: only the start room and the boss arena — the Banana Ape, alone
   3: { name: "Ape's Clearing", difficulty: 'Boss', biome: 'forest', combat: 0, chests: 0, waves: [0, 0], enemies: [0, 0], hp: 1.0, elite: 0, boss: 'banana_ape' },
-  // Ice and Lava: LOCKED ("Coming soon") until our artist sends their monsters; tiles and hazards stay ready
-  4: { name: 'Frozen Halls I', difficulty: 'Medium', biome: 'ice', combat: 4, chests: 1, waves: [1, 2], enemies: [4, 6], hp: 1.2, elite: 0.08, locked: true },
-  5: { name: 'Frozen Halls II', difficulty: 'Medium', biome: 'ice', combat: 5, chests: 1, waves: [2, 2], enemies: [5, 6], hp: 1.3, elite: 0.1, locked: true },
-  6: { name: 'Frozen Halls III', difficulty: 'Medium', biome: 'ice', combat: 5, chests: 1, waves: [2, 2], enemies: [5, 7], hp: 1.4, elite: 0.1, locked: true },
+  // Ice: all seven ice monsters mixed (level 5: more waves, more of the strong ones)
+  4: { name: 'Frozen Halls I', difficulty: 'Medium', biome: 'ice', combat: 4, chests: 1, waves: [1, 2], enemies: [4, 6], hp: 1.0, elite: 0.08 },
+  5: { name: 'Frozen Halls II', difficulty: 'Medium+', biome: 'ice', combat: 5, chests: 1, waves: [2, 3], enemies: [5, 7], hp: 1.15, elite: 0.1 },
+  // boss level: start room → guardian arena → icy maze of small rooms → final room (Frost Acolyte)
+  6: { name: 'Frozen Maze', difficulty: 'Boss', biome: 'ice', combat: 0, chests: 0, waves: [0, 0], enemies: [0, 0], hp: 1.0, elite: 0, boss: 'frost_acolyte', maze: 12 },
+  // Lava: LOCKED ("Coming soon") until our artist sends its monsters; tiles and hazards stay ready
   7: { name: 'Ember Forge I', difficulty: 'Hard', biome: 'lava', combat: 5, chests: 1, waves: [2, 2], enemies: [6, 7], hp: 1.5, elite: 0.12, locked: true },
   8: { name: 'Ember Forge II', difficulty: 'Hard', biome: 'lava', combat: 5, chests: 1, waves: [2, 3], enemies: [6, 8], hp: 1.6, elite: 0.14, locked: true },
   // final boss test: start room + arena, Gravemaw alone; always playable from level select
@@ -81,6 +86,7 @@ function build(n: LevelNumber): LevelConfig {
     enemyHpMultiplier: r.hp,
     eliteChance: r.elite,
     hazard: HAZARD_BY_BIOME[r.biome],
+    mazeRooms: r.maze ?? 0,
     locked: r.locked ?? false,
     alwaysOpen: r.alwaysOpen ?? false,
   };

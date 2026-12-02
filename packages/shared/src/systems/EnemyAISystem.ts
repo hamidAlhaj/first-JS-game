@@ -4,12 +4,14 @@ import { moveAndCollide } from '../movement/collideBox';
 import type { EnemyState } from '../types/EnemyState';
 import { distSq } from '../util/math';
 import type { World } from '../world/World';
+import { acolyteBehaviour } from './ai/acolyteAI';
 import { apeBehaviour } from './ai/apeAI';
 import { buildContext, setAction, stop } from './ai/common';
 import type { AIContext } from './ai/common';
 import { golemBehaviour } from './ai/golemAI';
 import { gravemawBehaviour } from './ai/gravemawAI';
 import { hopperBehaviour, mineBehaviour } from './ai/hopperAI';
+import { bouncerBehaviour, chargerBehaviour, dasherBehaviour, lobberBehaviour, puffBehaviour, rollerBehaviour, turretBehaviour } from './ai/iceAI';
 import { shooterBehaviour } from './ai/shooterAI';
 import { treeBehaviour } from './ai/treeAI';
 import { damagePlayer } from './DamageRules';
@@ -153,6 +155,30 @@ function runBehaviour(ctx: AIContext): void {
       break;
     case 'ape':
       apeBehaviour(ctx);
+      break;
+    case 'roller':
+      rollerBehaviour(ctx, ai);
+      break;
+    case 'puff':
+      puffBehaviour(ctx, ai);
+      break;
+    case 'dasher':
+      dasherBehaviour(ctx, ai);
+      break;
+    case 'charger':
+      chargerBehaviour(ctx, ai);
+      break;
+    case 'bouncer':
+      bouncerBehaviour(ctx, ai);
+      break;
+    case 'turret':
+      turretBehaviour(ctx, ai);
+      break;
+    case 'lobber':
+      lobberBehaviour(ctx, ai);
+      break;
+    case 'acolyte':
+      acolyteBehaviour(ctx);
       break;
   }
 }

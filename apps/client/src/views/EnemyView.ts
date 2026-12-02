@@ -74,6 +74,10 @@ export class EnemyView implements EnemyLikeView {
       case 'slash':
         p.playOverlay('slash');
         break;
+      case 'spread':
+      case 'lob':
+        p.playOverlay('attack');
+        break;
       default:
         break;
     }
@@ -120,7 +124,7 @@ export class EnemyView implements EnemyLikeView {
     p.facing = s.facing;
     p.depth = feetY;
     p.squashX = p.squashY = spawnK;
-    p.alpha = s.state === 'spawning' ? 0.4 + 0.4 * Math.abs(Math.sin(timeMs * 0.03)) : 1;
+    p.alpha = s.state === 'spawning' ? 0.4 + 0.4 * Math.abs(Math.sin(timeMs * 0.03)) : s.hidden ? 0.8 : 1;
     p.flash = timeMs < this.flashUntil ? 0xffffff : null;
     p.tint = s.elite ? RENDER.eliteTint : null;
     p.update(dt);
@@ -173,6 +177,32 @@ export class EnemyView implements EnemyLikeView {
         if (s.action === 'windup') p.pose(s.attackCount === 1 ? 'slash_windup' : 'ring_windup', progress(s.attackCount === 1 ? ai.slashWindup : ai.ringWindup));
         else p.play('idle');
         break;
+      case 'roller':
+      case 'bouncer':
+        p.play(moving ? 'move' : 'idle', { speed: ai.behaviour === 'roller' ? 1.4 : 1 });
+        break;
+      case 'puff':
+        p.play('idle');
+        break;
+      case 'dasher':
+        if (s.action === 'windup') p.pose('windup', progress(ai.windup));
+        else if (s.action === 'attack') p.play('dash', { mix: 0.04 });
+        else p.play('idle');
+        break;
+      case 'charger':
+        if (s.stunTimer > 0) p.play('stunned');
+        else if (s.action === 'windup') p.pose('windup', progress(ai.windup));
+        else if (s.action === 'attack') p.play('charge', { mix: 0.04 });
+        else p.play(moving ? 'move' : 'idle');
+        break;
+      case 'turret':
+        if (s.action === 'windup') p.pose('windup', progress(ai.windup));
+        else p.play('idle');
+        break;
+      case 'lobber':
+        if (s.action === 'windup') p.pose('windup', progress(ai.windup));
+        else p.play(moving ? 'walk' : 'idle');
+        break;
       default:
         p.play('idle');
     }
@@ -182,8 +212,28 @@ export class EnemyView implements EnemyLikeView {
   private drawTelegraph(x: number, y: number, timeMs: number): void {
     const s = this.state;
     const ai = this.config?.ai;
-    if (!ai || s.state !== 'alive' || s.action !== 'windup') return;
+    if (!ai || s.state !== 'alive') return;
     const g = this.overlay;
+    // Snowman: shadow on the landing spot for the whole flight + the snowball on its arc
+    if (ai.behaviour === 'lobber' && s.lobTimer > 0) {
+      const k = 1 - s.lobTimer / ai.flightTime;
+      g.setDepth(10_000);
+      g.fillStyle(0x0a1a30, 0.15 + 0.35 * k).fillEllipse(s.lobX, s.lobY, ai.splashRadius * 2 * (0.5 + 0.5 * k), ai.splashRadius * (0.5 + 0.5 * k));
+      g.lineStyle(0.6, 0x9fdcff, 0.8).strokeEllipse(s.lobX, s.lobY, ai.splashRadius * 2, ai.splashRadius);
+      const bx = Phaser.Math.Linear(s.x, s.lobX, k);
+      const by = Phaser.Math.Linear(s.y - 14, s.lobY, k) - Math.sin(k * Math.PI) * 40;
+      g.fillStyle(0xf4f9ff, 1).fillCircle(bx, by, 3).lineStyle(0.5, 0x7aa7cf, 1).strokeCircle(bx, by, 3);
+    }
+    if (s.action !== 'windup') return;
+    // Ice Crystal / Ice Cube: the locked line they will travel along
+    if (ai.behaviour === 'dasher' || ai.behaviour === 'charger') {
+      const len = ai.behaviour === 'dasher' ? ai.dashSpeed * ai.dashTime : ai.chargeSpeed * ai.chargeTime;
+      const k = 1 - s.actionTimer / ai.windup;
+      g.setDepth(y - 0.3);
+      g.lineStyle(ai.behaviour === 'charger' ? s.radius * 2 : 1.2, 0x9fdcff, 0.15 + 0.3 * k);
+      g.lineBetween(s.x, s.y, s.x + Math.cos(s.aimAngle) * len, s.y + Math.sin(s.aimAngle) * len);
+      g.lineStyle(0.6, 0xffffff, 0.5 + 0.4 * Math.sin(timeMs * 0.05)).lineBetween(s.x, s.y, s.x + Math.cos(s.aimAngle) * len, s.y + Math.sin(s.aimAngle) * len);
+    }
     if (ai.behaviour === 'tree' && s.attackCount === 1) {
       // the two root slashes: left and right cones
       const k = 1 - s.actionTimer / ai.slashWindup;

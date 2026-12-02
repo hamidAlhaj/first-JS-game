@@ -36,6 +36,12 @@ Ordered by how much work they will cause.
 7. **Input timing.** `InputCommand.tick` exists for reconciliation. Edge-triggered actions (skill, swap) are queued until the next tick on the client; the server must apply them exactly once per command (no repeats when a command is resent).
 8. **Pickup and chest ownership.** The first player to touch a pickup gets it. That's acceptable for co-op, but coins should probably be shared or split per player (design decision).
 
+9. **Story dialogue pauses only the local game.** Today a boss's last words open `DialogueScene` and pause `GameScene` on this device. Online the server must keep running. Plan:
+   - the server emits the story event (`bossDefeated` / the Frost Acolyte's `caught`), with the line id from `shared/config/story.ts`, never the text;
+   - each client shows the box in its own language, and the simulation keeps going (the boss is already dead or surrendered, and the room is safe);
+   - for long cutscenes later: the server enters a short "story" state that freezes AI and damage for everyone, and closes it when every player taps continue (or after a timeout), so no one is hit while reading.
+10. **The Frost Acolyte's chase targets the nearest player.** With 2–4 players, the final room should lock when *any* player enters it while he waits, and the doors should pull the others in (item 4).
+
 Not blocking: ids, the seeded dungeon (the server sends the seed, clients rebuild the same level), nearest-player AI, the data-driven configs, and the `SaveData` shape (ready for the Profile table).
 
 ## 3. Release-build notes

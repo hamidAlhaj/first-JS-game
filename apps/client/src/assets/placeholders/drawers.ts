@@ -118,6 +118,5 @@ function tilesetDrawer(style: TileStyle): Drawer {
 
 export const DRAWERS: Record<PlaceholderKind, Drawer> = {
   boss,
-  tilesetIce: tilesetDrawer('ice'),
   tilesetForge: tilesetDrawer('forge'),
 };

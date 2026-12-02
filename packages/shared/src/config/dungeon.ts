@@ -10,6 +10,8 @@ export const DUNGEON = {
   layoutPadding: 2,
   /** The exit/boss room must be at least this many rooms away from the start. */
   minEndDepth: 3,
+  /** Maze levels: the final room is at least this many rooms past the arena. */
+  mazeMinDepth: 6,
   maxAttempts: 60,
   /** Interior size ranges in tiles, [min, max] inclusive. */
   roomSize: {
@@ -18,6 +20,9 @@ export const DUNGEON = {
     chest: { w: [9, 11], h: [8, 9] },
     exit: { w: [11, 13], h: [10, 11] },
     boss: { w: [24, 26], h: [18, 20] },
+    /** Level 6 maze: small icy rooms between the guardian arena and the final room. */
+    maze: { w: [7, 9], h: [6, 8] },
+    final: { w: [18, 20], h: [13, 15] },
   },
   /** Combat rooms get 0..max 2×2 pillars, kept away from walls and doorway lanes. */
   maxPillars: 3,

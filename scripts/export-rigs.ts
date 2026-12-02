@@ -9,9 +9,24 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { buildAlaaRig } from '../apps/client/src/rig/rigs/alaa';
 import { buildApeRig } from '../apps/client/src/rig/rigs/ape';
 import { buildAncientTreeRig, buildDirtMoundRig, buildGrassMoundRig, buildSaplingRig, buildWoodGolemRig } from '../apps/client/src/rig/rigs/forest';
+import {
+  buildAcolyteRig,
+  buildFrostEyeRig,
+  buildGuardianCrystalRig,
+  buildGuardianCubeRig,
+  buildGuardianEyeRig,
+  buildIceCrystalRig,
+  buildIceCubeRig,
+  buildIcePebbleRig,
+  buildRollingSnowballRig,
+  buildSnowmanRig,
+  buildSnowPuffRig,
+} from '../apps/client/src/rig/rigs/ice';
 import type { RigDef } from '../apps/client/src/rig/RigBuilder';
 
-const rigs: RigDef[] = [buildAlaaRig(), buildGrassMoundRig(), buildDirtMoundRig(), buildSaplingRig(), buildWoodGolemRig(), buildAncientTreeRig(), buildApeRig()];
+const rigs: RigDef[] = [buildAlaaRig(), buildGrassMoundRig(), buildDirtMoundRig(), buildSaplingRig(), buildWoodGolemRig(), buildAncientTreeRig(), buildApeRig(),
+  buildIcePebbleRig(), buildSnowPuffRig(), buildIceCrystalRig(), buildIceCubeRig(), buildRollingSnowballRig(), buildFrostEyeRig(), buildSnowmanRig(),
+  buildGuardianEyeRig(), buildGuardianCrystalRig(), buildGuardianCubeRig(), buildAcolyteRig()];
 
 for (const rig of rigs) {
   const dir = `art-source/rigs/${rig.name}`;

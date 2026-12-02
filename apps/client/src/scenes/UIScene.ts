@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, MINIMAP } from '@alaa/shared';
+import { GAME_HEIGHT, GAME_WIDTH, MINIMAP } from '@alaa/shared';
 import { GameEvents } from '../config/gameEvents';
 import { Theme } from '../config/theme';
 import { TouchControls } from '../input/TouchControls';
@@ -31,6 +31,8 @@ export class UIScene extends Phaser.Scene {
   private hud!: Hud;
   private minimap: Minimap | null = null;
   private bossBar!: BossBar;
+  /** Arrow at the screen edge pointing at the fleeing Frost Acolyte. */
+  private chaseArrow!: Phaser.GameObjects.Graphics;
   private touchControls: TouchControls | null = null;
   private uiData!: UISceneData;
 
@@ -51,6 +53,7 @@ export class UIScene extends Phaser.Scene {
     this.hud = new Hud(this, !this.uiData.touchMode, this.minimap ? this.minimap.bottom + 7 : undefined);
     // pause button (top-centre): works with touch and mouse; Esc / P on keyboard
     this.bossBar = new BossBar(this);
+    this.chaseArrow = this.add.graphics().setDepth(50);
     new TextButton(this, 96, 10, 'II', () => this.game.events.emit(GameEvents.PauseRequest), {
       width: 20,
       height: 14,
@@ -93,6 +96,7 @@ export class UIScene extends Phaser.Scene {
     const player = game.localPlayer;
     this.hud.update(player);
     this.bossBar.update(game.bossInfo);
+    this.drawChaseArrow(game.chaseArrow);
     const source = game.minimapSource;
     if (source && this.minimap) {
       this.minimap.update(source.rooms, source.currentRoomId, Math.floor(this.time.now / MINIMAP.blinkMs) % 2 === 0);
@@ -105,5 +109,19 @@ export class UIScene extends Phaser.Scene {
     this.touchControls?.skill.setCooldown(left);
     this.perfOverlay.update(game, delta);
 
+  }
+
+  private drawChaseArrow(angle: number | null): void {
+    const g = this.chaseArrow.clear();
+    if (angle === null) return;
+    // on an ellipse just inside the screen edge, pointing outwards
+    const cx = GAME_WIDTH / 2;
+    const cy = GAME_HEIGHT / 2;
+    const x = cx + Math.cos(angle) * (cx - 22);
+    const y = cy + Math.sin(angle) * (cy - 22);
+    const pulse = 0.7 + 0.3 * Math.sin(this.time.now * 0.01);
+    const tip = (a: number, r: number): Phaser.Math.Vector2 => new Phaser.Math.Vector2(x + Math.cos(a) * r, y + Math.sin(a) * r);
+    g.fillStyle(0x9fdcff, pulse).fillPoints([tip(angle, 9), tip(angle + 2.5, 7), tip(angle - 2.5, 7)], true);
+    g.lineStyle(1, 0x14223a, 1).strokePoints([tip(angle, 9), tip(angle + 2.5, 7), tip(angle - 2.5, 7)], true);
   }
 }

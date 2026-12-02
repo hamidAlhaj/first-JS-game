@@ -1,10 +1,12 @@
 import { CHEST_CONTENTS, ROOMS, ROOM_CLEAR_REWARD } from '../config/dungeon';
+import { ACOLYTE } from '../config/acolyte';
 import { BOSS } from '../config/boss';
 import { ENEMY_ROSTER, getEnemy } from '../config/enemies';
 import { LOOT } from '../config/loot';
 import { getLevel } from '../config/levels';
 import type { LevelNumber } from '../config/levels';
 import { boxHitsWall } from '../movement/collideBox';
+import type { EnemyState } from '../types/EnemyState';
 import type { RoomState } from '../types/RoomState';
 import { distSq } from '../util/math';
 import { pointInRoom, roomCenterPx } from '../world/Dungeon';
@@ -39,7 +41,10 @@ export class RoomController {
             st.visited = true;
             world.events.push({ type: 'roomEntered', roomId: room.id, roomType: room.type, firstVisit: true, playerId: p.id });
           }
-          if (st.phase === 'idle' && pointInRoom(room, ts, p.x, p.y, ROOMS.lockInset)) this.lock(world, room, st);
+          if (st.phase === 'idle' && pointInRoom(room, ts, p.x, p.y, ROOMS.lockInset)) {
+            // the final room (level 6) only locks once the fleeing Frost Acolyte waits in it
+            if (room.type !== 'final' || this.waitingBoss(world)) this.lock(world, room, st);
+          }
         }
       }
     }
@@ -48,7 +53,7 @@ export class RoomController {
       const st = world.rooms.get(room.id);
       if (st?.phase !== 'active') continue;
       if (room.type === 'boss') this.runBoss(world, room, st);
-      else this.runWaves(world, room, st, dt);
+      else if (room.type !== 'final') this.runWaves(world, room, st, dt);
     }
 
     this.updateChests(world);
@@ -70,6 +75,10 @@ export class RoomController {
     setDoors(world, room, TileType.Barrier);
     world.events.push({ type: 'roomLocked', roomId: room.id });
     if (room.type === 'boss') this.spawnBoss(world, room, st);
+    if (room.type === 'final') {
+      const boss = this.waitingBoss(world);
+      if (boss?.boss) boss.boss.stage = 4; // he fights again
+    }
   }
 
   /** Boss room: the level's boss appears in the centre, frozen for the intro (name banner + camera pan). */
@@ -80,6 +89,14 @@ export class RoomController {
     boss.spawnTimer = BOSS.introTime;
     boss.attackTimer = 0.6;
     st.bossId = boss.id;
+    if (boss.typeId === ACOLYTE.id) {
+      // his three guardians stand between him and the door; he hides behind a frost shield
+      boss.shielded = true;
+      ACOLYTE.guardians.forEach((id, i) => {
+        const a = Math.PI / 2 + (i - 1) * 0.9;
+        spawnEnemy(world, id, boss.x + Math.cos(a) * ACOLYTE.guardianDistance, boss.y + Math.sin(a) * ACOLYTE.guardianDistance);
+      });
+    }
     st.bossX = boss.x;
     st.bossY = boss.y;
     world.events.push({ type: 'bossIntro', enemyId: boss.id, x: boss.x, y: boss.y });
@@ -90,6 +107,12 @@ export class RoomController {
     if (boss && boss.state !== 'dead') {
       st.bossX = boss.x;
       st.bossY = boss.y;
+      // the Frost Acolyte flees into the maze: open the arena (once)
+      if ((boss.boss?.stage ?? 0) >= 2 && st.wave === 0) {
+        st.wave = 1;
+        setDoors(world, room, TileType.Floor);
+        world.events.push({ type: 'roomCleared', roomId: room.id, x: boss.x, y: boss.y });
+      }
       return;
     }
     // Gravemaw is down: its minions fall with it, then doors open, coins rain and the portal appears.
@@ -97,14 +120,30 @@ export class RoomController {
     for (const e of world.enemies.values()) if (e.state === 'spawning') e.state = 'dead';
     st.phase = 'cleared';
     setDoors(world, room, TileType.Floor);
+    // any other room still locked by the fight (level 6 final room) opens too
+    for (const other of world.dungeon?.rooms ?? []) {
+      const ost = world.rooms.get(other.id);
+      if (ost?.phase === 'active' && other.type === 'final') {
+        ost.phase = 'cleared';
+        setDoors(world, other, TileType.Floor);
+      }
+    }
     const rain = BOSS.coinRain;
     for (let i = 0; i < rain.coins; i++) scatterFaster(spawnPickup(world, 'coin', LOOT.coinValue, st.bossX, st.bossY), rain.scatterMultiplier);
     for (let i = 0; i < rain.energy; i++) scatterFaster(spawnPickup(world, 'energy', LOOT.energyOrbValue, st.bossX, st.bossY), rain.scatterMultiplier);
-    const c = roomCenterPx(room, world.grid.tileSize);
-    world.portal = { roomId: room.id, x: c.x, y: c.y + world.grid.tileSize * 3, used: false };
+    // the portal opens in the room where the boss fell (level 6: the final room)
+    const endRoom = this.roomAt(world, st.bossX, st.bossY) ?? room;
+    const c = roomCenterPx(endRoom, world.grid.tileSize);
+    world.portal = { roomId: endRoom.id, x: c.x, y: c.y + world.grid.tileSize * 3, used: false };
     world.events.push({ type: 'bossDefeated', enemyId: st.bossId ?? '', x: st.bossX, y: st.bossY });
     world.events.push({ type: 'roomCleared', roomId: room.id, x: c.x, y: c.y });
     st.bossId = null;
+  }
+
+  /** The Frost Acolyte when he is waiting in the final room (stage 3). */
+  private waitingBoss(world: World): EnemyState | undefined {
+    for (const e of world.enemies.values()) if (e.state === 'alive' && e.boss?.stage === 3) return e;
+    return undefined;
   }
 
   private runWaves(world: World, room: RoomData, st: RoomState, dt: number): void {

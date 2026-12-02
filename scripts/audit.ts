@@ -5,6 +5,7 @@
  *   node .audit/audit.mjs
  */
 import {
+  ACOLYTE,
   APE,
   BOSS,
   DungeonGenerator,
@@ -47,8 +48,30 @@ for (const e of Object.values(ENEMIES)) {
       if (ai.ringGap < 1) fail(`${e.id}: ring without a gap`);
       // root slash: 0.4 s telegraph by design (documented exception)
       break;
+    case 'dasher':
+      speeds.push(ai.shardSpeed);
+      telegraphs.push(ai.windup);
+      break;
+    case 'charger':
+      telegraphs.push(ai.windup);
+      break;
+    case 'turret':
+      speeds.push(ai.bulletSpeed);
+      telegraphs.push(ai.windup);
+      break;
+    case 'lobber':
+      // the landing shadow shows for the whole flight
+      telegraphs.push(ai.flightTime);
+      break;
+    case 'roller':
+    case 'puff':
+    case 'bouncer':
+      // contact only (limited by the 0.6 s contact rule); must not outrun the player
+      speeds.push(ai.speed);
+      break;
     case 'boss':
     case 'ape':
+    case 'acolyte':
       break;
   }
   for (const s of speeds) if (s >= playerSpeed) fail(`${e.id}: projectile ${s} px/s >= player`);
@@ -63,6 +86,7 @@ for (const [name, t] of [
   ['ape pound (phase 1)', APE.pound.telegraph[0]],
   ['ape pound (phase 2)', APE.pound.telegraph[1]],
   ['ape swing', APE.swing.telegraph],
+  ['acolyte pistol', ACOLYTE.pistol.telegraph],
 ] as const) {
   if (t < FAIRNESS.minTelegraph) fail(`${name}: telegraph ${t}s`);
 }
@@ -71,6 +95,8 @@ for (const [name, s] of [
   ['gravemaw spray', BOSS.furnaceSpray.speed],
   ['gravemaw spiral', BOSS.spiralBurst.speed],
   ['ape shockwave', APE.pound.ringSpeed],
+  ['acolyte pistol', ACOLYTE.pistol.speed],
+  ['acolyte run (chase)', ACOLYTE.runSpeed],
 ] as const) {
   if (s >= playerSpeed) fail(`${name}: ${s} px/s >= player`);
 }
@@ -86,7 +112,7 @@ for (let n = 1; n <= LEVEL_COUNT; n++) {
   const cfg = getLevel(n);
   for (let i = 0; i < 30; i++) {
     const d = gen.generate(`audit${i}`, cfg.number);
-    const expect = 1 + cfg.combatRooms + cfg.chestRooms + 1;
+    const expect = cfg.mazeRooms > 0 ? 3 + cfg.mazeRooms : 1 + cfg.combatRooms + cfg.chestRooms + 1;
     if (d.rooms.length !== expect) fail(`level ${n} seed ${i}: ${d.rooms.length} rooms, expected ${expect}`);
     if (cfg.end === 'boss' && !d.rooms.some((r) => r.type === 'boss')) fail(`level ${n}: no boss room`);
   }

@@ -1,7 +1,7 @@
 export type Team = 'player' | 'enemy';
 
 /** Visual/gameplay flavour of a bullet (picks its texture). */
-export type BulletKind = 'pistol' | 'enemy' | 'boss' | 'leaf' | 'seed' | 'orb' | 'shockwave';
+export type BulletKind = 'pistol' | 'enemy' | 'boss' | 'leaf' | 'seed' | 'orb' | 'shockwave' | 'shard' | 'frostLeaf';
 
 /** One slot of the bullet pool. Inactive slots are reused. */
 export interface BulletState {
