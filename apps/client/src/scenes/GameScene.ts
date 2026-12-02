@@ -271,7 +271,12 @@ export class GameScene extends Phaser.Scene {
 
     const uiData: UISceneData = { virtualInput: this.virtualInput, touchMode };
     this.scene.launch(SceneKeys.UI, uiData);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scene.stop(SceneKeys.UI));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scene.stop(SceneKeys.UI);
+      // a story box must never outlive its level
+      this.scene.stop(SceneKeys.Dialogue);
+      this.scene.stop(SceneKeys.Credits);
+    });
     // UIScene listens once it has been created (next frame)
     this.time.delayedCall(50, () =>
       this.game.events.emit(
