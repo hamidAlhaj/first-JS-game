@@ -193,7 +193,7 @@ export function buildAmistabHumanRig(): RigDef {
 // ------------------------------------------------------------------ the GOLDEN ARMOR (war-mech)
 
 export function buildAmistabArmorRig(): RigDef {
-  const all = ['cannon', 'arm_back', 'forearm_back', 'shoulder_back', 'tasset_back', 'thigh_back', 'shin_back', 'foot_back', 'pelvis', 'loincloth', 'thigh_front', 'shin_front', 'foot_front', 'torso', 'core', 'head', 'visor', 'shoulder_front', 'arm_front', 'forearm_front', 'blade', 'tasset_front'];
+  const all = ['aura', 'cannon', 'arm_back', 'forearm_back', 'shoulder_back', 'tasset_back', 'thigh_back', 'shin_back', 'foot_back', 'pelvis', 'loincloth', 'thigh_front', 'shin_front', 'foot_front', 'torso', 'core', 'head', 'visor', 'shoulder_front', 'arm_front', 'forearm_front', 'blade', 'tasset_front'];
   const armPlate =
     (col: string, glowLine = true): PartPaint =>
     (p, w, h) => {
@@ -226,7 +226,15 @@ export function buildAmistabArmorRig(): RigDef {
     .bone('thigh_front', 'pelvis', 36, 196)
     .bone('shin_front', 'thigh_front', 38, 114)
     .bone('foot_front', 'shin_front', 40, 26)
-    // ---- back side
+    // ---- a dark aura of power behind the armor (it should feel like the final boss)
+    .part('aura', 'torso', 0, 300, 420, 520, (p, w, h) => {
+      p.glow(w / 2, h * 0.45, w * 0.5, '#3a0a6a', 0.75);
+      p.glow(w / 2, h * 0.3, w * 0.3, VIOLET, 0.35);
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2;
+        p.stroke([[w / 2 + Math.cos(a) * w * 0.28, h * 0.45 + Math.sin(a) * h * 0.3], [w / 2 + Math.cos(a) * w * 0.46, h * 0.45 + Math.sin(a) * h * 0.44]], 3, 'rgba(56,240,255,0.35)', false);
+      }
+    })
     .part('cannon', 'cannon', -92, 200, 110, 110, (p, w, h) => {
       plate(p, [[w * 0.2, h * 0.1], [w * 0.8, h * 0.1], [w * 0.9, h * 0.5], [w * 0.5, h * 0.95], [w * 0.1, h * 0.5]], GOLD_DARK);
       orb(p, w / 2, h * 0.45, w * 0.24);
@@ -316,7 +324,7 @@ export function buildAmistabArmorRig(): RigDef {
         arm_back: { rotate: rot(sway(2.4, 0, -4)) },
         arm_front: { rotate: rot(sway(2.4, 0, 4)) },
       },
-      slots: { visor: { rgba: color([[0, 'ffffffff'], [1.2, 'ffffff80'], [2.4, 'ffffffff']]) } },
+      slots: { visor: { rgba: color([[0, 'ffffffff'], [1.2, 'ffffff80'], [2.4, 'ffffffff']]) }, aura: { rgba: color([[0, 'ffffffc0'], [1.2, 'ffffff70'], [2.4, 'ffffffc0']]) } },
     })
     .anim('walk', {
       bones: {

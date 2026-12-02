@@ -121,7 +121,7 @@ export const BASTET = mini('bastet', { name: 'Bastet', title: 'the Cat Guardian'
 export const WEPWAWET = mini('wepwawet', { name: 'Wepwawet', title: 'Opener of Ways', ar: 'وبواووت' }, 12500, {
   speed: 55, keep: 70, rest: [0.7, 1.2],
   moves: [
-    { kind: 'teleport', tele: 0.7, to: 'behind', thrust: { tele: 0.45, reach: 22, radius: 14, damage: 190 } },
+    { kind: 'teleport', tele: 0.7, to: 'behind', thrust: { tele: 0.5, reach: 22, radius: 14, damage: 190 } },
     { kind: 'melee', tele: 0.5, hits: 2, gap: 0.4, reach: 24, radius: 14, damage: 170, lunge: 120 },
     { kind: 'fan', tele: T, count: 3, spreadDeg: 24, speed: 80, damage: 120, bullet: 'arrow', volleys: 2, every: 0.4 },
   ],
@@ -160,7 +160,7 @@ export const ANUBIS = mini('anubis', { name: 'Anubis', title: 'Guardian of the D
   speed: 55, keep: 70, rest: [0.8, 1.2],
   moves: [
     { kind: 'pull', tele: 0.7, range: 150, halfWidth: 7, speed: 220, then: 1 },
-    { kind: 'melee', tele: 0.45, hits: 3, gap: 0.35, reach: 22, radius: 15, damage: 170, lunge: 90 },
+    { kind: 'melee', tele: 0.5, hits: 3, gap: 0.35, reach: 22, radius: 15, damage: 170, lunge: 90 },
     { kind: 'summon', tele: T, id: 'mummy', count: 2, max: 2 },
   ],
 });
@@ -211,7 +211,7 @@ export const RED_KING = mini('red_king', { name: 'King of the Red Crown', title:
     { kind: 'summon', tele: T, id: 'mummy_soldier', count: 4, max: 4, line: true },
     { kind: 'charge', tele: 0.75, speed: 200, time: 0.7, damage: 200 },
     { kind: 'pull', tele: 0.7, range: 140, halfWidth: 7, speed: 220, then: 3 },
-    { kind: 'melee', tele: 0.45, hits: 2, gap: 0.4, reach: 24, radius: 15, damage: 180, lunge: 90 },
+    { kind: 'melee', tele: 0.5, hits: 2, gap: 0.4, reach: 24, radius: 15, damage: 180, lunge: 90 },
   ],
 });
 
@@ -260,7 +260,7 @@ export const SEKHMET = mini('sekhmet', { name: 'Sekhmet', title: 'Lioness of War
   moves: [
     { kind: 'breath', tele: 0.6, coneDeg: 60, range: 80, damage: 190 },
     { kind: 'pounce', tele: 0.5, reach: 120, time: 0.4, radius: 20, damage: 200 },
-    { kind: 'melee', tele: 0.45, hits: 2, gap: 0.35, reach: 22, radius: 15, damage: 180, lunge: 110 },
+    { kind: 'melee', tele: 0.5, hits: 2, gap: 0.35, reach: 22, radius: 15, damage: 180, lunge: 110 },
   ],
 }, { radius: 10 });
 
@@ -269,7 +269,7 @@ export const SEKHMET = mini('sekhmet', { name: 'Sekhmet', title: 'Lioness of War
 export const HORUS = mini('horus', { name: 'Horus', title: 'the Falcon King', ar: 'حورس' }, 24000, {
   speed: 60, keep: 100, rest: [0.7, 1.2],
   moves: [
-    { kind: 'dive', tele: 0.4, up: 0.5, track: 1.4, lock: 0.6, radius: 22, damage: 220 },
+    { kind: 'dive', tele: 0.5, up: 0.5, track: 1.4, lock: 0.6, radius: 22, damage: 220 },
     { kind: 'beam', tele: 0.8, time: 0.9, tickDamage: 60, halfWidth: 5, sweepDegPerSec: 0 },
     { kind: 'melee', tele: 0.5, hits: 3, gap: 0.35, reach: 26, radius: 14, damage: 180, lunge: 120 },
   ],
@@ -314,7 +314,7 @@ function helper(id: string, name: string, hp: number, ai: EnemyConfig['ai'], rad
 }
 
 export const PYRAMID_HELPERS: readonly EnemyConfig[] = [
-  helper('shadow_cat', 'Shadow Cat', 600, { behaviour: 'hopper', hopInterval: 0.9, hopWindup: 0.45, hopDuration: 0.3, hopSpeed: 120 }, 6),
+  helper('shadow_cat', 'Shadow Cat', 600, { behaviour: 'hopper', hopInterval: 0.9, hopWindup: 0.5, hopDuration: 0.3, hopSpeed: 120 }, 6),
   helper('cobra', 'Cobra', 500, {
     behaviour: 'shooter', speed: 25, preferredDistance: 80, distanceTolerance: 10, fireInterval: 1.8, windup: 0.5,
     bulletSpeed: 70, bulletDamage: 100, bulletKind: 'venom', range: 180,

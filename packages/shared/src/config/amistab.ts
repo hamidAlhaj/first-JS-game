@@ -49,9 +49,9 @@ export const AMISTAB = {
   human: {
     speed: 70, keep: 60, rest: [0.6, 1.0],
     moves: [
-      { kind: 'melee', tele: 0.45, hits: 3, gap: 0.3, reach: 20, radius: 14, damage: 190, lunge: 120 },
+      { kind: 'melee', tele: 0.5, hits: 3, gap: 0.3, reach: 20, radius: 14, damage: 190, lunge: 120 },
       { kind: 'homing', tele: 0.55, count: 4, speed: 50, turn: 1.4, damage: 150, bullet: 'magic', life: 4.5 },
-      { kind: 'teleport', tele: 0.6, to: 'near', thrust: { tele: 0.4, reach: 20, radius: 14, damage: 180 } },
+      { kind: 'teleport', tele: 0.6, to: 'near', thrust: { tele: 0.5, reach: 20, radius: 14, damage: 180 } },
       { kind: 'fan', tele: 0.55, count: 6, spreadDeg: 60, speed: 80, damage: 130, bullet: 'magic', volleys: 2, every: 0.4 },
     ],
   } satisfies PharaohSpec,
@@ -60,9 +60,9 @@ export const AMISTAB = {
   humanFinal: {
     speed: 80, keep: 55, rest: [0.4, 0.75],
     moves: [
-      { kind: 'melee', tele: 0.4, hits: 4, gap: 0.26, reach: 20, radius: 14, damage: 190, lunge: 130 },
+      { kind: 'melee', tele: 0.5, hits: 4, gap: 0.26, reach: 20, radius: 14, damage: 190, lunge: 130 },
       { kind: 'homing', tele: 0.5, count: 5, speed: 52, turn: 1.5, damage: 150, bullet: 'magic', life: 4.5 },
-      { kind: 'teleport', tele: 0.55, to: 'near', thrust: { tele: 0.38, reach: 20, radius: 14, damage: 190 } },
+      { kind: 'teleport', tele: 0.55, to: 'near', thrust: { tele: 0.5, reach: 20, radius: 14, damage: 190 } },
       { kind: 'fan', tele: 0.5, count: 7, spreadDeg: 70, speed: 82, damage: 130, bullet: 'magic', volleys: 3, every: 0.35 },
     ],
   } satisfies PharaohSpec,
@@ -84,7 +84,7 @@ export const AMISTAB = {
   duel: {
     speed: 80, keep: 50, rest: [0.5, 0.9],
     moves: [
-      { kind: 'melee', tele: 0.45, hits: 3, gap: 0.3, reach: 20, radius: 14, damage: 180, lunge: 120 },
+      { kind: 'melee', tele: 0.5, hits: 3, gap: 0.3, reach: 20, radius: 14, damage: 180, lunge: 120 },
       { kind: 'homing', tele: 0.55, count: 3, speed: 50, turn: 1.4, damage: 140, bullet: 'magic', life: 4.5 },
     ],
   } satisfies PharaohSpec,
