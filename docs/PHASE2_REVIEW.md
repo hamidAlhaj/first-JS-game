@@ -41,6 +41,12 @@ Ordered by how much work they will cause.
    - each client shows the box in its own language, and the simulation keeps going (the boss is already dead or surrendered, and the room is safe);
    - for long cutscenes later: the server enters a short "story" state that freezes AI and damage for everyone, and closes it when every player taps continue (or after a timeout), so no one is hit while reading.
 10. **The Frost Acolyte's chase targets the nearest player.** With 2–4 players, the final room should lock when *any* player enters it while he waits, and the doors should pull the others in (item 4).
+11. **The level 11 choice and the scripted defeat (Amistab).** Built for co-op already in the shared state, the client only shows it:
+   - the choice is `world.choice` ('none' → 'pending' → 'no'); Amistab waits (immune, still) while it is 'pending'. Online, the server opens a vote: every living player gets the two buttons; **"No" wins as soon as any player picks it** (the story must go on); a player who picks "Yes" sees the secret ending locally (achievement saved to their own profile) and is shown the choice again. Timeout (e.g. 20 s): 'no'.
+   - while the armor overwhelms, `world.nonLethal` keeps every player at ≥ 1 HP; the final slam sets `world.scriptedDefeat` (one flag for the whole room) — every client plays the fall and the server moves the run to level 12 for everyone (run flow, item 1), healing everybody.
+   - the throne crowd and the kneeling/bad-ending scenes are purely visual (client only).
+   - Wadjet's Stone Gaze already checks every player's own aim; auto-aim ignoring a `veiled` boss is in shared `AutoAim`, so it works the same for each player.
+12. **Darkness (levels 12–15, Nut's night, Set's sandstorm)** is visual per client: each one draws the light around its own player. The logic does not depend on it.
 
 Not blocking: ids, the seeded dungeon (the server sends the seed, clients rebuild the same level), nearest-player AI, the data-driven configs, and the `SaveData` shape (ready for the Profile table).
 

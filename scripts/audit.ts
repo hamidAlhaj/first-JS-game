@@ -6,6 +6,7 @@
  */
 import {
   ACOLYTE,
+  AMISTAB,
   APE,
   BOSS,
   DungeonGenerator,
@@ -16,12 +17,31 @@ import {
   LEVEL_COUNT,
   getLevel,
 } from '../packages/shared/src/index';
+import type { PharaohMove } from '../packages/shared/src/index';
 
 const problems: string[] = [];
 const fail = (msg: string): void => {
   problems.push(msg);
 };
 const playerSpeed = HERO_ALAA.speed;
+
+/**
+ * Pyramid moves: every telegraph >= 0.5 s, shots slower than the player, rings with a gap, floor
+ * marks shown >= 0.5 s before they go off. Documented exceptions (GAME_DESIGN.md): the follow-up
+ * hits of a combo (each shows its impact circle for `gap` s), Wadjet's gaze (a look-away rule, no
+ * damage) and the level 11 scripted defeat (it cannot kill).
+ */
+function checkMoves(id: string, moves: readonly PharaohMove[]): void {
+  for (const m of moves) {
+    if (m.tele < FAIRNESS.minTelegraph) fail(`${id} ${m.kind}: telegraph ${m.tele}s`);
+    if ((m.kind === 'fan' || m.kind === 'ring' || m.kind === 'homing') && m.speed >= playerSpeed) fail(`${id} ${m.kind}: ${m.speed} px/s >= player`);
+    if (m.kind === 'ring' && m.gap < 1) fail(`${id}: ring without a gap`);
+    if ((m.kind === 'traps' || m.kind === 'zone') && m.delay < FAIRNESS.minTelegraph) fail(`${id} ${m.kind}: shown ${m.delay}s`);
+    if (m.kind === 'dive' && m.lock < FAIRNESS.minTelegraph) fail(`${id} dive: shadow locked ${m.lock}s`);
+    if (m.kind === 'teleport' && m.thrust && m.thrust.tele < FAIRNESS.minTelegraph) fail(`${id} thrust: ${m.thrust.tele}s`);
+    if (m.kind === 'charge' && m.speed > 2.5 * playerSpeed) fail(`${id} charge too fast`);
+  }
+}
 
 // 1. projectiles slower than the player, 2. telegraphs >= 0.5 s, 5. rings with gaps
 if (ENEMY_BULLET.maxSpeed >= playerSpeed) fail(`ENEMY_BULLET.maxSpeed ${ENEMY_BULLET.maxSpeed} >= player ${playerSpeed}`);
@@ -79,6 +99,12 @@ for (const e of Object.values(ENEMIES)) {
     case 'breather':
       telegraphs.push(ai.windup);
       break;
+    case 'pharaoh':
+      checkMoves(e.id, ai.moves);
+      break;
+    case 'amistab':
+      for (const spec of [AMISTAB.human, AMISTAB.humanFinal, AMISTAB.armor, AMISTAB.duel]) checkMoves(e.id, spec.moves);
+      break;
     case 'boss':
     case 'ape':
     case 'acolyte':
@@ -124,16 +150,19 @@ for (let n = 1; n <= LEVEL_COUNT; n++) {
   const cfg = getLevel(n);
   for (let i = 0; i < 30; i++) {
     const d = gen.generate(`audit${i}`, cfg.number);
-    const expect = cfg.mazeRooms > 0 ? 3 + cfg.mazeRooms : 1 + cfg.combatRooms + cfg.chestRooms + 1;
+    const expect = cfg.biome === 'pyramid' ? 1 + cfg.miniBosses.length + 1 : cfg.mazeRooms > 0 ? 3 + cfg.mazeRooms : 1 + cfg.combatRooms + cfg.chestRooms + 1;
+    // pyramid: every room holds its one mini-boss, and the chain only climbs (never overlaps)
+    if (cfg.biome === 'pyramid' && d.rooms.filter((r) => r.type === 'mini').some((r, k) => r.miniBoss !== cfg.miniBosses[k])) fail(`level ${n}: mini-boss order`);
     if (d.rooms.length !== expect) fail(`level ${n} seed ${i}: ${d.rooms.length} rooms, expected ${expect}`);
     if (cfg.end === 'boss' && !d.rooms.some((r) => r.type === 'boss')) fail(`level ${n}: no boss room`);
   }
   const spawnable = Object.values(ENEMIES).filter((e) => e.spawn[cfg.number]);
   if (!cfg.locked && cfg.combatRooms > 0 && spawnable.length === 0) fail(`level ${n}: no enemies can spawn`);
   if (cfg.boss && !ENEMIES[cfg.boss]) fail(`level ${n}: unknown boss ${cfg.boss}`);
+  for (const id of cfg.miniBosses) if (!ENEMIES[id]) fail(`level ${n}: unknown mini-boss ${id}`);
   console.log(
     `L${n} ${cfg.biome.padEnd(6)} ${cfg.name.padEnd(17)} ${cfg.locked ? 'LOCKED ' : cfg.alwaysOpen ? 'OPEN   ' : '       '}rooms ${cfg.combatRooms}+${cfg.chestRooms} ` +
-      `boss ${cfg.boss ?? '-'} | ${spawnable.map((e) => e.id).join(', ')}`,
+      `boss ${cfg.boss ?? '-'} | ${[...spawnable.map((e) => e.id), ...cfg.miniBosses].join(', ')}`,
   );
 }
 

@@ -83,6 +83,47 @@ Original designs, HD puppets drawn close to the sketches. Level 7: all four (Bur
 
 **Lava floor:** standing on lava burns **5 HP every 0.25 s** (20 HP/s) straight into health — the shield does not help and there are no invulnerability frames (`shared/config/hazards.ts` → `LAVA`).
 
+### Pyramid Palace (levels 10–15) — refs from our artist (`art-source/enemies/pyramid/`, reference only)
+**No regular monsters.** Every room holds exactly ONE mini-boss, alone (its helpers come only from its
+own summons). The doors lock on entry and open when it dies (a reward with a potion drops). Rooms form a
+chain that climbs UP the pyramid, joined by stairs. Original designs based on ancient Egyptian
+mythology (public domain), drawn as HD "anime" puppets (docs/ART_PIPELINE_2D.md §6.10–6.12).
+Numbers: `shared/config/pyramid.ts` (one shared move library, run by `systems/ai/pharaohAI.ts`).
+
+| Level | Mini-boss | HP | Moves (every one telegraphed ≥ 0.5 s) |
+|---|---|---|---|
+| 10 | **Bastet** | 12000 | fast pounces (landing circle); summons 3 Shadow Cats (600 HP) |
+| 10 | **Wepwawet**, Opener of Ways | 12500 | sand portal glyph (0.7 s) → appears behind you → spear thrust; spear combo; arrows |
+| 10 | **Shu**, god of air | 12500 | wind gust cone that pushes you; slow homing tornado orbs; feather volleys |
+| 10 | **Seshat**, the scribe | 13000 | glowing hieroglyph traps that explode after 1 s; sweeping moon-staff beam |
+| 11 | **Wadjet**, cobra goddess | 15000 | summons Cobras (500 HP); **STONE GAZE** (below); venom fans |
+| 11 | **Anubis** | 15500 | crook hook (shown line) pulls you in → flail combo; summons 2 Mummies |
+| 11 | **Neith**, archer goddess | 15500 | arrow fans; arrow rain (shadows); net trap that roots for 1 s |
+| 11 | **Hathor** (flies) | 16000 | sistrum sound rings with gaps; magic shots; charge; **heals 400/s if not hit for 3 s** |
+| 12 | **Sobek** | 18000 | water zones that slow 40%; death-roll charge (shown lane); trident combo |
+| 12 | **Thoth**, god of time | 18000 | time bubble (−50% speed inside); homing orbs; glyphs; **once at 30% HP he rewinds 3 s** (heals what he lost) |
+| 12 | **King of the Red Crown** | 18500 | 4 Mummy Soldiers in a shield wall; khopesh charge; crook pull → combo |
+| 12 | **Priest of Apep** | 19000 | a giant shadow serpent sweeps across the room in a shown lane (1 s); venom puddles; venom fans |
+| 13 | **Nut**, sky goddess | 21000 | starfall (shadows + falling stars); **NIGHT**: 7 s of darkness except a light around you; rings |
+| 13 | **Ma'at** | 21000 | **JUDGMENT**: scales glow 0.8 s, then she reflects bullets for 2 s (use the sword); homing feathers |
+| 13 | **Set**, god of chaos | 21500 | **sandstorm** (vision); random teleports; Sand Devils; khopesh combo |
+| 13 | **Sekhmet**, lioness of war | 22000 | fire-breath cone; pounces; **blood rage at 50%** (+25% speed, shorter rests) |
+| 14 | **Horus** (flies) | 24000 | flies out of reach — his shadow follows you, stops 0.6 s, then he dives; Eye of Horus laser; spear combo |
+| 14 | **Ra** (flies) | 25000 | sun disk beam that rotates around him; solar flare rings; wing gusts |
+| 14 | **Osiris** | 25500 | scarab swarms and mummies; homing orbs; glyphs; **lord of the dead: revives once with 30% HP** |
+| 14 | **Amun**, the hidden one | 26000 | **invisible** between attacks (only a shimmer), visible during every telegraph; combo, portal thrust, fans |
+
+Helpers (summons only): Shadow Cat 600 (hops), Cobra 500 (venom spit), Mummy 900, Mummy Soldier 1200,
+Scarab Swarm 300, Sand Devil 500 (bounces). A mini-boss's helpers fall with it.
+
+**Wadjet's Stone Gaze:** her eyes glow for 0.8 s (a big EYE icon over her head), then she gazes for 1.5 s.
+If Alaa **faces her** (aim within ±60°) he turns to **stone for 3 s** (cannot move, shoot or dash). Look
+away. While her eyes glow and during the gaze **auto-aim never targets her**.
+
+**Darkness:** levels 12–15 start dark (lower tombs) and get brighter room by room as you climb
+(level 12 starts at 85% dark, 13 at 65%, 14 at 45%, 15 at 30%). Telegraphs and enemy bullets are always
+drawn above the darkness.
+
 ### Fairness rules (apply to every enemy and boss, now and later)
 1. **Enemy projectiles are slower than the player** (player 90 px/s; enemy bullets at most 85 px/s, enforced in code).
 2. **Every damaging attack has a visible telegraph of at least 0.5 s** (squash, glow, red line, red circle…) before it can hit.
@@ -92,10 +133,13 @@ Original designs, HD puppets drawn close to the sketches. Level 7: all four (Bur
 
 **Exceptions, by design:** the Dirt Mound's burst (50, unavoidable — the point of a mine), the
 Ancient Tree's root slash (0.4 s telegraph, only when you stand right next to it), the Cinder Drop's
-0.4 s fuse, and Ashfang's 0.25–0.35 s telegraphs (the wild boss).
+0.4 s fuse, and Ashfang's 0.25–0.35 s telegraphs (the wild boss). Pyramid: the follow-up hits of a
+combo (each shows its impact circle for its gap, 0.26–0.45 s), **Wadjet's Stone Gaze** (a look-away rule,
+no damage) and **the level 11 scripted defeat** (the armor cannot be hurt and cannot kill — the level
+ends by story).
 
 ## Levels
-Each level is generated from a seed: a grid of rooms connected by corridors. Difficulty rises from 1 to 9.
+Each level is generated from a seed: a grid of rooms connected by corridors (pyramid: a chain of rooms climbing up by stairs). Difficulty rises from 1 to 15.
 
 | Level | Biome | Name | Rooms (combat + chest) | Waves | Enemies / wave | Enemy HP × | Elite | Monsters | End |
 |---|---|---|---|---|---|---|---|---|---|
@@ -108,20 +152,27 @@ Each level is generated from a seed: a grid of rooms connected by corridors. Dif
 | 7 | Lava | Ember Forge I | 5 + 1 | 2 | 4–6 | 1.00 | 10% | Cinder Drop, Lava Golem, Furnace Bot, Burning Skull (rare) | portal |
 | 8 | Lava | Ember Forge II | 5 + 1 + **final room** | 2–3 | 5–7 | 1.15 | 14% | all 4, more Burning Skulls | **Ashfang** (final room) |
 | 9 | Lava | Ember Forge III | **start room + boss arena only** | — | — | — | — | — | **Gravemaw**, alone |
+| 10 | Pyramid | Gate of the Pyramid | start + **4 mini-boss rooms** | — | — | — | — | Bastet, Wepwawet, Shu, Seshat | portal |
+| 11 | Pyramid | Throne Halls | start + 4 mini-boss rooms + **Throne Hall** | — | — | — | — | Wadjet, Anubis, Neith, Hathor | **Amistab** (scripted defeat) |
+| 12 | Pyramid | Lower Tombs (dark) | start + 4 mini-boss rooms | — | — | — | — | Sobek, Thoth, Red King, Priest of Apep | portal |
+| 13 | Pyramid | Hall of Stars | start + 4 mini-boss rooms | — | — | — | — | Nut, Ma'at, Set, Sekhmet | portal |
+| 14 | Pyramid | Summit Sanctum | start + 4 mini-boss rooms | — | — | — | — | Horus, Ra, Osiris, Amun | portal |
+| 15 | Pyramid | Amistab's Throne | **start room + throne only** | — | — | — | — | — | **Amistab** (final boss) |
 
-- Level 9 is **always playable from level select** as a test of the final boss.
-- A run goes through all 9 levels by portal; beating Gravemaw on level 9 wins it.
+- A run goes through all 15 levels by portal (level 11 → 12 by the scripted fall); beating Amistab on
+  level 15 wins it ("TO BE CONTINUED..." + credits).
 
 | Biome | Look | Hazard |
 |---|---|---|
 | Forest | HD: grass floor, log walls, hedge tops | none |
 | Ice | HD: snow floor, ice-block walls, glossy ice patches | slippery ice patches (combat and maze rooms) |
 | Lava | HD: dark basalt floor, glowing lava cracks, lava pools, obsidian walls | lava pools: 5 HP every 0.25 s, ignores shield |
+| Pyramid | HD: sandstone floor with inlaid glyphs, sandstone block walls with gold/lapis trim, hieroglyph paintings, torches, stairs, golden gates, columns | darkness on levels 12–15 |
 
 Room rules (Soul-Knight-like): when the player enters a combat room, doors close (barrier), enemies spawn with a short spawn effect, doors open when all waves are cleared and a small reward drops. Chest room: 1 chest with a random pickup. A minimap (top-right) shows visited rooms.
 
 ## Bosses
-Bosses fight **alone** (no summons).
+Bosses fight **alone** (no summons; pyramid mini-bosses may summon as part of their ability).
 
 ### Banana Ape, King of the Canopy (level 3)
 A huge forest ape (artist's design: `art-source/enemies/forest/boss_ape_*.png`, sketch `sketches/boss_ape.jpg`).
@@ -150,6 +201,28 @@ Gravemaw's crazed hound (artist's beast sketch: horned head, huge toothy jaw, fl
 - **Short telegraphs: 0.25–0.35 s**, only a quick orange flash (plus a small hint: pounce spot, bite spot, breath cone, dash direction).
 - **Berserk below 50%:** 25% faster, rests 40% shorter.
 - Intro banner "Ashfang — Gravemaw's Hound". On death a short line (story.ts); the portal leads to level 9.
+
+### Amistab, the Pharaoh of Africa (level 11 Throne Hall, level 15 final boss) — `shared/config/amistab.ts`
+A sorcerer pharaoh: golden mask, crescent khopesh, violet orb of power (anime-style, docs/ART_PIPELINE_2D.md §6.11–6.12).
+**Level 11 — the scripted defeat (NOT a game over):**
+1. After the 4 rooms, the THRONE HALL: a crowd of warriors and gods charges at Alaa; Amistab raises
+   his hand, they stop; he mocks Alaa and fights him 1 vs 1.
+2. Human form, Alaa's size, **30000 HP**: khopesh combos (3 hits), homing magic orbs, short teleports with a thrust, orb fans.
+3. At **50%** he stops, laughs and offers a CHOICE: "Become one of my followers?" **[Yes] [No]**.
+   - **Yes** → secret "bad ending": Alaa kneels, "Alaa became the fourth follower of Amistab...",
+     credits, then back to the choice. Achievement **"Follower of the Pharaoh"** (saved).
+   - **No** → he puts on his **GOLDEN ARMOR** (the biggest thing in the game). Bullets and swords do
+     nothing ("IMMUNE"). For ~20 s it overwhelms Alaa (slams, orb-cannon fans, blade combo, rings,
+     charges) — its hits never take the last HP — then a final slam ends the level.
+4. Cutscene: Alaa is thrown to the bottom of the pyramid, on the OTHER side; level 12 starts there
+   (full health; progress saved, level 12 unlocked).
+
+**Level 15 — the final fight (Amistab's throne at the top):**
+- Phase 1, human form **30000**: the same moves with faster combos (4 hits) and shorter rests.
+- Phase 2, golden armor **60000** (highest HP in the game): after every slam the **ankh core in its
+  chest opens for 3 s** — only then does it take damage (otherwise "IMMUNE"). Slams come often.
+- Phase 3: at 0 the armor breaks apart; a short human duel (**8000**).
+- On death: last words, then "TO BE CONTINUED..." and the credits; the run is won.
 
 ### Gravemaw, the Rust Colossus (level 9)
 Original design — **do not base it on any existing character**. A huge rusted iron golem (current crimson sprite, 48×48 at game size).

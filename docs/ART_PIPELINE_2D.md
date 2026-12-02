@@ -543,6 +543,189 @@ Animations: `idle` · `run` · `crouch` · `leap` · `bite` · `breath` · `howl
 
 ---
 
+### 6.10 Pyramid Palace — the 20 mini-bosses (levels 10–14), ONE shared skeleton
+
+ORIGINAL designs based on ancient Egyptian mythology (public domain); the artist's pixel sheets in
+`art-source/enemies/pyramid/` are colour / idea references only — no existing artwork, card deck or
+game character is copied. Style: sharp, cel-shaded **"anime"** look (hard dark outlines, almond eyes
+with glowing irises, gold trims with a rim light). **All 20 gods use the same bones, the same part
+names and the same animations** — only the painted parts differ, so one Spine skeleton serves all of
+them (`apps/client/src/rig/rigs/pyramid.ts` → `GOD_SPECS`). Drawn at 1.3× (`GOD_SIZE`).
+
+| Rig | Head | Crown | Front hand / back hand | Extras |
+|---|---|---|---|---|
+| `bastet` | black cat | uraeus | sistrum / ankh | 3 shadow cats (summon) |
+| `wepwawet` | grey jackal | nemes | spear / was-sceptre | sand portals |
+| `shu` | human (man) | ostrich feather | feather / ankh | air aura ring |
+| `seshat` | human (woman) | 7-point star | moon staff / scroll | glyph traps |
+| `wadjet` | human (woman) | three cobras | snake staff / ankh | eye warning icon (gaze) |
+| `anubis` | black jackal | nemes | crook / flail | mummies |
+| `neith` | human (woman) | white horns | bow / spear | |
+| `hathor` | human (woman) | horns + sun disk | sistrum / ankh | wings (`wing_back`, `wing_front`) |
+| `sobek` | crocodile | nemes | trident / ankh | |
+| `thoth` | ibis | moon | moon staff / scroll | |
+| `red_king` | human (man) | red crown | khopesh / crook | mummy soldiers |
+| `apep_priest` | human (man) | violet uraeus | snake staff ×2 | |
+| `nut` | human (woman, star-blue skin) | star band | star orb / — | |
+| `maat` | human (woman) | feather of truth | scales / feather | |
+| `set` | Set-beast (square ears) | — | khopesh / was | sand aura ring |
+| `sekhmet` | lioness | sun disk | khopesh / ankh | |
+| `horus` | falcon | nemes | spear / ankh | wings |
+| `ra` | falcon | sun disk | was / ankh | wings |
+| `osiris` | human (green skin), bandaged | atef | crook / flail | |
+| `amun` | human (blue skin) | twin plumes | was / ankh | aura ring |
+
+Shared skeleton (pivots from `bastet`; every god has the same table — image sizes too):
+
+<!-- rig:bastet -->
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `aura` | aura | aura | 0, 110 | root | 230 × 230 |
+| `wing_back` | wing_back | wing_back | -14, 132 | torso | 130 × 110 |
+| `item_back` | item_back | hand_back | -15, 78 | arm_lower_back | 44 × 150 |
+| `arm_upper_back` | arm_upper_back | arm_upper_back | -14, 132 | torso | 18 × 34 |
+| `arm_lower_back` | arm_lower_back | arm_lower_back | -15, 104 | arm_upper_back | 16 × 32 |
+| `hand_back` | hand_back | hand_back | -15, 78 | arm_lower_back | 15 × 15 |
+| `hair_back` | hair_back | head | 2, 148 | neck | 50 × 60 |
+| `thigh_back` | thigh_back | thigh_back | -9, 70 | pelvis | 20 × 38 |
+| `shin_back` | shin_back | shin_back | -9, 40 | thigh_back | 18 × 36 |
+| `foot_back` | foot_back | foot_back | -9, 10 | shin_back | 26 × 12 |
+| `pelvis` | pelvis | pelvis | 0, 74 | root | 44 × 22 |
+| `thigh_front` | thigh_front | thigh_front | 9, 68 | pelvis | 20 × 38 |
+| `shin_front` | shin_front | shin_front | 9, 38 | thigh_front | 18 × 36 |
+| `foot_front` | foot_front | foot_front | 9, 8 | shin_front | 26 × 12 |
+| `skirt` | skirt | pelvis | 0, 74 | root | 58 × 84 |
+| `torso` | torso | torso | 0, 82 | pelvis | 50 × 64 |
+| `collar` | collar | torso | 0, 82 | pelvis | 52 × 22 |
+| `neck` | neck | neck | 2, 140 | torso | 16 × 16 |
+| `head` | head | head | 2, 148 | neck | 62 × 66 |
+| `crown` | crown | head | 2, 148 | neck | 56 × 48 |
+| `glow` | glow | head | 2, 148 | neck | 48 × 48 |
+| `arm_upper_front` | arm_upper_front | arm_upper_front | 14, 130 | torso | 18 × 34 |
+| `arm_lower_front` | arm_lower_front | arm_lower_front | 15, 102 | arm_upper_front | 16 × 32 |
+| `hand_front` | hand_front | hand_front | 16, 76 | arm_lower_front | 16 × 16 |
+| `item_front` | item_front | hand_front | 16, 76 | arm_lower_front | 48 × 156 |
+| `wing_front` *(alt)* | wing_front | wing_front | -6, 132 | torso | 130 × 110 |
+
+Animations: `idle` · `walk` · `windup` · `attack` · `cast` · `death`
+
+Helpers (summons only): shadow cat, cobra, mummy, mummy soldier (with a shield), scarab swarm, sand devil.
+
+<!-- rig:shadow_cat -->
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `body` | body | body | 0, 0 | root | 80 × 60 |
+
+Animations: `idle` · `move` · `walk` · `windup` · `hop` · `attack` · `death`
+
+<!-- rig:cobra -->
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `body` | body | body | 0, 0 | root | 60 × 72 |
+
+Animations: `idle` · `move` · `walk` · `windup` · `hop` · `attack` · `death`
+
+<!-- rig:mummy -->
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `body` | body | body | 0, 0 | root | 64 × 92 |
+
+Animations: `idle` · `move` · `walk` · `windup` · `hop` · `attack` · `death`
+
+<!-- rig:mummy_soldier -->
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `body` | body | body | 0, 0 | root | 64 × 92 |
+
+Animations: `idle` · `move` · `walk` · `windup` · `hop` · `attack` · `death`
+
+<!-- rig:scarab_swarm -->
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `body` | body | body | 0, 0 | root | 70 × 44 |
+
+Animations: `idle` · `move` · `walk` · `windup` · `hop` · `attack` · `death`
+
+<!-- rig:sand_devil -->
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `body` | body | body | 0, 0 | root | 70 × 92 |
+
+Animations: `idle` · `move` · `walk` · `windup` · `hop` · `attack` · `death`
+
+### 6.11 Amistab, the Pharaoh of Africa — human form (levels 11 and 15)
+
+Original anime / mecha design (owner's direction, Dec 2026: "make him serious and scary, like he came
+out of an anime"): an armored sorcerer-king, Alaa's size — angular golden nemes war-helmet with a
+glowing cyan visor, dark teal under-suit, violet kilt, a **crescent khopesh-scythe** in the front hand
+and a **violet orb of power** in the back hand. Extra clips: `raise` (stops the crowd), `laugh` (the choice).
+
+<!-- rig:amistab_human -->
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `orb` | orb | hand_back | -15, 76 | arm_lower_back | 44 × 44 |
+| `arm_upper_back` | arm_upper_back | arm_upper_back | -14, 130 | torso | 18 × 34 |
+| `arm_lower_back` | arm_lower_back | arm_lower_back | -15, 102 | arm_upper_back | 16 × 32 |
+| `hand_back` | hand_back | hand_back | -15, 76 | arm_lower_back | 15 × 15 |
+| `cape` | cape | torso | 0, 80 | pelvis | 40 × 100 |
+| `thigh_back` | thigh_back | thigh_back | -9, 68 | pelvis | 20 × 38 |
+| `shin_back` | shin_back | shin_back | -9, 38 | thigh_back | 20 × 38 |
+| `foot_back` | foot_back | foot_back | -9, 8 | shin_back | 28 × 12 |
+| `pelvis` | pelvis | pelvis | 0, 72 | root | 44 × 22 |
+| `thigh_front` | thigh_front | thigh_front | 9, 66 | pelvis | 20 × 38 |
+| `shin_front` | shin_front | shin_front | 9, 36 | thigh_front | 20 × 38 |
+| `foot_front` | foot_front | foot_front | 9, 6 | shin_front | 28 × 12 |
+| `kilt` | kilt | pelvis | 0, 72 | root | 52 × 40 |
+| `torso` | torso | torso | 0, 80 | pelvis | 52 × 62 |
+| `collar` | collar | torso | 0, 80 | pelvis | 54 × 20 |
+| `neck` | neck | neck | 2, 138 | torso | 16 × 16 |
+| `head` | head | head | 2, 146 | neck | 66 × 74 |
+| `visor` | visor | head | 2, 146 | neck | 40 × 18 |
+| `arm_upper_front` | arm_upper_front | arm_upper_front | 14, 128 | torso | 18 × 34 |
+| `arm_lower_front` | arm_lower_front | arm_lower_front | 15, 100 | arm_upper_front | 16 × 32 |
+| `hand_front` | hand_front | hand_front | 16, 74 | arm_lower_front | 16 × 16 |
+| `scythe` | scythe | hand_front | 16, 74 | arm_lower_front | 64 × 170 |
+
+Animations: `idle` · `walk` · `windup` · `attack` · `cast` · `raise` · `laugh` · `death`
+
+### 6.12 Amistab's GOLDEN ARMOR — the war-mech (the biggest thing in the game)
+
+A giant Egyptian war-mech (~3.5× Alaa, drawn at 1.6×): nemes helmet with a slit **visor** that glows,
+**pyramid chest** with the **ANKH CORE** (`core_closed` / `core_open` — on level 15 only the open core
+takes damage), **scarab pauldrons** with cyan gems, a **crescent khopesh blade** on the front forearm,
+an **orb cannon** on the back forearm, teal loincloth with a cyan line, a dark violet **aura** behind.
+Clips: `arm` (plates assemble around him), `slam_windup` / `slam`, `break` (level 15: it falls apart).
+
+<!-- rig:amistab_armor -->
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `aura` | aura | torso | 0, 230 | pelvis | 420 × 520 |
+| `cannon` | cannon | cannon | -90, 222 | forearm_back | 110 × 110 |
+| `arm_back` | arm_back | arm_back | -84, 380 | shoulder_back | 54 × 100 |
+| `forearm_back` | forearm_back | forearm_back | -88, 300 | arm_back | 56 × 96 |
+| `shoulder_back` | shoulder_back | shoulder_back | -78, 390 | torso | 110 × 90 |
+| `tasset_back` | tasset_back | pelvis | 0, 210 | root | 70 × 110 |
+| `thigh_back` | thigh_back | thigh_back | -36, 200 | pelvis | 66 × 100 |
+| `shin_back` | shin_back | shin_back | -38, 118 | thigh_back | 70 × 104 |
+| `foot_back` | foot_back | foot_back | -40, 30 | shin_back | 100 × 40 |
+| `pelvis` | pelvis | pelvis | 0, 210 | root | 130 × 60 |
+| `loincloth` | loincloth | pelvis | 0, 210 | root | 70 × 130 |
+| `thigh_front` | thigh_front | thigh_front | 36, 196 | pelvis | 70 × 100 |
+| `shin_front` | shin_front | shin_front | 38, 114 | thigh_front | 74 × 104 |
+| `foot_front` | foot_front | foot_front | 40, 26 | shin_front | 104 × 40 |
+| `torso` | torso | torso | 0, 230 | pelvis | 200 × 210 |
+| `core_closed` | core | torso | 0, 230 | pelvis | 70 × 90 |
+| `core_open` *(alt)* | core | torso | 0, 230 | pelvis | 70 × 90 |
+| `head` | head | head | 6, 430 | torso | 130 × 120 |
+| `visor` | visor | head | 6, 430 | torso | 60 × 20 |
+| `shoulder_front` | shoulder_front | shoulder_front | 84, 386 | torso | 120 × 96 |
+| `arm_front` | arm_front | arm_front | 90, 376 | shoulder_front | 56 × 100 |
+| `forearm_front` | forearm_front | forearm_front | 94, 296 | arm_front | 60 × 100 |
+| `blade` | blade | blade | 98, 220 | forearm_front | 200 × 200 |
+| `tasset_front` | tasset_front | pelvis | 0, 210 | root | 74 × 112 |
+
+Animations: `idle` · `walk` · `windup` · `attack` · `slam_windup` · `slam` · `cast` · `core_open` · `arm` · `break`
+
 ## 7. Animations needed
 
 Names = Spine animation names. Clips marked *(posed)* are not played in real time: the game poses

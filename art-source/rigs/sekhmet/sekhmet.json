@@ -1,0 +1,1720 @@
+{
+  "skeleton": {
+    "spine": "4.2.0",
+    "images": "./images/",
+    "hash": "sekhmet"
+  },
+  "bones": [
+    {
+      "name": "root",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "aura",
+      "parent": "root",
+      "x": 0,
+      "y": 110
+    },
+    {
+      "name": "pelvis",
+      "parent": "root",
+      "x": 0,
+      "y": 74
+    },
+    {
+      "name": "torso",
+      "parent": "pelvis",
+      "x": 0,
+      "y": 8
+    },
+    {
+      "name": "wing_back",
+      "parent": "torso",
+      "x": -14,
+      "y": 50
+    },
+    {
+      "name": "wing_front",
+      "parent": "torso",
+      "x": -6,
+      "y": 50
+    },
+    {
+      "name": "neck",
+      "parent": "torso",
+      "x": 2,
+      "y": 58
+    },
+    {
+      "name": "head",
+      "parent": "neck",
+      "x": 0,
+      "y": 8
+    },
+    {
+      "name": "arm_upper_back",
+      "parent": "torso",
+      "x": -14,
+      "y": 50
+    },
+    {
+      "name": "arm_lower_back",
+      "parent": "arm_upper_back",
+      "x": -1,
+      "y": -28
+    },
+    {
+      "name": "hand_back",
+      "parent": "arm_lower_back",
+      "x": 0,
+      "y": -26
+    },
+    {
+      "name": "arm_upper_front",
+      "parent": "torso",
+      "x": 14,
+      "y": 48
+    },
+    {
+      "name": "arm_lower_front",
+      "parent": "arm_upper_front",
+      "x": 1,
+      "y": -28
+    },
+    {
+      "name": "hand_front",
+      "parent": "arm_lower_front",
+      "x": 1,
+      "y": -26
+    },
+    {
+      "name": "thigh_back",
+      "parent": "pelvis",
+      "x": -9,
+      "y": -4
+    },
+    {
+      "name": "shin_back",
+      "parent": "thigh_back",
+      "x": 0,
+      "y": -30
+    },
+    {
+      "name": "foot_back",
+      "parent": "shin_back",
+      "x": 0,
+      "y": -30
+    },
+    {
+      "name": "thigh_front",
+      "parent": "pelvis",
+      "x": 9,
+      "y": -6
+    },
+    {
+      "name": "shin_front",
+      "parent": "thigh_front",
+      "x": 0,
+      "y": -30
+    },
+    {
+      "name": "foot_front",
+      "parent": "shin_front",
+      "x": 0,
+      "y": -30
+    }
+  ],
+  "slots": [
+    {
+      "name": "aura",
+      "bone": "aura",
+      "attachment": "aura"
+    },
+    {
+      "name": "wing_back",
+      "bone": "wing_back",
+      "attachment": "wing_back"
+    },
+    {
+      "name": "item_back",
+      "bone": "hand_back",
+      "attachment": "item_back"
+    },
+    {
+      "name": "arm_upper_back",
+      "bone": "arm_upper_back",
+      "attachment": "arm_upper_back"
+    },
+    {
+      "name": "arm_lower_back",
+      "bone": "arm_lower_back",
+      "attachment": "arm_lower_back"
+    },
+    {
+      "name": "hand_back",
+      "bone": "hand_back",
+      "attachment": "hand_back"
+    },
+    {
+      "name": "hair_back",
+      "bone": "head",
+      "attachment": "hair_back"
+    },
+    {
+      "name": "thigh_back",
+      "bone": "thigh_back",
+      "attachment": "thigh_back"
+    },
+    {
+      "name": "shin_back",
+      "bone": "shin_back",
+      "attachment": "shin_back"
+    },
+    {
+      "name": "foot_back",
+      "bone": "foot_back",
+      "attachment": "foot_back"
+    },
+    {
+      "name": "pelvis",
+      "bone": "pelvis",
+      "attachment": "pelvis"
+    },
+    {
+      "name": "thigh_front",
+      "bone": "thigh_front",
+      "attachment": "thigh_front"
+    },
+    {
+      "name": "shin_front",
+      "bone": "shin_front",
+      "attachment": "shin_front"
+    },
+    {
+      "name": "foot_front",
+      "bone": "foot_front",
+      "attachment": "foot_front"
+    },
+    {
+      "name": "skirt",
+      "bone": "pelvis",
+      "attachment": "skirt"
+    },
+    {
+      "name": "torso",
+      "bone": "torso",
+      "attachment": "torso"
+    },
+    {
+      "name": "collar",
+      "bone": "torso",
+      "attachment": "collar"
+    },
+    {
+      "name": "neck",
+      "bone": "neck",
+      "attachment": "neck"
+    },
+    {
+      "name": "head",
+      "bone": "head",
+      "attachment": "head"
+    },
+    {
+      "name": "crown",
+      "bone": "head",
+      "attachment": "crown"
+    },
+    {
+      "name": "glow",
+      "bone": "head",
+      "attachment": "glow"
+    },
+    {
+      "name": "arm_upper_front",
+      "bone": "arm_upper_front",
+      "attachment": "arm_upper_front"
+    },
+    {
+      "name": "arm_lower_front",
+      "bone": "arm_lower_front",
+      "attachment": "arm_lower_front"
+    },
+    {
+      "name": "hand_front",
+      "bone": "hand_front",
+      "attachment": "hand_front"
+    },
+    {
+      "name": "item_front",
+      "bone": "hand_front",
+      "attachment": "item_front"
+    },
+    {
+      "name": "wing_front",
+      "bone": "wing_front",
+      "attachment": null
+    }
+  ],
+  "skins": [
+    {
+      "name": "default",
+      "attachments": {
+        "aura": {
+          "aura": {
+            "x": 0,
+            "y": 0,
+            "width": 230,
+            "height": 230
+          }
+        },
+        "wing_back": {
+          "wing_back": {
+            "x": -56,
+            "y": 18,
+            "width": 130,
+            "height": 110
+          }
+        },
+        "item_back": {
+          "item_back": {
+            "x": 0,
+            "y": 14,
+            "width": 44,
+            "height": 150
+          }
+        },
+        "arm_upper_back": {
+          "arm_upper_back": {
+            "x": -1,
+            "y": -14,
+            "width": 18,
+            "height": 34
+          }
+        },
+        "arm_lower_back": {
+          "arm_lower_back": {
+            "x": 0,
+            "y": -13,
+            "width": 16,
+            "height": 32
+          }
+        },
+        "hand_back": {
+          "hand_back": {
+            "x": 0,
+            "y": -4,
+            "width": 15,
+            "height": 15
+          }
+        },
+        "hair_back": {
+          "hair_back": {
+            "x": -8,
+            "y": 2,
+            "width": 50,
+            "height": 60
+          }
+        },
+        "thigh_back": {
+          "thigh_back": {
+            "x": 0,
+            "y": -15,
+            "width": 20,
+            "height": 38
+          }
+        },
+        "shin_back": {
+          "shin_back": {
+            "x": 0,
+            "y": -14,
+            "width": 18,
+            "height": 36
+          }
+        },
+        "foot_back": {
+          "foot_back": {
+            "x": 4,
+            "y": -4,
+            "width": 26,
+            "height": 12
+          }
+        },
+        "pelvis": {
+          "pelvis": {
+            "x": 0,
+            "y": 0,
+            "width": 44,
+            "height": 22
+          }
+        },
+        "thigh_front": {
+          "thigh_front": {
+            "x": 0,
+            "y": -15,
+            "width": 20,
+            "height": 38
+          }
+        },
+        "shin_front": {
+          "shin_front": {
+            "x": 0,
+            "y": -14,
+            "width": 18,
+            "height": 36
+          }
+        },
+        "foot_front": {
+          "foot_front": {
+            "x": 4,
+            "y": -4,
+            "width": 26,
+            "height": 12
+          }
+        },
+        "skirt": {
+          "skirt": {
+            "x": 2,
+            "y": -30,
+            "width": 58,
+            "height": 84
+          }
+        },
+        "torso": {
+          "torso": {
+            "x": 0,
+            "y": 30,
+            "width": 50,
+            "height": 64
+          }
+        },
+        "collar": {
+          "collar": {
+            "x": 2,
+            "y": 54,
+            "width": 52,
+            "height": 22
+          }
+        },
+        "neck": {
+          "neck": {
+            "x": 0,
+            "y": 4,
+            "width": 16,
+            "height": 16
+          }
+        },
+        "head": {
+          "head": {
+            "x": 4,
+            "y": 22,
+            "width": 62,
+            "height": 66
+          }
+        },
+        "crown": {
+          "crown": {
+            "x": 4,
+            "y": 66,
+            "width": 56,
+            "height": 48
+          }
+        },
+        "glow": {
+          "glow": {
+            "x": 24,
+            "y": 20,
+            "width": 48,
+            "height": 48
+          }
+        },
+        "arm_upper_front": {
+          "arm_upper_front": {
+            "x": 1,
+            "y": -14,
+            "width": 18,
+            "height": 34
+          }
+        },
+        "arm_lower_front": {
+          "arm_lower_front": {
+            "x": 0,
+            "y": -13,
+            "width": 16,
+            "height": 32
+          }
+        },
+        "hand_front": {
+          "hand_front": {
+            "x": 0,
+            "y": -4,
+            "width": 16,
+            "height": 16
+          }
+        },
+        "item_front": {
+          "item_front": {
+            "x": 0,
+            "y": 16,
+            "width": 48,
+            "height": 156
+          }
+        },
+        "wing_front": {
+          "wing_front": {
+            "x": -54,
+            "y": 14,
+            "width": 130,
+            "height": 110
+          }
+        }
+      }
+    }
+  ],
+  "animations": {
+    "idle": {
+      "bones": {
+        "torso": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 1,
+              "curve": [
+                0.378,
+                1,
+                0.522,
+                1.012,
+                0.378,
+                1,
+                0.522,
+                1.03
+              ]
+            },
+            {
+              "time": 0.9,
+              "x": 1.012,
+              "y": 1.03,
+              "curve": [
+                1.278,
+                1.012,
+                1.4220000000000002,
+                1,
+                1.278,
+                1.03,
+                1.4220000000000002,
+                1
+              ]
+            },
+            {
+              "time": 1.8,
+              "x": 1,
+              "y": 1
+            }
+          ]
+        },
+        "head": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.378,
+                0,
+                0.522,
+                3
+              ]
+            },
+            {
+              "time": 0.9,
+              "value": 3,
+              "curve": [
+                1.278,
+                3,
+                1.4220000000000002,
+                0
+              ]
+            },
+            {
+              "time": 1.8,
+              "value": 0
+            }
+          ]
+        },
+        "arm_upper_back": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.378,
+                0,
+                0.522,
+                -4
+              ]
+            },
+            {
+              "time": 0.9,
+              "value": -4,
+              "curve": [
+                1.278,
+                -4,
+                1.4220000000000002,
+                0
+              ]
+            },
+            {
+              "time": 1.8,
+              "value": 0
+            }
+          ]
+        },
+        "arm_upper_front": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.378,
+                0,
+                0.522,
+                4
+              ]
+            },
+            {
+              "time": 0.9,
+              "value": 4,
+              "curve": [
+                1.278,
+                4,
+                1.4220000000000002,
+                0
+              ]
+            },
+            {
+              "time": 1.8,
+              "value": 0
+            }
+          ]
+        },
+        "aura": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 1.8,
+              "value": -360
+            }
+          ]
+        }
+      },
+      "slots": {
+        "aura": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffb0"
+            },
+            {
+              "time": 0.9,
+              "color": "ffffff60"
+            },
+            {
+              "time": 1.8,
+              "color": "ffffffb0"
+            }
+          ]
+        }
+      }
+    },
+    "walk": {
+      "bones": {
+        "pelvis": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0,
+              "y": 0,
+              "curve": [
+                0.084,
+                0,
+                0.116,
+                0,
+                0.084,
+                0,
+                0.116,
+                4
+              ]
+            },
+            {
+              "time": 0.2,
+              "x": 0,
+              "y": 4,
+              "curve": [
+                0.28400000000000003,
+                0,
+                0.316,
+                0,
+                0.28400000000000003,
+                4,
+                0.316,
+                0
+              ]
+            },
+            {
+              "time": 0.4,
+              "x": 0,
+              "y": 0,
+              "curve": [
+                0.484,
+                0,
+                0.516,
+                0,
+                0.484,
+                0,
+                0.516,
+                4
+              ]
+            },
+            {
+              "time": 0.6,
+              "x": 0,
+              "y": 4,
+              "curve": [
+                0.6839999999999999,
+                0,
+                0.716,
+                0,
+                0.6839999999999999,
+                4,
+                0.716,
+                0
+              ]
+            },
+            {
+              "time": 0.8,
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        "thigh_front": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 22,
+              "curve": [
+                0.168,
+                22,
+                0.232,
+                -20
+              ]
+            },
+            {
+              "time": 0.4,
+              "value": -20,
+              "curve": [
+                0.5680000000000001,
+                -20,
+                0.632,
+                22
+              ]
+            },
+            {
+              "time": 0.8,
+              "value": 22
+            }
+          ]
+        },
+        "shin_front": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": -6,
+              "curve": [
+                0.084,
+                -6,
+                0.116,
+                -30
+              ]
+            },
+            {
+              "time": 0.2,
+              "value": -30,
+              "curve": [
+                0.28400000000000003,
+                -30,
+                0.316,
+                -4
+              ]
+            },
+            {
+              "time": 0.4,
+              "value": -4,
+              "curve": [
+                0.484,
+                -4,
+                0.516,
+                -10
+              ]
+            },
+            {
+              "time": 0.6,
+              "value": -10,
+              "curve": [
+                0.6839999999999999,
+                -10,
+                0.716,
+                -6
+              ]
+            },
+            {
+              "time": 0.8,
+              "value": -6
+            }
+          ]
+        },
+        "thigh_back": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": -20,
+              "curve": [
+                0.168,
+                -20,
+                0.232,
+                22
+              ]
+            },
+            {
+              "time": 0.4,
+              "value": 22,
+              "curve": [
+                0.5680000000000001,
+                22,
+                0.632,
+                -20
+              ]
+            },
+            {
+              "time": 0.8,
+              "value": -20
+            }
+          ]
+        },
+        "shin_back": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": -4,
+              "curve": [
+                0.084,
+                -4,
+                0.116,
+                -10
+              ]
+            },
+            {
+              "time": 0.2,
+              "value": -10,
+              "curve": [
+                0.28400000000000003,
+                -10,
+                0.316,
+                -6
+              ]
+            },
+            {
+              "time": 0.4,
+              "value": -6,
+              "curve": [
+                0.484,
+                -6,
+                0.516,
+                -30
+              ]
+            },
+            {
+              "time": 0.6,
+              "value": -30,
+              "curve": [
+                0.6839999999999999,
+                -30,
+                0.716,
+                -4
+              ]
+            },
+            {
+              "time": 0.8,
+              "value": -4
+            }
+          ]
+        },
+        "arm_upper_back": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": -16,
+              "curve": [
+                0.168,
+                -16,
+                0.232,
+                16
+              ]
+            },
+            {
+              "time": 0.4,
+              "value": 16,
+              "curve": [
+                0.5680000000000001,
+                16,
+                0.632,
+                -16
+              ]
+            },
+            {
+              "time": 0.8,
+              "value": -16
+            }
+          ]
+        },
+        "arm_upper_front": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 10,
+              "curve": [
+                0.168,
+                10,
+                0.232,
+                -10
+              ]
+            },
+            {
+              "time": 0.4,
+              "value": -10,
+              "curve": [
+                0.5680000000000001,
+                -10,
+                0.632,
+                10
+              ]
+            },
+            {
+              "time": 0.8,
+              "value": 10
+            }
+          ]
+        },
+        "aura": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 0.8,
+              "value": -180
+            }
+          ]
+        }
+      }
+    },
+    "windup": {
+      "bones": {
+        "arm_upper_front": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                0.5800000000000001,
+                150
+              ]
+            },
+            {
+              "time": 1,
+              "value": 150
+            }
+          ]
+        },
+        "arm_lower_front": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                0.5800000000000001,
+                30
+              ]
+            },
+            {
+              "time": 1,
+              "value": 30
+            }
+          ]
+        },
+        "torso": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                0.5800000000000001,
+                10
+              ]
+            },
+            {
+              "time": 1,
+              "value": 10
+            }
+          ]
+        },
+        "pelvis": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0,
+              "y": 0,
+              "curve": [
+                0.42,
+                0,
+                0.5800000000000001,
+                -4,
+                0.42,
+                0,
+                0.5800000000000001,
+                -6
+              ]
+            },
+            {
+              "time": 1,
+              "x": -4,
+              "y": -6
+            }
+          ]
+        }
+      },
+      "slots": {
+        "glow": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffff00"
+            },
+            {
+              "time": 1,
+              "color": "ffffffff"
+            }
+          ]
+        }
+      }
+    },
+    "attack": {
+      "bones": {
+        "arm_upper_front": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 150,
+              "curve": [
+                0.0336,
+                150,
+                0.046400000000000004,
+                -40
+              ]
+            },
+            {
+              "time": 0.08,
+              "value": -40,
+              "curve": [
+                0.1724,
+                -40,
+                0.2076,
+                0
+              ]
+            },
+            {
+              "time": 0.3,
+              "value": 0
+            }
+          ]
+        },
+        "arm_lower_front": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 30,
+              "curve": [
+                0.0336,
+                30,
+                0.046400000000000004,
+                -10
+              ]
+            },
+            {
+              "time": 0.08,
+              "value": -10,
+              "curve": [
+                0.1724,
+                -10,
+                0.2076,
+                0
+              ]
+            },
+            {
+              "time": 0.3,
+              "value": 0
+            }
+          ]
+        },
+        "torso": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 10,
+              "curve": [
+                0.0336,
+                10,
+                0.046400000000000004,
+                -14
+              ]
+            },
+            {
+              "time": 0.08,
+              "value": -14,
+              "curve": [
+                0.1724,
+                -14,
+                0.2076,
+                0
+              ]
+            },
+            {
+              "time": 0.3,
+              "value": 0
+            }
+          ]
+        },
+        "pelvis": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -4,
+              "y": -6,
+              "curve": [
+                0.0336,
+                -4,
+                0.046400000000000004,
+                8,
+                0.0336,
+                -6,
+                0.046400000000000004,
+                0
+              ]
+            },
+            {
+              "time": 0.08,
+              "x": 8,
+              "y": 0,
+              "curve": [
+                0.1724,
+                8,
+                0.2076,
+                0,
+                0.1724,
+                0,
+                0.2076,
+                0
+              ]
+            },
+            {
+              "time": 0.3,
+              "x": 0,
+              "y": 0
+            }
+          ]
+        }
+      },
+      "slots": {
+        "glow": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.3,
+              "color": "ffffff00"
+            }
+          ]
+        }
+      }
+    },
+    "cast": {
+      "bones": {
+        "arm_upper_front": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                0.5800000000000001,
+                160
+              ]
+            },
+            {
+              "time": 1,
+              "value": 160
+            }
+          ]
+        },
+        "arm_upper_back": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                0.5800000000000001,
+                -160
+              ]
+            },
+            {
+              "time": 1,
+              "value": -160
+            }
+          ]
+        },
+        "head": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                0.5800000000000001,
+                8
+              ]
+            },
+            {
+              "time": 1,
+              "value": 8
+            }
+          ]
+        },
+        "torso": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 1,
+              "curve": [
+                0.42,
+                1,
+                0.5800000000000001,
+                0.98,
+                0.42,
+                1,
+                0.5800000000000001,
+                1.04
+              ]
+            },
+            {
+              "time": 1,
+              "x": 0.98,
+              "y": 1.04
+            }
+          ]
+        }
+      },
+      "slots": {
+        "glow": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffff00"
+            },
+            {
+              "time": 1,
+              "color": "ffffffff"
+            }
+          ]
+        }
+      }
+    },
+    "death": {
+      "bones": {
+        "pelvis": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0,
+              "y": 0,
+              "curve": [
+                0.168,
+                0,
+                0.232,
+                0,
+                0.168,
+                0,
+                0.232,
+                -30
+              ]
+            },
+            {
+              "time": 0.4,
+              "x": 0,
+              "y": -30
+            }
+          ]
+        },
+        "thigh_front": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.168,
+                0,
+                0.232,
+                70
+              ]
+            },
+            {
+              "time": 0.4,
+              "value": 70
+            }
+          ]
+        },
+        "shin_front": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.168,
+                0,
+                0.232,
+                -100
+              ]
+            },
+            {
+              "time": 0.4,
+              "value": -100
+            }
+          ]
+        },
+        "thigh_back": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.168,
+                0,
+                0.232,
+                50
+              ]
+            },
+            {
+              "time": 0.4,
+              "value": 50
+            }
+          ]
+        },
+        "shin_back": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.168,
+                0,
+                0.232,
+                -90
+              ]
+            },
+            {
+              "time": 0.4,
+              "value": -90
+            }
+          ]
+        },
+        "torso": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.168,
+                0,
+                0.232,
+                10
+              ]
+            },
+            {
+              "time": 0.4,
+              "value": 10,
+              "curve": [
+                0.61,
+                10,
+                0.6900000000000001,
+                -70
+              ]
+            },
+            {
+              "time": 0.9,
+              "value": -70
+            }
+          ]
+        },
+        "head": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.168,
+                0,
+                0.232,
+                -25
+              ]
+            },
+            {
+              "time": 0.4,
+              "value": -25
+            }
+          ]
+        }
+      },
+      "slots": {
+        "aura": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "wing_back": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "item_back": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "arm_upper_back": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "arm_lower_back": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "hand_back": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "hair_back": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "thigh_back": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "shin_back": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "foot_back": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "pelvis": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "thigh_front": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "shin_front": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "foot_front": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "skirt": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "torso": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "collar": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "neck": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "head": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "crown": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "glow": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "arm_upper_front": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "arm_lower_front": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "hand_front": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "item_front": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "wing_front": {
+          "rgba": [
+            {
+              "time": 0.7,
+              "color": "ffffffff"
+            },
+            {
+              "time": 1.3,
+              "color": "ffffff00"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

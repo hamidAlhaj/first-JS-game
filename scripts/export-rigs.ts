@@ -23,12 +23,15 @@ import {
   buildSnowPuffRig,
 } from '../apps/client/src/rig/rigs/ice';
 import { buildAshfangRig, buildBurningSkullRig, buildCinderDropRig, buildFurnaceBotRig, buildLavaBlobRig, buildLavaGolemRig } from '../apps/client/src/rig/rigs/lava';
+import { GOD_BUILDERS, PYRAMID_HELPER_BUILDERS } from '../apps/client/src/rig/rigs/pyramid';
+import { buildAmistabArmorRig, buildAmistabHumanRig } from '../apps/client/src/rig/rigs/amistab';
 import type { RigDef } from '../apps/client/src/rig/RigBuilder';
 
 const rigs: RigDef[] = [buildAlaaRig(), buildGrassMoundRig(), buildDirtMoundRig(), buildSaplingRig(), buildWoodGolemRig(), buildAncientTreeRig(), buildApeRig(),
   buildIcePebbleRig(), buildSnowPuffRig(), buildIceCrystalRig(), buildIceCubeRig(), buildRollingSnowballRig(), buildFrostEyeRig(), buildSnowmanRig(),
   buildGuardianEyeRig(), buildGuardianCrystalRig(), buildGuardianCubeRig(), buildAcolyteRig(),
-  buildCinderDropRig(), buildLavaGolemRig(), buildLavaBlobRig(), buildFurnaceBotRig(), buildBurningSkullRig(), buildAshfangRig()];
+  buildCinderDropRig(), buildLavaGolemRig(), buildLavaBlobRig(), buildFurnaceBotRig(), buildBurningSkullRig(), buildAshfangRig(),
+  ...Object.values(GOD_BUILDERS).map((b) => b()), ...Object.values(PYRAMID_HELPER_BUILDERS).map((b) => b()), buildAmistabHumanRig(), buildAmistabArmorRig()];
 
 for (const rig of rigs) {
   const dir = `art-source/rigs/${rig.name}`;
