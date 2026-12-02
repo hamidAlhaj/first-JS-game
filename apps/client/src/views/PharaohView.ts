@@ -64,7 +64,7 @@ export function drawMove(g: Phaser.GameObjects.Graphics, s: EnemyState, m: Phara
       const len = rayToWall(grid, s.x, s.y, s.aimAngle, 600);
       const ex = s.x + Math.cos(s.aimAngle) * len;
       const ey = s.y + Math.sin(s.aimAngle) * len;
-      g.setDepth(10_000);
+      g.setDepth(30_002);
       if (wind) g.lineStyle(0.8, DANGER, (0.4 + 0.5 * k) * blink).lineBetween(s.x, s.y, ex, ey);
       else if (s.action === 'attack') {
         const f = 0.8 + 0.2 * Math.sin(timeMs * 0.08);
@@ -164,7 +164,8 @@ export class PharaohView implements EnemyLikeView {
     const ai = getEnemy(state.typeId)?.ai;
     this.spec = ai?.behaviour === 'pharaoh' ? ai : null;
     this.shadow = scene.add.ellipse(state.x, state.y, state.radius * 2.8, 7, 0x000000, 0.35);
-    this.floor = scene.add.graphics().setDepth(-4);
+    // telegraphs sit above the darkness overlay so they stay visible at night
+    this.floor = scene.add.graphics().setDepth(30_001);
     this.puppet = new PuppetRigView(scene, state.typeId).play('idle');
     this.puppet.size = GOD_SIZE;
     this.overlay = scene.add.graphics();
@@ -235,7 +236,7 @@ export class PharaohView implements EnemyLikeView {
     const fl = this.floor.clear();
     drawMove(m?.kind === 'beam' ? g : fl, s, m, this.grid, timeMs);
     if (m?.kind === 'gaze' && (s.action === 'windup' || s.action === 'attack')) {
-      drawEye(g.setDepth(20_000), x, feetY - 62, s.action === 'attack' ? 1 : 0.3, timeMs);
+      drawEye(g.setDepth(30_002), x, feetY - 62, s.action === 'attack' ? 1 : 0.3, timeMs);
     }
 
     // --- flying, diving, hiding

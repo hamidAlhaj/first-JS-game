@@ -784,6 +784,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
     this.darkness.update(p.x, p.y, target, hole, tint, dt);
+    this.bulletViews.depthBoost = target > 0.05 ? 30_100 : 0;
   }
 
   private onBossFx(enemyId: string, fx: string, x: number, y: number): void {

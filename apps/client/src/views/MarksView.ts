@@ -14,7 +14,8 @@ export class MarksView {
 
   constructor(scene: Phaser.Scene) {
     this.floor = scene.add.graphics().setDepth(FLOOR_DEPTH);
-    this.air = scene.add.graphics().setDepth(15_000);
+    // above the darkness (levels 12–15, night, sandstorm): a warning is never hidden
+    this.air = scene.add.graphics().setDepth(30_001);
   }
 
   render(marks: readonly MarkState[], timeMs: number): void {
@@ -24,6 +25,8 @@ export class MarksView {
     for (const m of marks) {
       const k = m.delayTotal > 0 ? 1 - Math.max(0, m.delay) / m.delayTotal : 1;
       const armed = m.delay > 0;
+      if (armed && m.style !== 'serpent') air.lineStyle(1, m.style === 'portal' ? 0x38f0ff : 0xff6a3a, 0.75 * blink).strokeCircle(m.x, m.y, m.radius);
+      if (armed && m.style === 'serpent') air.lineStyle(1, 0xb05aff, 0.9 * blink).lineBetween(m.x, m.y, m.x2, m.y2);
       switch (m.style) {
         case 'glyph': {
           // a glowing hieroglyph circle written on the floor

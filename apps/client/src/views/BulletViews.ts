@@ -10,6 +10,8 @@ import { TextureKeys } from '../assets/manifest';
  * shown/hidden as slots become active. No allocation while playing.
  */
 export class BulletViews {
+  /** Added to every bullet's depth (pyramid darkness: shots must stay visible above it). */
+  depthBoost = 0;
   private readonly images: Phaser.GameObjects.Image[];
   private readonly prevX: Float32Array;
   private readonly prevY: Float32Array;
@@ -65,7 +67,7 @@ export class BulletViews {
       const x = px + (b.x - px) * alpha;
       const y = py + (b.y - py) * alpha;
       img.setPosition(x, y - RENDER.bulletLift);
-      img.setDepth(y + 1);
+      img.setDepth(y + 1 + this.depthBoost);
     }
   }
 }

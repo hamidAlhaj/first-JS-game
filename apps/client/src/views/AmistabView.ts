@@ -43,7 +43,7 @@ export class AmistabView implements EnemyLikeView {
     const ai = getEnemy(state.typeId)?.ai;
     this.final = ai?.behaviour === 'amistab' && ai.script === 'final';
     this.shadow = scene.add.ellipse(state.x, state.y, 20, 7, 0x000000, 0.4);
-    this.floor = scene.add.graphics().setDepth(-4);
+    this.floor = scene.add.graphics().setDepth(30_001);
     this.human = new PuppetRigView(scene, 'amistab_human').play('idle');
     this.human.size = HUMAN_SIZE;
     this.armor = new PuppetRigView(scene, 'amistab_armor').play('idle');
