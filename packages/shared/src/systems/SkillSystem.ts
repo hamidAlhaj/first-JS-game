@@ -24,7 +24,7 @@ interface SkillHandler<C extends SkillConfig> {
 const TIMER_EPSILON = 1e-6;
 
 /**
- * Generic hero skills: cooldown, energy cost, trigger on `cmd.skill`, and per-kind logic.
+ * Generic hero skills: cooldown, ammo cost, trigger on `cmd.skill`, and per-kind logic.
  * Add a new skill by adding config in config/skills.ts and (for a new kind) a handler below.
  */
 export class SkillSystem {
@@ -43,8 +43,8 @@ export class SkillSystem {
       runUpdate(world, player, skill, dt);
       return;
     }
-    if (!cmd.skill || player.skillCooldown > 0 || player.energy < skill.energyCost) return;
-    player.energy -= skill.energyCost;
+    if (!cmd.skill || player.skillCooldown > 0 || player.ammo < skill.ammoCost) return;
+    player.ammo -= skill.ammoCost;
     player.skillCooldown = skill.cooldown;
     runStart(world, player, cmd, skill);
   }

@@ -37,8 +37,12 @@ export class CombatSystem {
 
     // no attacks while a skill drives the body (e.g. mid-dash)
     if (!cmd.attack || !weapon || player.attackCooldown > 0 || player.skillTimer > 0) return;
-    if (player.energy < weapon.energyCost) return;
-    player.energy -= weapon.energyCost;
+    if (player.ammo < weapon.ammoCost) {
+      // out of ammo: switch to the sword (it needs none) instead of clicking empty
+      if (cmd.attack && player.attackCooldown <= 0) this.swap(world, player);
+      return;
+    }
+    player.ammo -= weapon.ammoCost;
     player.attackCooldown = 1 / weapon.fireRate;
 
     if (weapon.kind === 'ranged') this.fire(world, player, weapon);

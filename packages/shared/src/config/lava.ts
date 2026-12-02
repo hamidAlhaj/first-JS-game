@@ -5,7 +5,7 @@ import type { EnemyConfig } from './enemies';
  * Numbers on the ×100 health scale. Level 7: all four (Burning Skull rare, max 1 per wave);
  * level 8: all four, more Burning Skulls, harder waves.
  */
-const STRONG = { energyMin: 2, energyMax: 5, coinChance: 0.8, potionChance: 0.1 } as const;
+const STRONG = { ammoMin: 2, ammoMax: 5, coinChance: 0.8, potionChance: 0.1 } as const;
 
 export const CINDER_DROP: EnemyConfig = {
   id: 'cinder_drop',
@@ -14,7 +14,7 @@ export const CINDER_DROP: EnemyConfig = {
   radius: 5,
   contactDamage: 0, // it explodes instead
   flying: false,
-  drops: { energyMin: 0, energyMax: 1, coinChance: 0.3, potionChance: 0 },
+  drops: { ammoMin: 0, ammoMax: 1, coinChance: 0.3, potionChance: 0 },
   spawn: { 7: { weight: 1 }, 8: { weight: 1 } },
   ai: { behaviour: 'bomber', speed: 85, trigger: 18, fuse: 0.4, radius: 30, damage: 200 },
 };
@@ -27,7 +27,7 @@ export const LAVA_BLOB: EnemyConfig = {
   radius: 5,
   contactDamage: 100,
   flying: false,
-  drops: { energyMin: 0, energyMax: 1, coinChance: 0.2, potionChance: 0 },
+  drops: { ammoMin: 0, ammoMax: 1, coinChance: 0.2, potionChance: 0 },
   spawn: {},
   ai: { behaviour: 'hopper', hopInterval: 0.9, hopWindup: 0.5, hopDuration: 0.35, hopSpeed: 75 },
 };
@@ -78,7 +78,7 @@ export const BURNING_SKULL: EnemyConfig = {
   radius: 9,
   contactDamage: 100,
   flying: true,
-  drops: { energyMin: 3, energyMax: 6, coinChance: 1, potionChance: 0.15 },
+  drops: { ammoMin: 3, ammoMax: 6, coinChance: 1, potionChance: 0.15 },
   spawn: { 7: { weight: 0.25, maxPerWave: 1 }, 8: { weight: 0.6, maxPerWave: 2 } },
   ai: {
     behaviour: 'breather',

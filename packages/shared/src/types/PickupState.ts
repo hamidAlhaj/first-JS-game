@@ -1,6 +1,6 @@
 import type { EntityState } from './EntityState';
 
-export type PickupKind = 'energy' | 'coin' | 'potion';
+export type PickupKind = 'ammo' | 'coin' | 'potion' | 'armor';
 
 /** A dropped item lying in the world. */
 export interface PickupState extends EntityState {

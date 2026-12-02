@@ -15,14 +15,14 @@ interface BarStyle {
 const BARS: readonly BarStyle[] = [
   { fill: 0xe63946, back: 0x4a1a1f, icon: '♥' }, // health
   { fill: 0xb8c2cc, back: 0x33383e, icon: '◆' }, // shield
-  { fill: 0x3d8bff, back: 0x172a4a, icon: '✦' }, // energy
+  { fill: 0xf0a830, back: 0x4a3410, icon: '▮' }, // ammo (guns spend it, the sword does not)
 ];
 
 const ICON_W = 9;
 const PANEL_PAD = 3;
 
 /**
- * Top-left: health / shield / energy bars with numbers. Top-right: coins.
+ * Top-left: health / armor / ammo bars with numbers. Top-right: coins.
  * Bottom-right (desktop only): current weapon slot. Redraws only when values change.
  */
 export class Hud {
@@ -111,14 +111,14 @@ export class Hud {
   update(player: PlayerState | undefined): void {
     if (!player) return;
     const weaponId = player.weapons[player.activeSlot] ?? '';
-    const key = `${player.hp}/${player.maxHp}|${player.shield}/${player.maxShield}|${player.energy}/${player.maxEnergy}|${player.coins}|${weaponId}`;
+    const key = `${player.hp}/${player.maxHp}|${player.shield}/${player.maxShield}|${player.ammo}/${player.maxAmmo}|${player.coins}|${weaponId}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
 
     const values: readonly (readonly [number, number])[] = [
       [player.hp, player.maxHp],
       [player.shield, player.maxShield],
-      [player.energy, player.maxEnergy],
+      [player.ammo, player.maxAmmo],
     ];
     const rowH = HUD.barHeight + HUD.barGap;
     this.bars.clear();

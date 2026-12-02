@@ -4,8 +4,8 @@ import type { EnemyConfig, SpawnRule } from './enemies';
  * The seven Ice monsters (levels 4–5) and the three guardians of the level 6 arena, from our artist's
  * sketches (art-source/sketches/ice/). Numbers on the ×100 health scale; every attack is telegraphed.
  */
-const DROPS = { energyMin: 1, energyMax: 3, coinChance: 0.5, potionChance: 0.05 } as const;
-const STRONG_DROPS = { energyMin: 2, energyMax: 4, coinChance: 0.7, potionChance: 0.08 } as const;
+const DROPS = { ammoMin: 1, ammoMax: 3, coinChance: 0.5, potionChance: 0.05 } as const;
+const STRONG_DROPS = { ammoMin: 2, ammoMax: 4, coinChance: 0.7, potionChance: 0.08 } as const;
 const HIT = 100;
 
 /** Level 4 = all seven mixed; level 5 = harder, the strong ones more often. */

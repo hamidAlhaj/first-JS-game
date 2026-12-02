@@ -76,7 +76,7 @@ import type { PauseSceneData } from './PauseScene';
 export interface RunCarry {
   hp: number;
   shield: number;
-  energy: number;
+  ammo: number;
   coins: number;
   weapons: string[];
   activeSlot: number;
@@ -238,7 +238,7 @@ export class GameScene extends Phaser.Scene {
     if (carry) {
       player.hp = carry.hp;
       player.shield = carry.shield;
-      player.energy = carry.energy;
+      player.ammo = carry.ammo;
       player.coins = carry.coins;
       player.activeSlot = carry.activeSlot;
     }
@@ -690,7 +690,7 @@ export class GameScene extends Phaser.Scene {
         carry: {
           hp: p.hp,
           shield: p.maxShield, // shield refills between levels
-          energy: p.energy,
+          ammo: p.ammo,
           coins: p.coins,
           weapons: [...p.weapons],
           activeSlot: p.activeSlot,
@@ -982,7 +982,7 @@ export class GameScene extends Phaser.Scene {
       carry: {
         hp: heal ? p.maxHp : p.hp,
         shield: p.maxShield,
-        energy: heal ? p.maxEnergy : p.energy,
+        ammo: heal ? p.maxAmmo : p.ammo,
         coins: p.coins,
         weapons: [...p.weapons],
         activeSlot: p.activeSlot,
@@ -1061,7 +1061,7 @@ export class GameScene extends Phaser.Scene {
         carry: {
           hp: p.hp,
           shield: p.shield,
-          energy: p.energy,
+          ammo: p.ammo,
           coins: p.coins,
           weapons: [...p.weapons],
           activeSlot: p.activeSlot,
@@ -1093,5 +1093,6 @@ export class GameScene extends Phaser.Scene {
 function chestText(content: string): string {
   if (content === 'potion') return 'a potion';
   if (content === 'coins') return 'a pile of coins';
-  return 'energy orbs';
+  if (content === 'armor') return 'armor pieces';
+  return 'ammo boxes';
 }

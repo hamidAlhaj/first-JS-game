@@ -143,7 +143,7 @@ export class RoomController {
     }
     const rain = BOSS.coinRain;
     for (let i = 0; i < rain.coins; i++) scatterFaster(spawnPickup(world, 'coin', LOOT.coinValue, st.bossX, st.bossY), rain.scatterMultiplier);
-    for (let i = 0; i < rain.energy; i++) scatterFaster(spawnPickup(world, 'energy', LOOT.energyOrbValue, st.bossX, st.bossY), rain.scatterMultiplier);
+    for (let i = 0; i < rain.ammo; i++) scatterFaster(spawnPickup(world, 'ammo', LOOT.ammoBoxValue, st.bossX, st.bossY), rain.scatterMultiplier);
     // the portal opens in the room where the boss fell (level 6: the final room)
     const endRoom = this.roomAt(world, st.bossX, st.bossY) ?? room;
     const c = roomCenterPx(endRoom, world.grid.tileSize);
@@ -221,7 +221,8 @@ export class RoomController {
         for (let i = 0; i < pick.count; i++) {
           if (pick.content === 'potion') spawnPickup(world, 'potion', LOOT.potionHeal, chest.x, chest.y + 6);
           else if (pick.content === 'coins') spawnPickup(world, 'coin', LOOT.coinValue, chest.x, chest.y + 6);
-          else spawnPickup(world, 'energy', LOOT.energyOrbValue, chest.x, chest.y + 6);
+          else if (pick.content === 'armor') spawnPickup(world, 'armor', LOOT.armorValue, chest.x, chest.y + 6);
+          else spawnPickup(world, 'ammo', LOOT.ammoBoxValue, chest.x, chest.y + 6);
         }
         world.events.push({ type: 'chestOpened', chestId: chest.id, content: pick.content, x: chest.x, y: chest.y });
         break;

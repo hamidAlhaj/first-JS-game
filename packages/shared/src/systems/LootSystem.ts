@@ -12,7 +12,7 @@ import { farFromPlayers, spawnEnemy } from './spawnEnemy';
 const PICKUP_HALF = 2;
 
 /**
- * Enemy deaths → drops (energy orbs, coins, potions), then removal.
+ * Enemy deaths → drops (ammo boxes, coins, potions), then removal.
  * Pickups scatter, fly to a nearby player (magnet) and are collected.
  */
 export class LootSystem {
@@ -87,8 +87,8 @@ export class LootSystem {
 
   private collect(world: World, player: PlayerState, p: PickupState): void {
     switch (p.kind) {
-      case 'energy':
-        player.energy = Math.min(player.maxEnergy, player.energy + p.value);
+      case 'ammo':
+        player.ammo = Math.min(player.maxAmmo, player.ammo + p.value);
         break;
       case 'coin':
         player.coins += p.value;
@@ -96,12 +96,17 @@ export class LootSystem {
       case 'potion':
         player.hp = Math.min(player.maxHp, player.hp + p.value);
         break;
+      case 'armor':
+        player.shield = Math.min(player.maxShield, player.shield + p.value);
+        break;
     }
     world.events.push({ type: 'pickup', playerId: player.id, kind: p.kind, value: p.value, x: p.x, y: p.y });
   }
 }
 
-/** Potions are only picked up when hurt (they wait on the floor otherwise). */
+/** Potions / armor pieces are only picked up when needed (they wait on the floor otherwise). */
 function wants(player: PlayerState, p: PickupState): boolean {
-  return p.kind !== 'potion' || player.hp < player.maxHp;
+  if (p.kind === 'potion') return player.hp < player.maxHp;
+  if (p.kind === 'armor') return player.shield < player.maxShield;
+  return true;
 }

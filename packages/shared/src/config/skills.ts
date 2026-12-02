@@ -10,7 +10,7 @@ export interface DashChainSkill {
   readonly name: string;
   /** Seconds between uses (counted from activation). */
   readonly cooldown: number;
-  readonly energyCost: number;
+  readonly ammoCost: number;
   readonly dashDistance: number;
   readonly dashDuration: number;
   readonly invulnerableDuringDash: boolean;
@@ -32,7 +32,7 @@ export const GOLDEN_SURGE: DashChainSkill = {
   id: 'golden_surge',
   name: 'Golden Surge',
   cooldown: 8,
-  energyCost: 0,
+  ammoCost: 0,
   dashDistance: 64,
   dashDuration: 0.15,
   invulnerableDuringDash: true,

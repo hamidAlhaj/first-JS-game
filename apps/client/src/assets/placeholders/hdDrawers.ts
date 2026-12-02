@@ -15,8 +15,9 @@ export type HdKind =
   | 'orbGreen'
   | 'dustShot'
   | 'coin'
-  | 'energy'
+  | 'ammo'
   | 'potion'
+  | 'armorPiece'
   | 'chest'
   | 'portal'
   | 'pistol'
@@ -92,11 +93,25 @@ export const HD_DRAWERS: Readonly<Record<HdKind, HdDrawer>> = {
     p.stroke([[w / 2, h * 0.3], [w / 2, h * 0.7]], 3, '#c08a10');
     p.shine(w * 0.36, h * 0.32, 4, 3, 0.9);
   },
-  energy: (p, w, h) => {
-    p.glow(w / 2, h / 2, w / 2, '#3d8bff', 0.9);
+  ammo: (p, w, h) => {
+    // a small ammo box with three brass bullets on top
+    p.glow(w / 2, h / 2, w / 2, '#f0a830', 0.5);
     p.lineWidth = 3;
-    p.poly([[w / 2, 6], [w - 10, h / 2], [w / 2, h - 6], [10, h / 2]], '#7ab8ff', '#123a80');
-    p.shine(w * 0.42, h * 0.35, 4, 3, 0.9);
+    for (const x of [0.32, 0.5, 0.68]) {
+      p.rrect(w * x - 4, 6, 8, h * 0.45, 4, '#e8b530', '#6a4a10');
+      p.ellipse(w * x, 9, 3, 3, '#c8783a', false);
+    }
+    p.rrect(8, h * 0.42, w - 16, h * 0.46, 4, '#4a5a2a', '#1a2210');
+    p.stroke([[12, h * 0.6], [w - 12, h * 0.6]], 2, '#2a3418');
+    p.shine(w * 0.3, h * 0.5, 5, 2, 0.6);
+  },
+  armorPiece: (p, w, h) => {
+    // a small steel shield (refills the grey armor bar)
+    p.glow(w / 2, h / 2, w / 2, '#c8d0dc', 0.5);
+    p.lineWidth = 3;
+    p.poly([[10, 8], [w - 10, 8], [w - 12, h * 0.55], [w / 2, h - 6], [12, h * 0.55]], '#b8c2cc', '#33383e');
+    p.stroke([[w / 2, 12], [w / 2, h - 12]], 2, '#7a848e');
+    p.shine(w * 0.36, h * 0.3, 5, 3, 0.8);
   },
   potion: (p, w, h) => {
     p.lineWidth = 3;

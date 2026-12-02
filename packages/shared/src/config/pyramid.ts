@@ -82,7 +82,7 @@ export interface PharaohAI extends PharaohSpec {
 }
 
 const T = 0.6; // standard telegraph
-const BOSS_DROPS = { energyMin: 0, energyMax: 0, coinChance: 0, potionChance: 0 } as const;
+const BOSS_DROPS = { ammoMin: 0, ammoMax: 0, coinChance: 0, potionChance: 0 } as const;
 
 /** Display name, title (banner, boss bar) and Arabic name. */
 export interface PyramidProfile {
@@ -307,7 +307,7 @@ export const AMUN = mini('amun', { name: 'Amun', title: 'the Hidden One', ar: 'Ø
 
 // ------------------------------------------------------------------ helpers (summons only)
 
-const HELPER_DROPS = { energyMin: 0, energyMax: 1, coinChance: 0.2, potionChance: 0 } as const;
+const HELPER_DROPS = { ammoMin: 0, ammoMax: 1, coinChance: 0.2, potionChance: 0 } as const;
 
 function helper(id: string, name: string, hp: number, ai: EnemyConfig['ai'], radius = 6, contact = 100): EnemyConfig {
   return { id, name, hp, radius, contactDamage: contact, flying: false, drops: HELPER_DROPS, spawn: {}, ai };

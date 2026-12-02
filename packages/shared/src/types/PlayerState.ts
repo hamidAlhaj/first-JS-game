@@ -20,8 +20,8 @@ export interface PlayerState extends EntityState {
   maxHp: number;
   shield: number;
   maxShield: number;
-  energy: number;
-  maxEnergy: number;
+  ammo: number;
+  maxAmmo: number;
   coins: number;
   state: PlayerLifeState;
 
@@ -39,8 +39,6 @@ export interface PlayerState extends EntityState {
   invulnTimer: number;
   /** Seconds since the last damage taken (drives shield regen). */
   timeSinceHit: number;
-  /** Fractional shield regen accumulated towards the next point. */
-  shieldRegenProgress: number;
 
   /** Skill id (from the hero). */
   skillId: string;
@@ -90,8 +88,8 @@ export function createPlayerState(
     maxHp: hero.maxHealth,
     shield: hero.maxShield,
     maxShield: hero.maxShield,
-    energy: hero.maxEnergy,
-    maxEnergy: hero.maxEnergy,
+    ammo: hero.maxAmmo,
+    maxAmmo: hero.maxAmmo,
     coins: 0,
     state: 'alive',
     weapons: [...loadout],
@@ -101,7 +99,6 @@ export function createPlayerState(
     meleeAngle: 0,
     invulnTimer: 0,
     timeSinceHit: 0,
-    shieldRegenProgress: 0,
     skillId: hero.skillId,
     skillCooldown: 0,
     skillTimer: 0,

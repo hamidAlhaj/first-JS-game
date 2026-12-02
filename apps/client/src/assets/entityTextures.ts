@@ -32,9 +32,10 @@ const BULLET_TEXTURES: Readonly<Record<BulletKind, TextureKey>> = {
 };
 
 const PICKUP_TEXTURES: Readonly<Record<PickupKind, TextureKey>> = {
-  energy: TextureKeys.EnergyOrb,
+  ammo: TextureKeys.AmmoBox,
   coin: TextureKeys.Coin,
   potion: TextureKeys.Potion,
+  armor: TextureKeys.ArmorPiece,
 };
 
 export function weaponTexture(weaponId: string | undefined): TextureKey {

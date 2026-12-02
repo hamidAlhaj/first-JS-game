@@ -30,7 +30,7 @@ export const ASHFANG = {
   breath: { coneDeg: [60, 85] as const, range: 80, damage: 150 },
   howl: { boost: 1.3, time: 4 },
 
-  coinRain: { coins: 40, energy: 12, scatterMultiplier: 2.2 },
+  coinRain: { coins: 40, ammo: 12, scatterMultiplier: 2.2 },
 } as const;
 
 export const ASHFANG_HOUND: EnemyConfig = {
@@ -42,7 +42,7 @@ export const ASHFANG_HOUND: EnemyConfig = {
   flying: false,
   boss: true,
   ignoresShield: true,
-  drops: { energyMin: 10, energyMax: 14, coinChance: 0, potionChance: 1 },
+  drops: { ammoMin: 10, ammoMax: 14, coinChance: 0, potionChance: 1 },
   spawn: {},
   ai: { behaviour: 'ashfang' },
 };

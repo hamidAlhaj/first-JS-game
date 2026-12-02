@@ -37,8 +37,9 @@ export const TextureKeys = {
   BulletSound: 'bullet_sound',
   // pickups & props
   Coin: 'pickup_coin',
-  EnergyOrb: 'pickup_energy',
+  AmmoBox: 'pickup_ammo',
   Potion: 'pickup_potion',
+  ArmorPiece: 'pickup_armor',
   Chest: 'chest',
   Portal: 'portal',
   // tiles
@@ -152,8 +153,9 @@ export const TEXTURE_MANIFEST: readonly TextureEntry[] = [
   hd(TextureKeys.BulletSound, 'fx/bullet_sound.png', [10, 10], 'soundShot'),
 
   hd(TextureKeys.Coin, 'pickups/coin.png', [8, 8], 'coin'),
-  hd(TextureKeys.EnergyOrb, 'pickups/energy_orb.png', [8, 8], 'energy'),
+  hd(TextureKeys.AmmoBox, 'pickups/ammo_box.png', [8, 8], 'ammo'),
   hd(TextureKeys.Potion, 'pickups/potion.png', [8, 8], 'potion'),
+  hd(TextureKeys.ArmorPiece, 'pickups/armor_piece.png', [8, 8], 'armorPiece'),
   hd(TextureKeys.Chest, 'props/chest.png', [16, 16], 'chest', 2, 'spritesheet'),
   hd(TextureKeys.Portal, 'fx/portal.png', [24, 24], 'portal'),
 

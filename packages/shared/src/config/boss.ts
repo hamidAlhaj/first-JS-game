@@ -70,8 +70,8 @@ export const BOSS = {
     recover: 0.4,
   },
   bulletRadius: 4,
-  /** Coins (and energy) raining out when Gravemaw dies. */
-  coinRain: { coins: 30, energy: 10, scatterMultiplier: 2.2 },
+  /** Coins (and ammo boxes) raining out when Gravemaw dies. */
+  coinRain: { coins: 30, ammo: 10, scatterMultiplier: 2.2 },
 } as const;
 
 /** Attacks Gravemaw picks from in each phase. */
@@ -109,7 +109,7 @@ export const GRAVEMAW: EnemyConfig = {
   contactDamage: BOSS.contactDamage,
   flying: false,
   boss: true,
-  drops: { energyMin: 8, energyMax: 12, coinChance: 0, potionChance: 1 },
+  drops: { ammoMin: 8, ammoMax: 12, coinChance: 0, potionChance: 1 },
   spawn: {},
   ai: { behaviour: 'boss' },
 };

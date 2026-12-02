@@ -48,16 +48,17 @@ export const ROOMS = {
 } as const;
 
 /** Small reward dropped in the middle of a combat room when it is cleared. */
-export const ROOM_CLEAR_REWARD: DropTable = { energyMin: 2, energyMax: 4, coinChance: 1, potionChance: 0.1 };
+export const ROOM_CLEAR_REWARD: DropTable = { ammoMin: 2, ammoMax: 4, coinChance: 1, potionChance: 0.1, armorChance: 0.35 };
 
 /** Dropped where a pyramid mini-boss falls (no regular monsters there, so a potion every room). */
-export const MINI_BOSS_REWARD: DropTable = { energyMin: 6, energyMax: 9, coinChance: 1, potionChance: 1 };
+export const MINI_BOSS_REWARD: DropTable = { ammoMin: 6, ammoMax: 9, coinChance: 1, potionChance: 1, armorChance: 1 };
 
-export type ChestContent = 'potion' | 'coins' | 'energy';
+export type ChestContent = 'potion' | 'coins' | 'ammo' | 'armor';
 
 /** A chest holds ONE random pickup type (weights), in this amount. */
 export const CHEST_CONTENTS: readonly { content: ChestContent; weight: number; count: number }[] = [
   { content: 'potion', weight: 1, count: 1 },
   { content: 'coins', weight: 1, count: 5 },
-  { content: 'energy', weight: 1, count: 8 },
+  { content: 'ammo', weight: 1, count: 8 },
+  { content: 'armor', weight: 1, count: 2 },
 ];

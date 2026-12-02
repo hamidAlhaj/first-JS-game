@@ -3,13 +3,14 @@ import { LOOT } from '../config/loot';
 import type { PickupKind, PickupState } from '../types/PickupState';
 import type { World } from '../world/World';
 
-/** Rolls a drop table (energy orbs, coin, potion) `multiplier` times at (x, y). */
+/** Rolls a drop table (ammo boxes, coin, potion) `multiplier` times at (x, y). */
 export function dropLoot(world: World, x: number, y: number, table: DropTable, multiplier = 1): void {
   for (let m = 0; m < multiplier; m++) {
-    const energy = world.rng.int(table.energyMin, table.energyMax);
-    for (let i = 0; i < energy; i++) spawnPickup(world, 'energy', LOOT.energyOrbValue, x, y);
+    const ammo = world.rng.int(table.ammoMin, table.ammoMax);
+    for (let i = 0; i < ammo; i++) spawnPickup(world, 'ammo', LOOT.ammoBoxValue, x, y);
     if (world.rng.chance(table.coinChance)) spawnPickup(world, 'coin', LOOT.coinValue, x, y);
     if (world.rng.chance(table.potionChance)) spawnPickup(world, 'potion', LOOT.potionHeal, x, y);
+    if (table.armorChance && world.rng.chance(table.armorChance)) spawnPickup(world, 'armor', LOOT.armorValue, x, y);
   }
 }
 

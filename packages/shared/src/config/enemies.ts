@@ -17,13 +17,15 @@ import type { AmistabAI } from './amistab';
  */
 
 export interface DropTable {
-  /** Energy orbs dropped: uniform integer in [min, max]. */
-  readonly energyMin: number;
-  readonly energyMax: number;
+  /** Ammo boxes dropped: uniform integer in [min, max]. */
+  readonly ammoMin: number;
+  readonly ammoMax: number;
   /** Chance (0..1) of dropping one coin. */
   readonly coinChance: number;
   /** Chance (0..1) of dropping a small potion. */
   readonly potionChance: number;
+  /** Chance (0..1) of dropping an armor piece (the armor does not regenerate). */
+  readonly armorChance?: number;
 }
 
 /** Where an enemy may appear (used by the room/wave spawner in steps 5 and 7). */
@@ -305,7 +307,7 @@ export interface EnemyConfig {
   readonly ai: EnemyAIConfig;
 }
 
-const STANDARD_DROPS: DropTable = { energyMin: 1, energyMax: 3, coinChance: 0.5, potionChance: 0.05 };
+const STANDARD_DROPS: DropTable = { ammoMin: 1, ammoMax: 3, coinChance: 0.5, potionChance: 0.05 };
 
 /** A normal enemy hit (contact, bullet) — the health scale is in hundreds. */
 const HIT = 100;
@@ -372,7 +374,7 @@ export const WOOD_GOLEM: EnemyConfig = {
   radius: 8,
   contactDamage: HIT,
   flying: false,
-  drops: { energyMin: 2, energyMax: 4, coinChance: 0.7, potionChance: 0.05 },
+  drops: { ammoMin: 2, ammoMax: 4, coinChance: 0.7, potionChance: 0.05 },
   spawn: { 2: { weight: 0.5, maxPerWave: 1 } },
   ai: {
     behaviour: 'golem',
@@ -399,7 +401,7 @@ export const ANCIENT_TREE: EnemyConfig = {
   contactDamage: HIT,
   flying: false,
   rooted: true,
-  drops: { energyMin: 2, energyMax: 5, coinChance: 0.8, potionChance: 0.1 },
+  drops: { ammoMin: 2, ammoMax: 5, coinChance: 0.8, potionChance: 0.1 },
   spawn: { 2: { weight: 0.35, maxPerWave: 1 } },
   ai: {
     behaviour: 'tree',

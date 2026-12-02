@@ -61,7 +61,7 @@ export class SoundDirector {
         break;
       case 'pickup':
         if (e.playerId !== me?.id) break;
-        AudioSystem.play(e.kind === 'coin' ? SoundKeys.Coin : e.kind === 'energy' ? SoundKeys.Energy : SoundKeys.Potion);
+        AudioSystem.play(e.kind === 'coin' ? SoundKeys.Coin : e.kind === 'ammo' ? SoundKeys.Ammo : SoundKeys.Potion);
         break;
       case 'chestOpened':
         AudioSystem.play(SoundKeys.Chest);

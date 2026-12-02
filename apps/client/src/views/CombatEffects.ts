@@ -13,7 +13,7 @@ const BLOCK_COLOR = '#9aa3ad';
 const LASER_CORE = 0xffffff;
 const LASER_GLOW = 0xff2e2e;
 const LASER_POOL = 4;
-const PICKUP_COLORS: Readonly<Record<PickupKind, number>> = { energy: 0x7fb8ff, coin: 0xffd54a, potion: 0xff6b6b };
+const PICKUP_COLORS: Readonly<Record<PickupKind, number>> = { ammo: 0xf0a830, coin: 0xffd54a, potion: 0xff6b6b, armor: 0xc8d0dc };
 
 /** What the death pop needs to know about the enemy that just died. */
 export interface DeathSnapshot {

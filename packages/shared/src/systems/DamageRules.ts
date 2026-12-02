@@ -29,7 +29,6 @@ export function damagePlayer(world: World, player: PlayerState, baseAmount: numb
   player.shield -= shieldDamage;
   player.hp -= hpDamage;
   player.timeSinceHit = 0;
-  player.shieldRegenProgress = 0;
   if (!o.dot) player.invulnTimer = hero?.hitInvulnerability ?? 0;
 
   world.events.push({ type: 'playerHit', targetId: player.id, shieldDamage, hpDamage, x: player.x, y: player.y, ...(o.dot ? { dot: true } : {}) });
@@ -83,23 +82,12 @@ export function damageEnemy(world: World, enemy: EnemyState, baseAmount: number,
   return false;
 }
 
-/** Per-step timers: invulnerability countdown and shield regeneration. */
+/**
+ * Per-step timers: invulnerability countdown. The armor (shield) does NOT regenerate: it comes back
+ * only from armor pickups, chests, the shop and between levels (docs/GAME_DESIGN.md).
+ */
 export function tickPlayerVitals(player: PlayerState, dt: number): void {
   if (player.state !== 'alive') return;
-  const hero = HEROES[player.heroId];
   if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
   player.timeSinceHit += dt;
-
-  if (!hero || player.shield >= player.maxShield) {
-    player.shieldRegenProgress = 0;
-    return;
-  }
-  if (player.timeSinceHit >= hero.shieldRegenDelay) {
-    player.shieldRegenProgress += hero.shieldRegenPerSecond * dt;
-    // small epsilon: 60 steps of 1/60 must add up to exactly one point
-    while (player.shieldRegenProgress >= 1 - 1e-9 && player.shield < player.maxShield) {
-      player.shield += 1;
-      player.shieldRegenProgress = Math.max(0, player.shieldRegenProgress - 1);
-    }
-  }
 }

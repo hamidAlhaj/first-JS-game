@@ -44,7 +44,7 @@ export const AMISTAB = {
   /** Level 15: the ankh core stays open this long after each slam. */
   coreOpen: 3,
   intro: 2.5,
-  coinRain: { coins: 60, energy: 20, scatterMultiplier: 2.4 },
+  coinRain: { coins: 60, ammo: 20, scatterMultiplier: 2.4 },
 
   human: {
     speed: 70, keep: 60, rest: [0.6, 1.0],
@@ -101,7 +101,7 @@ const base = {
   contactDamage: 100,
   flying: false,
   boss: true,
-  drops: { energyMin: 10, energyMax: 14, coinChance: 0, potionChance: 1 },
+  drops: { ammoMin: 10, ammoMax: 14, coinChance: 0, potionChance: 1 },
   spawn: {},
 } as const;
 

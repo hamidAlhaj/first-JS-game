@@ -1,6 +1,6 @@
 /**
  * Data-driven weapons (docs/GAME_DESIGN.md). Add new weapons here only —
- * e.g. energy weapons with `energyCost > 0`. The weapon `id` doubles as its texture key.
+ * Guns spend `ammoCost` ammo per attack, the sword none. The weapon `id` doubles as its texture key.
  */
 
 interface WeaponBase {
@@ -9,8 +9,8 @@ interface WeaponBase {
   readonly damage: number;
   /** Attacks per second. */
   readonly fireRate: number;
-  /** Energy spent per attack (0 = free). */
-  readonly energyCost: number;
+  /** Ammo spent per attack (0 = free, e.g. the sword). */
+  readonly ammoCost: number;
 }
 
 export interface RangedWeaponConfig extends WeaponBase {
@@ -51,7 +51,7 @@ export const OLD_PISTOL: RangedWeaponConfig = {
   kind: 'ranged',
   damage: 300,
   fireRate: 4,
-  energyCost: 0,
+  ammoCost: 1,
   bulletSpeed: 260,
   spreadDeg: 3,
   bulletLifetime: 1.2,
@@ -66,7 +66,7 @@ export const IRON_SWORD: MeleeWeaponConfig = {
   kind: 'melee',
   damage: 500,
   fireRate: 2.5,
-  energyCost: 0,
+  ammoCost: 0,
   arcDeg: 100,
   range: 28,
   knockback: 8,

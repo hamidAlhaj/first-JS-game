@@ -62,7 +62,7 @@ export const APE = {
     useWithin: 80,
   },
   bulletRadius: 4,
-  coinRain: { coins: 30, energy: 10, scatterMultiplier: 2.2 },
+  coinRain: { coins: 30, ammo: 10, scatterMultiplier: 2.2 },
 } as const;
 
 export const BANANA_APE: EnemyConfig = {
@@ -73,7 +73,7 @@ export const BANANA_APE: EnemyConfig = {
   contactDamage: APE.contactDamage,
   flying: false,
   boss: true,
-  drops: { energyMin: 8, energyMax: 12, coinChance: 0, potionChance: 1 },
+  drops: { ammoMin: 8, ammoMax: 12, coinChance: 0, potionChance: 1 },
   spawn: {},
   ai: { behaviour: 'ape' },
 };

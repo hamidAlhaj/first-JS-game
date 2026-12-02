@@ -39,7 +39,7 @@ export const ACOLYTE = {
   catchDistance: 12,
   /** He stands still this long after being caught, then dies (the client shows his last words). */
   caughtTime: 0.6,
-  coinRain: { coins: 30, energy: 10, scatterMultiplier: 2.2 },
+  coinRain: { coins: 30, ammo: 10, scatterMultiplier: 2.2 },
 } as const;
 
 export const FROST_ACOLYTE: EnemyConfig = {
@@ -51,7 +51,7 @@ export const FROST_ACOLYTE: EnemyConfig = {
   flying: false,
   boss: true,
   surrenders: true,
-  drops: { energyMin: 8, energyMax: 12, coinChance: 0, potionChance: 1 },
+  drops: { ammoMin: 8, ammoMax: 12, coinChance: 0, potionChance: 1 },
   spawn: {},
   ai: { behaviour: 'acolyte' },
 };
