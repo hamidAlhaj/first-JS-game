@@ -848,7 +848,7 @@ export class GameScene extends Phaser.Scene {
       puppet.size = GOD_SIZE * 0.9;
       puppet.facing = side < 0 ? 1 : -1;
       this.crowd.push({ puppet, pos });
-      this.tweens.add({ targets: pos, x: p.x + side * (36 + row * 10), y: p.y - 10 + row * 8, duration: 1500, ease: 'Sine.easeIn' });
+      this.tweens.add({ targets: pos, x: p.x + side * (30 + row * 10), y: p.y - 14 + row * 8, duration: 1250, ease: 'Sine.easeIn' });
     });
     cam.stopFollow();
     cam.pan(boss.x, boss.y, 500, 'Sine.easeInOut');

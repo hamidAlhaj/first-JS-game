@@ -30,7 +30,7 @@ export const AMISTAB_FORM = {
 
 export const AMISTAB = {
   radiusHuman: 7,
-  radiusArmor: 24,
+  radiusArmor: 30,
   humanHp: 30000,
   armorHp: 60000,
   duelHp: 8000,

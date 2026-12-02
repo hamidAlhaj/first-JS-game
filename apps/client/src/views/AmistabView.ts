@@ -7,7 +7,7 @@ import { drawMove } from './PharaohView';
 
 const DEATH_TIME = 2.2;
 /** The armor towers over everything (its rig is already ~3× Alaa; this adds a little more). */
-const ARMOR_SIZE = 1.15;
+const ARMOR_SIZE = 1.6;
 const HUMAN_SIZE = 1.05;
 
 /**
