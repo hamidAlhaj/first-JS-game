@@ -19,6 +19,7 @@ import {
   buildSnowmanRig,
   buildSnowPuffRig,
 } from './rigs/ice';
+import { buildAshfangRig, buildBurningSkullRig, buildCinderDropRig, buildFurnaceBotRig, buildLavaBlobRig, buildLavaGolemRig } from './rigs/lava';
 
 /**
  * Every puppet rig in the game. Rig name = enemy type id (or 'alaa').
@@ -47,6 +48,12 @@ const BUILDERS: Readonly<Record<string, () => RigDef>> = {
   ice_crystal_guardian: buildGuardianCrystalRig,
   ice_cube_guardian: buildGuardianCubeRig,
   frost_acolyte: buildAcolyteRig,
+  cinder_drop: buildCinderDropRig,
+  lava_golem: buildLavaGolemRig,
+  lava_blob: buildLavaBlobRig,
+  furnace_bot: buildFurnaceBotRig,
+  burning_skull: buildBurningSkullRig,
+  ashfang: buildAshfangRig,
 };
 
 const REAL_PARTS = import.meta.glob('../assets/rigs/*/images/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;

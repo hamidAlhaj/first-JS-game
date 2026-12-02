@@ -4,7 +4,7 @@ import type { BossAttack } from './EnemyState';
 import type { PickupKind } from './PickupState';
 
 /** Which attack an enemy just performed (renderer: squash/stretch, sounds). */
-export type EnemyAttackKind = 'hop' | 'burst' | 'leaf' | 'seeds' | 'ring' | 'slash' | 'dash' | 'shatter' | 'charge' | 'wall' | 'spread' | 'lob' | 'splash' | 'pistol';
+export type EnemyAttackKind = 'hop' | 'burst' | 'leaf' | 'seeds' | 'ring' | 'slash' | 'dash' | 'shatter' | 'charge' | 'wall' | 'spread' | 'lob' | 'splash' | 'pistol' | 'explode' | 'slam' | 'breath';
 
 /**
  * Things that happened during a logic step, for the renderer (effects, sounds, numbers).
@@ -21,7 +21,7 @@ export type CombatEvent =
   | { type: 'enemyAttack'; enemyId: string; kind: EnemyAttackKind; x: number; y: number }
   | { type: 'enemyEnraged'; enemyId: string; x: number; y: number }
   | { type: 'laser'; enemyId: string; x: number; y: number; x2: number; y2: number }
-  | { type: 'playerHit'; targetId: string; shieldDamage: number; hpDamage: number; x: number; y: number }
+  | { type: 'playerHit'; targetId: string; shieldDamage: number; hpDamage: number; x: number; y: number; dot?: boolean }
   | { type: 'playerDied'; targetId: string }
   | { type: 'pickup'; playerId: string; kind: PickupKind; value: number; x: number; y: number }
   | { type: 'bulletCut'; x: number; y: number }

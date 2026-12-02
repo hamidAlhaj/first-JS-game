@@ -22,11 +22,13 @@ import {
   buildSnowmanRig,
   buildSnowPuffRig,
 } from '../apps/client/src/rig/rigs/ice';
+import { buildAshfangRig, buildBurningSkullRig, buildCinderDropRig, buildFurnaceBotRig, buildLavaBlobRig, buildLavaGolemRig } from '../apps/client/src/rig/rigs/lava';
 import type { RigDef } from '../apps/client/src/rig/RigBuilder';
 
 const rigs: RigDef[] = [buildAlaaRig(), buildGrassMoundRig(), buildDirtMoundRig(), buildSaplingRig(), buildWoodGolemRig(), buildAncientTreeRig(), buildApeRig(),
   buildIcePebbleRig(), buildSnowPuffRig(), buildIceCrystalRig(), buildIceCubeRig(), buildRollingSnowballRig(), buildFrostEyeRig(), buildSnowmanRig(),
-  buildGuardianEyeRig(), buildGuardianCrystalRig(), buildGuardianCubeRig(), buildAcolyteRig()];
+  buildGuardianEyeRig(), buildGuardianCrystalRig(), buildGuardianCubeRig(), buildAcolyteRig(),
+  buildCinderDropRig(), buildLavaGolemRig(), buildLavaBlobRig(), buildFurnaceBotRig(), buildBurningSkullRig(), buildAshfangRig()];
 
 for (const rig of rigs) {
   const dir = `art-source/rigs/${rig.name}`;

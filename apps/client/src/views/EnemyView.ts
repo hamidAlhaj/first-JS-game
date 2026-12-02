@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { DEG_TO_RAD, ENEMY_SPAWN_TIME, GOLDEN_SURGE_COLORS, RENDER, SURGE_FX, getEnemy } from '@alaa/shared';
-import type { EnemyAttackKind, EnemyConfig, EnemyState } from '@alaa/shared';
+import { DEG_TO_RAD, breathEnd, ENEMY_SPAWN_TIME, GOLDEN_SURGE_COLORS, RENDER, SURGE_FX, getEnemy } from '@alaa/shared';
+import type { EnemyAttackKind, EnemyConfig, EnemyState, TileGrid } from '@alaa/shared';
 import { PuppetRigView } from '../rig/PuppetRigView';
 import type { EnemyLikeView } from './EnemyLikeView';
 
@@ -30,6 +30,7 @@ export class EnemyView implements EnemyLikeView {
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly state: EnemyState,
+    private readonly grid: TileGrid,
   ) {
     this.config = getEnemy(state.typeId);
     this.prevX = state.x;
@@ -77,6 +78,9 @@ export class EnemyView implements EnemyLikeView {
       case 'spread':
       case 'lob':
         p.playOverlay('attack');
+        break;
+      case 'slam':
+        p.playOverlay('slam');
         break;
       default:
         break;
@@ -203,6 +207,19 @@ export class EnemyView implements EnemyLikeView {
         if (s.action === 'windup') p.pose('windup', progress(ai.windup));
         else p.play(moving ? 'walk' : 'idle');
         break;
+      case 'bomber':
+        if (s.action === 'windup') p.pose('windup', progress(ai.fuse), 0.02);
+        else p.play(moving ? 'move' : 'idle');
+        break;
+      case 'slammer':
+        if (s.action === 'windup') p.pose('windup', progress(ai.windup));
+        else p.play(moving ? 'walk' : 'idle');
+        break;
+      case 'breather':
+        if (s.action === 'windup') p.pose('windup', progress(ai.windup));
+        else if (s.action === 'attack') p.play('breath');
+        else p.play('idle');
+        break;
       default:
         p.play('idle');
     }
@@ -224,7 +241,35 @@ export class EnemyView implements EnemyLikeView {
       const by = Phaser.Math.Linear(s.y - 14, s.lobY, k) - Math.sin(k * Math.PI) * 40;
       g.fillStyle(0xf4f9ff, 1).fillCircle(bx, by, 3).lineStyle(0.5, 0x7aa7cf, 1).strokeCircle(bx, by, 3);
     }
+    // Burning Skull: the fire stream (to the far wall) while it breathes
+    if (ai.behaviour === 'breather' && (s.action === 'windup' || s.action === 'attack')) {
+      const end = breathEnd(this.grid, s, ai.range);
+      g.setDepth(10_000);
+      if (s.action === 'windup') {
+        const k = 1 - s.actionTimer / ai.windup;
+        g.lineStyle(0.6, 0xff3b1a, (0.4 + 0.5 * k) * (Math.sin(timeMs * 0.05) > -0.3 ? 1 : 0.4)).lineBetween(s.x, s.y, end.x, end.y);
+      } else {
+        const flick = 0.8 + 0.2 * Math.sin(timeMs * 0.08);
+        g.lineStyle(ai.halfWidth * 2.6, 0xd1301a, 0.55 * flick).lineBetween(s.x, s.y, end.x, end.y);
+        g.lineStyle(ai.halfWidth * 1.4, 0xff8a1c, 0.85 * flick).lineBetween(s.x, s.y, end.x, end.y);
+        g.lineStyle(ai.halfWidth * 0.5, 0xffe08a, 1).lineBetween(s.x, s.y, end.x, end.y);
+      }
+    }
     if (s.action !== 'windup') return;
+    // Cinder Drop: the blast radius while it glows
+    if (ai.behaviour === 'bomber') {
+      const k = 1 - s.actionTimer / ai.fuse;
+      g.setDepth(y - 0.3);
+      g.fillStyle(0xff5a1a, 0.1 + 0.25 * k).fillCircle(s.x, s.y, ai.radius);
+      g.lineStyle(0.8, 0xffb03f, 0.9).strokeCircle(s.x, s.y, ai.radius);
+    }
+    // Lava Golem: where the slam lands
+    if (ai.behaviour === 'slammer') {
+      const k = 1 - s.actionTimer / ai.windup;
+      g.setDepth(y - 0.3);
+      g.fillStyle(0xff3b1a, 0.12 + 0.25 * k).fillCircle(s.lobX, s.lobY, ai.radius * (0.5 + 0.5 * k));
+      g.lineStyle(0.8, 0xff3b1a, 0.9).strokeCircle(s.lobX, s.lobY, ai.radius);
+    }
     // Ice Crystal / Ice Cube: the locked line they will travel along
     if (ai.behaviour === 'dasher' || ai.behaviour === 'charger') {
       const len = ai.behaviour === 'dasher' ? ai.dashSpeed * ai.dashTime : ai.chargeSpeed * ai.chargeTime;

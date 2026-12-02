@@ -34,6 +34,13 @@ export const BOSS_LAST_WORDS: Readonly<Record<string, StoryLine>> = {
       en: 'I failed... but you will never defeat the Pharaoh of Africa, Amistab.',
     },
   },
+  ashfang: {
+    speaker: { ar: 'أشفانغ', en: 'Ashfang' },
+    text: {
+      ar: 'عوااااء... سيدي غريفماو سيأخذ بثأري!',
+      en: 'Aroooo... my master Gravemaw will avenge me!',
+    },
+  },
   gravemaw: {
     speaker: { ar: 'غريفماو', en: 'Gravemaw' },
     text: {

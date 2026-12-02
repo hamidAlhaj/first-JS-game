@@ -1,7 +1,9 @@
 import { PLAYER_HURT_RADIUS } from '../../config/combat';
 import type { BouncerAI, ChargerAI, DasherAI, LobberAI, PuffAI, RollerAI, TurretAI } from '../../config/enemies';
 import { distSq } from '../../util/math';
+import { boxHitsWall } from '../../movement/collideBox';
 import { damagePlayer } from '../DamageRules';
+import { farFromPlayers, spawnEnemy } from '../spawnEnemy';
 import { attackEvent, fireFan, keepDistance, moveAt, setAction, stop } from './common';
 import type { Behaviour } from './common';
 
@@ -154,6 +156,23 @@ export const turretBehaviour: Behaviour<TurretAI> = (ctx, ai) => {
  */
 export const lobberBehaviour: Behaviour<LobberAI> = (ctx, ai) => {
   const e = ctx.enemy;
+  // Furnace Bot: spawns a minion now and then (at most spawnMaxAlive of its own alive)
+  if (ai.spawnId && ai.spawnEvery) {
+    if (e.auxTimer <= 0) {
+      e.auxTimer = ai.spawnEvery;
+      let own = 0;
+      for (const o of ctx.world.enemies.values()) if (o.ownerId === e.id && o.state !== 'dead') own++;
+      if (own < (ai.spawnMaxAlive ?? 1)) {
+        const a = ctx.angle + Math.PI + ctx.world.rng.range(-1, 1);
+        const x = e.x + Math.cos(a) * 14;
+        const y = e.y + Math.sin(a) * 14;
+        if (!boxHitsWall(ctx.world.grid, x, y, 6, 6) && farFromPlayers(ctx.world, x, y)) {
+          const minion = spawnEnemy(ctx.world, ai.spawnId, x, y);
+          if (minion) minion.ownerId = e.id;
+        }
+      }
+    }
+  }
   // a snowball in flight lands on its own
   if (e.lobTimer > 0) {
     e.lobTimer = Math.max(0, e.lobTimer - ctx.dt);

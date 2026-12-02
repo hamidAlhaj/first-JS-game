@@ -7,6 +7,7 @@ import type { PlayerState } from '../types/PlayerState';
 import { distSq } from '../util/math';
 import type { World } from '../world/World';
 import { dropLoot } from './drops';
+import { farFromPlayers, spawnEnemy } from './spawnEnemy';
 
 const PICKUP_HALF = 2;
 
@@ -28,6 +29,17 @@ export class LootSystem {
       const config = getEnemy(e.typeId);
       if (!config) continue;
       dropLoot(world, e.x, e.y, config.drops, e.elite ? ELITE.dropMultiplier : 1);
+      if (config.splitInto) {
+        const n = config.splitInto.count;
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2 + world.rng.range(-0.4, 0.4);
+          const x = e.x + Math.cos(a) * 6;
+          const y = e.y + Math.sin(a) * 6;
+          // fairness: next to a player they appear with the normal (harmless) spawn effect
+          const child = spawnEnemy(world, config.splitInto.id, x, y, { instant: farFromPlayers(world, x, y), elite: e.elite });
+          if (child) child.attackTimer = 0.6;
+        }
+      }
 
     }
   }

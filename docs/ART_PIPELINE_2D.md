@@ -125,7 +125,7 @@ apps/client/src/assets/rigs/<rig>/images/<image>.png   ← DROP THE REAL PARTS H
 `apps/client/src/assets/rigs/<rig>/images/` (e.g. `alaa/images/head.png`). Vite picks it up at build
 time and it replaces the drawn placeholder; it is scaled to the listed size, so masters at 8 px per
 logic unit fit exactly. Parts without a PNG keep their placeholder. **No code changes.**
-`<rig>` = `alaa`, `grass_mound`, `dirt_mound`, `sapling`, `wood_golem`, `ancient_tree`, `banana_ape`, `ice_pebble`, `snow_puff`, `ice_crystal`, `ice_cube`, `rolling_snowball`, `frost_eye`, `snowman`, `frost_eye_guardian`, `ice_crystal_guardian`, `ice_cube_guardian`, `frost_acolyte`.
+`<rig>` = `alaa`, `grass_mound`, `dirt_mound`, `sapling`, `wood_golem`, `ancient_tree`, `banana_ape`, `ice_pebble`, `snow_puff`, `ice_crystal`, `ice_cube`, `rolling_snowball`, `frost_eye`, `snowman`, `frost_eye_guardian`, `ice_crystal_guardian`, `ice_cube_guardian`, `frost_acolyte`, `cinder_drop`, `lava_golem`, `lava_blob`, `furnace_bot`, `burning_skull`, `ashfang`.
 Today the rigs live in code (`apps/client/src/rig/rigs/*.ts`, written in rest-pose coordinates);
 an atlas packer comes with step A3/A8.
 
@@ -427,6 +427,92 @@ gold rune + spiked crown in the `rune` image. Draw them as their own images in
 Animations: `idle` · `run` · `hit` · `caught` · `death`
 
 The enemy Old Pistol is drawn at `weapon_grip` (tinted ice blue); `spell` is the frost swirl in his back hand.
+
+### 6.8j Cinder Drop (small living flame with a face)
+
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `body` | body | body | 0, 0 | root | 84 × 96 |
+| `face` | face | face | 4, 30 | body | 44 × 28 |
+
+Animations: `idle` · `move` · `windup` · `death`
+
+### 6.8k Lava Golem (one-eyed rock blob, glowing cracks; `cracks` pulses)
+
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `leg_back` | leg_back | leg_back | -22, 54 | root | 42 × 60 |
+| `arm_back` | arm_back | arm_back | -54, 120 | body | 40 × 76 |
+| `body` | body | body | 0, 60 | root | 130 × 150 |
+| `cracks` | cracks | body | 0, 60 | root | 130 × 150 |
+| `eye` | eye | eye | 4, 140 | body | 36 × 36 |
+| `leg_front` | leg_front | leg_front | 22, 54 | root | 42 × 60 |
+| `arm_front` | arm_front | arm_front | 54, 118 | body | 40 × 76 |
+
+Animations: `idle` · `walk` · `windup` · `slam` · `death`
+
+### 6.8l Lava Blob (from a dying Lava Golem)
+
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `body` | body | body | 0, 0 | root | 84 × 60 |
+| `cracks` | cracks | body | 0, 0 | root | 84 × 60 |
+| `eye` | eye | body | 0, 0 | root | 22 × 22 |
+
+Animations: `idle` · `windup` · `hop` · `death`
+
+### 6.8m Furnace Bot (tall metal box, flame on top, one round eye, hatch: `hatch_closed` / `hatch_open`)
+
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `side_back` | side_back | body | 0, 0 | root | 22 × 54 |
+| `body` | body | body | 0, 0 | root | 96 × 176 |
+| `eye` | eye | body | 0, 0 | root | 38 × 38 |
+| `hatch_closed` | hatch | hatch | 6, 60 | body | 50 × 58 |
+| `hatch_open` *(alt)* | hatch | hatch | 6, 60 | body | 50 × 58 |
+| `side_front` | side_front | body | 0, 0 | root | 22 × 54 |
+| `flame_1` | flame_1 | flame | 0, 176 | body | 34 × 44 |
+| `flame_3` | flame_3 | flame | 0, 176 | body | 34 × 44 |
+| `flame_2` | flame_2 | flame | 0, 176 | body | 40 × 58 |
+
+Animations: `idle` · `walk` · `windup` · `attack` · `death`
+
+### 6.8n Burning Skull (skull inside a flame aura; jaw opens for the fire breath)
+
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `flame_back_1` | flame_back_1 | skull | 0, 70 | root | 50 × 120 |
+| `flame_back_2` | flame_back_2 | skull | 0, 70 | root | 50 × 120 |
+| `aura` | aura | skull | 0, 70 | root | 170 × 190 |
+| `skull` | skull | skull | 0, 70 | root | 104 × 96 |
+| `eyes` | eyes | skull | 0, 70 | root | 80 × 34 |
+| `jaw` | jaw | jaw | 0, 44 | skull | 84 × 30 |
+
+Animations: `idle` · `windup` · `breath` · `death`
+
+### 6.8o Ashfang — Gravemaw's hound, level 8 boss (horned head, toothy jaw, flame mane, flaming tail, four clawed legs)
+
+| Image (`images/<name>.png`) | Slot (draw order) | Rotates around bone | Pivot (x, y) | Parent bone | Size (w × h) |
+|---|---|---|---|---|---|
+| `tail_flame` | tail_flame | tail_2 | -130, 140 | tail_1 | 48 × 70 |
+| `tail_2` | tail_2 | tail_2 | -130, 140 | tail_1 | 30 × 54 |
+| `tail_1` | tail_1 | tail_1 | -92, 110 | body | 56 × 32 |
+| `leg_hind_back` | leg_hind_back | leg_hind_back | -62, 80 | body | 40 × 86 |
+| `leg_fore_back` | leg_fore_back | leg_fore_back | 52, 80 | body | 40 × 86 |
+| `body` | body | body | 0, 96 | root | 220 × 96 |
+| `cracks` | cracks | body | 0, 96 | root | 220 × 96 |
+| `mane_1` | mane_1 | mane | 0, 140 | body | 56 × 70 |
+| `mane_2` | mane_2 | mane | 0, 140 | body | 60 × 80 |
+| `mane_3` | mane_3 | mane | 0, 140 | body | 56 × 70 |
+| `leg_hind_front` | leg_hind_front | leg_hind_front | -48, 76 | body | 42 × 86 |
+| `leg_fore_front` | leg_fore_front | leg_fore_front | 66, 76 | body | 42 × 86 |
+| `horn_back` | horn_back | head | 110, 120 | body | 30 × 60 |
+| `head` | head | head | 110, 120 | body | 104 × 72 |
+| `horn_front` | horn_front | head | 110, 120 | body | 30 × 64 |
+| `jaw` | jaw | jaw | 120, 104 | head | 92 × 30 |
+| `eye` | eye | head | 110, 120 | body | 26 × 14 |
+
+Animations: `idle` · `run` · `crouch` · `leap` · `bite` · `breath` · `howl` · `death`
 
 ### 6.9 Gravemaw — level 9 boss (LATER: still a sprite today; master 384 × 384, from your crimson armored design)
 

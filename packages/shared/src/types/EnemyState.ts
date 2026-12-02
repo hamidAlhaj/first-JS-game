@@ -55,12 +55,14 @@ export interface EnemyState extends EntityState {
   lobX: number;
   lobY: number;
   lobTimer: number;
+  /** Enemy that spawned this one (Furnace Bot → Cinder Drop), or null. */
+  ownerId: string | null;
   /** Boss-only state machine data (null for normal enemies). */
   boss: BossRuntime | null;
 }
 
 /** Gravemaw: slam, spray, spiral, charge. Banana Ape: punch, pound, draw (phase change), swing. Frost Acolyte: flee, caught. */
-export type BossAttack = 'slam' | 'spray' | 'spiral' | 'charge' | 'punch' | 'pound' | 'draw' | 'swing' | 'flee' | 'caught';
+export type BossAttack = 'slam' | 'spray' | 'spiral' | 'charge' | 'punch' | 'pound' | 'draw' | 'swing' | 'flee' | 'caught' | 'zigzag' | 'pounce' | 'circle' | 'feint' | 'bite' | 'breath' | 'howl';
 
 /** Serializable boss state (Gravemaw, Banana Ape). */
 export interface BossRuntime {
@@ -133,6 +135,7 @@ export function createEnemyState(
     lobX: 0,
     lobY: 0,
     lobTimer: 0,
+    ownerId: null,
     boss: config.boss
       ? { phase: 1, attack: null, lastAttack: null, step: 0, timer: 0, targetX: x, targetY: y, angle: 0, hitWall: false, stage: 0, path: [] }
       : null,

@@ -69,9 +69,21 @@ for (const e of Object.values(ENEMIES)) {
       // contact only (limited by the 0.6 s contact rule); must not outrun the player
       speeds.push(ai.speed);
       break;
+    case 'bomber':
+      // 0.4 s fuse = documented exception; must still not outrun the player
+      speeds.push(ai.speed);
+      break;
+    case 'slammer':
+      telegraphs.push(ai.windup);
+      break;
+    case 'breather':
+      telegraphs.push(ai.windup);
+      break;
     case 'boss':
     case 'ape':
     case 'acolyte':
+    case 'ashfang':
+      // Ashfang: 0.25-0.35 s telegraphs by design (documented exception)
       break;
   }
   for (const s of speeds) if (s >= playerSpeed) fail(`${e.id}: projectile ${s} px/s >= player`);

@@ -6,11 +6,12 @@ export const ICE = {
   acceleration: 2.5,
 } as const;
 
-/** Lava (level 3): standing on it burns. */
+/** Lava (levels 7–9): standing on it burns. Tune here. */
 export const LAVA = {
-  damage: 100,
-  /** One hit per this many seconds of standing on lava. */
-  interval: 1,
+  /** Lava floor burns straight into health (no shield, no invulnerability), this much... */
+  damage: 5,
+  /** ...every this many seconds of standing on it. */
+  interval: 0.25,
 } as const;
 
 export interface HazardPatchRule {

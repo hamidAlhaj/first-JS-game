@@ -6,6 +6,8 @@ import { distSq } from '../util/math';
 import type { World } from '../world/World';
 import { acolyteBehaviour } from './ai/acolyteAI';
 import { apeBehaviour } from './ai/apeAI';
+import { ashfangBehaviour } from './ai/ashfangAI';
+import { bomberBehaviour, breatherBehaviour, slammerBehaviour } from './ai/lavaAI';
 import { buildContext, setAction, stop } from './ai/common';
 import type { AIContext } from './ai/common';
 import { golemBehaviour } from './ai/golemAI';
@@ -124,7 +126,7 @@ export class EnemyAISystem {
       for (const p of world.players.values()) {
         if (p.state !== 'alive') continue;
         const r = e.radius + PLAYER_HURT_RADIUS;
-        if (distSq(e.x, e.y, p.x, p.y) <= r * r && damagePlayer(world, p, config.contactDamage)) {
+        if (distSq(e.x, e.y, p.x, p.y) <= r * r && damagePlayer(world, p, config.contactDamage, { ignoreShield: config.ignoresShield })) {
           e.contactTimer = FAIRNESS.contactInterval;
         }
       }
@@ -179,6 +181,18 @@ function runBehaviour(ctx: AIContext): void {
       break;
     case 'acolyte':
       acolyteBehaviour(ctx);
+      break;
+    case 'bomber':
+      bomberBehaviour(ctx, ai);
+      break;
+    case 'slammer':
+      slammerBehaviour(ctx, ai);
+      break;
+    case 'breather':
+      breatherBehaviour(ctx, ai);
+      break;
+    case 'ashfang':
+      ashfangBehaviour(ctx);
       break;
   }
 }

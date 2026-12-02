@@ -88,6 +88,8 @@ export interface BossProfile {
 export const BOSS_PROFILES: Readonly<Record<string, BossProfile>> = {
   gravemaw: { name: 'Gravemaw', title: 'the Rust Colossus' },
   banana_ape: { name: 'Banana Ape', title: 'King of the Canopy' },
+  frost_acolyte: { name: 'Frost Acolyte', title: 'servant of Amistab' },
+  ashfang: { name: 'Ashfang', title: "Gravemaw's Hound" },
 };
 
 export function getBossProfile(typeId: string): BossProfile {

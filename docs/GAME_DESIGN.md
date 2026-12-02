@@ -71,8 +71,17 @@ HD puppets drawn close to the sketches. Levels 4 and 5 mix all seven; level 5 ha
 | Frost Eye | 1400 | Rooted spiky ice crown with **one big eye and a toothy mouth**. **Eye opens 0.5 s**, then an aimed spread of **6 frost leaves** (100 each). | L4, L5 |
 | Snowman | 1100 | Keeps its distance and **lobs snowballs in an arc**; the landing spot shows a **shadow 0.7 s** before impact (**120** splash). **Only in levels 4 and 5.** | L4, L5 |
 
-### Lava (levels 7–8)
-**Coming soon** — locked in level select until our artist sends its monsters. Tiles and lava hazard stay in the code.
+### Lava (levels 7–8) — designs from our artist (`art-source/sketches/lava/`, refs `art-source/enemies/lava/`)
+Original designs, HD puppets drawn close to the sketches. Level 7: all four (Burning Skull rare, max 1 per wave). Level 8: all four, more Burning Skulls (max 2), harder waves; its final room is Ashfang.
+
+| Monster | HP | Behaviour |
+|---|---|---|
+| Cinder Drop | 300 | A small living flame. Runs at the nearest player (85 px/s); close by it **glows for 0.4 s, then explodes**: **200** in a 30 px radius — it also hurts **other monsters** — and dies. |
+| Lava Golem | 2500 | One-eyed rock blob with glowing cracks. Slow. Raises its arms (**0.6 s**, impact circle shown) and slams (**200**). On death it **splits into 3 Lava Blobs** (400 HP each, hop at you, contact 100). |
+| Furnace Bot | 1600 | Tall metal box robot, flame on top, one round eye, a hatch. Keeps its distance; the hatch opens and glows (**0.5 s**), then it lobs a fireball in an arc — **shadow 0.7 s** before landing, **150** splash. **Every 8 s it builds 1 Cinder Drop** (max 3 of its own alive); destroying it stops that. |
+| Burning Skull | 2200 | The strongest normal monster. Floats in a flame aura; contact 100. **Fire Breath:** mouth glows + a thin warning line for **0.8 s**, then a fire stream **to the far wall** for 2.2 s that slowly sweeps toward you (22°/s): **60 every 0.2 s** while you are inside — step out of it. |
+
+**Lava floor:** standing on lava burns **5 HP every 0.25 s** (20 HP/s) straight into health — the shield does not help and there are no invulnerability frames (`shared/config/hazards.ts` → `LAVA`).
 
 ### Fairness rules (apply to every enemy and boss, now and later)
 1. **Enemy projectiles are slower than the player** (player 90 px/s; enemy bullets at most 85 px/s, enforced in code).
@@ -81,8 +90,9 @@ HD puppets drawn close to the sketches. Levels 4 and 5 mix all seven; level 5 ha
 4. **Nothing spawns within 48 px of a player.**
 5. **Rings and spirals always leave a safe gap** wide enough to walk through (rings skip bullets; spirals fire in bursts).
 
-**Exceptions, by design:** the Dirt Mound's burst (50, unavoidable — the point of a mine) and the
-Ancient Tree's root slash (0.4 s telegraph, only when you stand right next to it).
+**Exceptions, by design:** the Dirt Mound's burst (50, unavoidable — the point of a mine), the
+Ancient Tree's root slash (0.4 s telegraph, only when you stand right next to it), the Cinder Drop's
+0.4 s fuse, and Ashfang's 0.25–0.35 s telegraphs (the wild boss).
 
 ## Levels
 Each level is generated from a seed: a grid of rooms connected by corridors. Difficulty rises from 1 to 9.
@@ -95,19 +105,18 @@ Each level is generated from a seed: a grid of rooms connected by corridors. Dif
 | 4 | Ice | Frozen Halls I | 4 + 1 | 1–2 | 4–6 | 1.00 | 8% | all 7 Ice monsters | portal |
 | 5 | Ice | Frozen Halls II | 5 + 1 | 2–3 | 5–7 | 1.15 | 10% | all 7, strong ones more often | portal |
 | 6 | Ice | Frozen Maze | **start → guardian arena → maze of 12 small icy rooms → final room** | — | — | — | — | 3 guardians | **Frost Acolyte** |
-| 7–8 | Lava | Ember Forge I–II | | | | | | | **LOCKED — "Coming soon"** |
+| 7 | Lava | Ember Forge I | 5 + 1 | 2 | 4–6 | 1.00 | 10% | Cinder Drop, Lava Golem, Furnace Bot, Burning Skull (rare) | portal |
+| 8 | Lava | Ember Forge II | 5 + 1 + **final room** | 2–3 | 5–7 | 1.15 | 14% | all 4, more Burning Skulls | **Ashfang** (final room) |
 | 9 | Lava | Ember Forge III | **start room + boss arena only** | — | — | — | — | — | **Gravemaw**, alone |
 
 - Level 9 is **always playable from level select** as a test of the final boss.
-- A run continues to the next level through the portal; when the next level is locked (after level 6
-  today), the run ends in victory ("More levels coming soon").
-- The numbers for levels 7–8 stay in `shared/config/levels.ts` for when their monsters arrive.
+- A run goes through all 9 levels by portal; beating Gravemaw on level 9 wins it.
 
 | Biome | Look | Hazard |
 |---|---|---|
 | Forest | HD: grass floor, log walls, hedge tops | none |
 | Ice | HD: snow floor, ice-block walls, glossy ice patches | slippery ice patches (combat and maze rooms) |
-| Lava | dark red, orange lava cracks (pixel placeholder) | lava tiles (100 damage/s) |
+| Lava | HD: dark basalt floor, glowing lava cracks, lava pools, obsidian walls | lava pools: 5 HP every 0.25 s, ignores shield |
 
 Room rules (Soul-Knight-like): when the player enters a combat room, doors close (barrier), enemies spawn with a short spawn effect, doors open when all waves are cleared and a small reward drops. Chest room: 1 chest with a random pickup. A minimap (top-right) shows visited rooms.
 
@@ -132,6 +141,15 @@ A **weak human mage** (artist's sketch `i8_ice_boss_mage`: brown hair, blue jump
 - **75% HP → he flees into the maze.** The arena opens; he runs through the icy corridors and rooms (80 px/s, slightly slower than you). An **arrow at the screen edge** points to him while he is off screen.
 - **Final room:** when you reach it, the **doors lock** and he fights again with the pistol.
 - **25% HP → he flees again** inside the final room. When you **catch him** (touch him, or bring him to his last HP — he cannot die from damage) he stops, says his **last words**, then dies. Portal in the final room.
+
+### Ashfang, Gravemaw's Hound (level 8, final room)
+Gravemaw's crazed hound (artist's beast sketch: horned head, huge toothy jaw, flame mane, long flaming tail, four clawed legs). **The hardest fight so far on purpose — most players should lose the first tries.**
+- HP **32000** (highest in the game). **Its hits ignore the shield** — damage goes straight to health.
+- **Unpredictable:** every 0.8–1.6 s (random) it picks a **random move** with random parameters, **never the same twice in a row** (world's seeded RNG, so it stays deterministic for multiplayer):
+  zigzag dash (200) · leap / pounce on you (220) · circle around you, then lunge (200) · fake retreat, then sudden charge (220) · **triple bite** (250 per bite) · fire-breath burst (cone, 150) · **howl** (+30% speed for 4 s).
+- **Short telegraphs: 0.25–0.35 s**, only a quick orange flash (plus a small hint: pounce spot, bite spot, breath cone, dash direction).
+- **Berserk below 50%:** 25% faster, rests 40% shorter.
+- Intro banner "Ashfang — Gravemaw's Hound". On death a short line (story.ts); the portal leads to level 9.
 
 ### Gravemaw, the Rust Colossus (level 9)
 Original design — **do not base it on any existing character**. A huge rusted iron golem (current crimson sprite, 48×48 at game size).

@@ -17,6 +17,7 @@ what is going on, so writers and the artist share the same picture. Arabic is th
 |---|---|---|
 | Forest, level 3 | **Banana Ape** (القرد الموزي) | Amistab gave him his mind; Amistab enchanted the grass and trees; he serves the Pharaoh of Africa. |
 | Ice, level 6 | **Frost Acolyte** (تلميذ الصقيع) — a weak human mage | Flees through the frozen maze rather than fight fair; when caught he admits failure but swears the hero will never defeat Amistab. |
+| Lava, level 8 | **Ashfang** (أشفانغ), Gravemaw's crazed hound | Not a follower himself — Gravemaw's beast. Dying, he howls that his master will avenge him. |
 | Lava, level 9 | **Gravemaw**, the Rust Colossus (غريفماو) | Reveals there are **five** followers — he was only one. |
 
 Two followers are still unknown (for later biomes / Phase 3).
@@ -31,6 +32,10 @@ Two followers are still unknown (for later biomes / Phase 3).
 - AR: «لقد فشلت... لكنك لن تهزم فرعون أفريقيا أميستاب أبداً.»
 - EN: "I failed... but you will never defeat the Pharaoh of Africa, Amistab."
 
+**Ashfang** (when he dies, level 8)
+- AR: «عوااااء... سيدي غريفماو سيأخذ بثأري!»
+- EN: "Aroooo... my master Gravemaw will avenge me!"
+
 **Gravemaw** (when he dies, level 9)
 - AR: «للفرعون أميستاب خمسة أتباع... وما أنا إلا واحد منهم.»
 - EN: "Pharaoh Amistab has five followers... and I was only one of them."
@@ -38,4 +43,4 @@ Two followers are still unknown (for later biomes / Phase 3).
 ## Open questions for the writer
 - Who is the hero Alaa and why does she/he hunt Amistab? (name and pronouns still to decide)
 - The two remaining followers, and where Amistab himself waits.
-- The speaker names in Arabic (القرد الموزي، تلميذ الصقيع، غريفماو) are first drafts — change them in story.ts.
+- The speaker names in Arabic (القرد الموزي، تلميذ الصقيع، أشفانغ، غريفماو) are first drafts — change them in story.ts.

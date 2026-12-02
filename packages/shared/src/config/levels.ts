@@ -62,8 +62,9 @@ const ROWS: Readonly<Record<LevelNumber, Row>> = {
   // boss level: start room → guardian arena → icy maze of small rooms → final room (Frost Acolyte)
   6: { name: 'Frozen Maze', difficulty: 'Boss', biome: 'ice', combat: 0, chests: 0, waves: [0, 0], enemies: [0, 0], hp: 1.0, elite: 0, boss: 'frost_acolyte', maze: 12 },
   // Lava: LOCKED ("Coming soon") until our artist sends its monsters; tiles and hazards stay ready
-  7: { name: 'Ember Forge I', difficulty: 'Hard', biome: 'lava', combat: 5, chests: 1, waves: [2, 2], enemies: [6, 7], hp: 1.5, elite: 0.12, locked: true },
-  8: { name: 'Ember Forge II', difficulty: 'Hard', biome: 'lava', combat: 5, chests: 1, waves: [2, 3], enemies: [6, 8], hp: 1.6, elite: 0.14, locked: true },
+  7: { name: 'Ember Forge I', difficulty: 'Hard', biome: 'lava', combat: 5, chests: 1, waves: [2, 2], enemies: [4, 6], hp: 1.0, elite: 0.1 },
+  // harder waves; the final room is Ashfang, Gravemaw's hound
+  8: { name: 'Ember Forge II', difficulty: 'Very hard', biome: 'lava', combat: 5, chests: 1, waves: [2, 3], enemies: [5, 7], hp: 1.15, elite: 0.14, boss: 'ashfang' },
   // final boss test: start room + arena, Gravemaw alone; always playable from level select
   9: { name: 'Ember Forge III', difficulty: 'Final boss', biome: 'lava', combat: 0, chests: 0, waves: [0, 0], enemies: [0, 0], hp: 1.0, elite: 0, boss: 'gravemaw', alwaysOpen: true },
 };

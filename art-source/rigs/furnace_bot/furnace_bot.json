@@ -1,0 +1,515 @@
+{
+  "skeleton": {
+    "spine": "4.2.0",
+    "images": "./images/",
+    "hash": "furnace_bot"
+  },
+  "bones": [
+    {
+      "name": "root",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "body",
+      "parent": "root",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "hatch",
+      "parent": "body",
+      "x": 6,
+      "y": 60
+    },
+    {
+      "name": "flame",
+      "parent": "body",
+      "x": 0,
+      "y": 176
+    }
+  ],
+  "slots": [
+    {
+      "name": "side_back",
+      "bone": "body",
+      "attachment": "side_back"
+    },
+    {
+      "name": "body",
+      "bone": "body",
+      "attachment": "body"
+    },
+    {
+      "name": "eye",
+      "bone": "body",
+      "attachment": "eye"
+    },
+    {
+      "name": "hatch",
+      "bone": "hatch",
+      "attachment": "hatch_closed"
+    },
+    {
+      "name": "side_front",
+      "bone": "body",
+      "attachment": "side_front"
+    },
+    {
+      "name": "flame_1",
+      "bone": "flame",
+      "attachment": "flame_1"
+    },
+    {
+      "name": "flame_3",
+      "bone": "flame",
+      "attachment": "flame_3"
+    },
+    {
+      "name": "flame_2",
+      "bone": "flame",
+      "attachment": "flame_2"
+    }
+  ],
+  "skins": [
+    {
+      "name": "default",
+      "attachments": {
+        "side_back": {
+          "side_back": {
+            "x": -50,
+            "y": 100,
+            "width": 22,
+            "height": 54
+          }
+        },
+        "body": {
+          "body": {
+            "x": 0,
+            "y": 90,
+            "width": 96,
+            "height": 176
+          }
+        },
+        "eye": {
+          "eye": {
+            "x": 6,
+            "y": 132,
+            "width": 38,
+            "height": 38
+          }
+        },
+        "hatch": {
+          "hatch_closed": {
+            "x": 0,
+            "y": 0,
+            "width": 50,
+            "height": 58
+          },
+          "hatch_open": {
+            "x": 0,
+            "y": 0,
+            "width": 50,
+            "height": 58
+          }
+        },
+        "side_front": {
+          "side_front": {
+            "x": 52,
+            "y": 100,
+            "width": 22,
+            "height": 54
+          }
+        },
+        "flame_1": {
+          "flame_1": {
+            "x": -26,
+            "y": 18,
+            "width": 34,
+            "height": 44
+          }
+        },
+        "flame_3": {
+          "flame_3": {
+            "x": 26,
+            "y": 18,
+            "width": 34,
+            "height": 44
+          }
+        },
+        "flame_2": {
+          "flame_2": {
+            "x": 0,
+            "y": 26,
+            "width": 40,
+            "height": 58
+          }
+        }
+      }
+    }
+  ],
+  "animations": {
+    "idle": {
+      "bones": {
+        "flame": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 1,
+              "curve": [
+                0.063,
+                1,
+                0.087,
+                1.05,
+                0.063,
+                1,
+                0.087,
+                1.15
+              ]
+            },
+            {
+              "time": 0.15,
+              "x": 1.05,
+              "y": 1.15,
+              "curve": [
+                0.213,
+                1.05,
+                0.237,
+                0.95,
+                0.213,
+                1.15,
+                0.237,
+                0.92
+              ]
+            },
+            {
+              "time": 0.3,
+              "x": 0.95,
+              "y": 0.92,
+              "curve": [
+                0.363,
+                0.95,
+                0.387,
+                1,
+                0.363,
+                0.92,
+                0.387,
+                1
+              ]
+            },
+            {
+              "time": 0.45,
+              "x": 1,
+              "y": 1
+            }
+          ]
+        }
+      }
+    },
+    "walk": {
+      "bones": {
+        "body": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": -3,
+              "curve": [
+                0.126,
+                -3,
+                0.174,
+                3
+              ]
+            },
+            {
+              "time": 0.3,
+              "value": 3,
+              "curve": [
+                0.426,
+                3,
+                0.474,
+                -3
+              ]
+            },
+            {
+              "time": 0.6,
+              "value": -3
+            }
+          ]
+        },
+        "flame": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 1,
+              "curve": [
+                0.063,
+                1,
+                0.087,
+                1.05,
+                0.063,
+                1,
+                0.087,
+                1.15
+              ]
+            },
+            {
+              "time": 0.15,
+              "x": 1.05,
+              "y": 1.15,
+              "curve": [
+                0.213,
+                1.05,
+                0.237,
+                0.95,
+                0.213,
+                1.15,
+                0.237,
+                0.92
+              ]
+            },
+            {
+              "time": 0.3,
+              "x": 0.95,
+              "y": 0.92,
+              "curve": [
+                0.363,
+                0.95,
+                0.387,
+                1,
+                0.363,
+                0.92,
+                0.387,
+                1
+              ]
+            },
+            {
+              "time": 0.45,
+              "x": 1,
+              "y": 1
+            }
+          ]
+        }
+      }
+    },
+    "windup": {
+      "bones": {
+        "body": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 1,
+              "curve": [
+                0.42,
+                1,
+                0.5800000000000001,
+                1.04,
+                0.42,
+                1,
+                0.5800000000000001,
+                0.97
+              ]
+            },
+            {
+              "time": 1,
+              "x": 1.04,
+              "y": 0.97
+            }
+          ]
+        },
+        "flame": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 1,
+              "curve": [
+                0.42,
+                1,
+                0.5800000000000001,
+                1.3,
+                0.42,
+                1,
+                0.5800000000000001,
+                1.4
+              ]
+            },
+            {
+              "time": 1,
+              "x": 1.3,
+              "y": 1.4
+            }
+          ]
+        }
+      },
+      "slots": {
+        "hatch": {
+          "attachment": [
+            {
+              "time": 0,
+              "name": "hatch_open"
+            }
+          ]
+        }
+      }
+    },
+    "attack": {
+      "bones": {
+        "body": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 6,
+              "curve": [
+                0.126,
+                6,
+                0.174,
+                0
+              ]
+            },
+            {
+              "time": 0.3,
+              "value": 0
+            }
+          ]
+        }
+      },
+      "slots": {
+        "hatch": {
+          "attachment": [
+            {
+              "time": 0,
+              "name": "hatch_open"
+            },
+            {
+              "time": 0.25,
+              "name": "hatch_closed"
+            }
+          ]
+        }
+      }
+    },
+    "death": {
+      "bones": {
+        "body": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.21,
+                0,
+                0.29000000000000004,
+                -80
+              ]
+            },
+            {
+              "time": 0.5,
+              "value": -80
+            }
+          ]
+        }
+      },
+      "slots": {
+        "side_back": {
+          "rgba": [
+            {
+              "time": 0.2,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.6,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "body": {
+          "rgba": [
+            {
+              "time": 0.2,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.6,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "eye": {
+          "rgba": [
+            {
+              "time": 0.2,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.6,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "hatch": {
+          "rgba": [
+            {
+              "time": 0.2,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.6,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "side_front": {
+          "rgba": [
+            {
+              "time": 0.2,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.6,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "flame_1": {
+          "rgba": [
+            {
+              "time": 0.2,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.6,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "flame_2": {
+          "rgba": [
+            {
+              "time": 0.2,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.6,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "flame_3": {
+          "rgba": [
+            {
+              "time": 0.2,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.6,
+              "color": "ffffff00"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

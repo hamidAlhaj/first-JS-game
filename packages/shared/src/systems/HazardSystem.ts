@@ -5,8 +5,8 @@ import type { World } from '../world/World';
 import { damagePlayer } from './DamageRules';
 
 /**
- * Floor hazards that act on players: lava burns 1 damage per second of standing on it
- * (normal shield/invulnerability rules apply; the Golden Surge dash is safe).
+ * Floor hazards that act on players: lava burns LAVA.damage every LAVA.interval s straight into
+ * health (no shield, no invulnerability frames; the Golden Surge dash is safe).
  * Ice is handled in PlayerMovement (it changes how the player moves).
  */
 export class HazardSystem {
@@ -19,7 +19,7 @@ export class HazardSystem {
     player.lavaTimer += dt;
     if (player.lavaTimer >= LAVA.interval - 1e-6) {
       player.lavaTimer -= LAVA.interval;
-      damagePlayer(world, player, LAVA.damage);
+      damagePlayer(world, player, LAVA.damage, { dot: true, ignoreShield: true });
     }
   }
 }

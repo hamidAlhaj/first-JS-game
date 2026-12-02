@@ -10,20 +10,28 @@ import type { World } from '../world/World';
  * Ignored while invulnerable. Starts invulnerability and resets shield regen.
  * Returns true if the hit landed.
  */
-export function damagePlayer(world: World, player: PlayerState, baseAmount: number): boolean {
-  if (player.state !== 'alive' || player.invulnTimer > 0 || player.skillInvulnerable || baseAmount <= 0) return false;
+export interface PlayerDamageOptions {
+  /** Damage over time (lava floor, fire stream): ignores and does not start hit invulnerability. */
+  dot?: boolean;
+  /** Goes straight to health (Ashfang's hits). */
+  ignoreShield?: boolean;
+}
+
+export function damagePlayer(world: World, player: PlayerState, baseAmount: number, o: PlayerDamageOptions = {}): boolean {
+  if (player.state !== 'alive' || player.skillInvulnerable || baseAmount <= 0) return false;
+  if (player.invulnTimer > 0 && !o.dot) return false;
   const hero = HEROES[player.heroId];
   const amount = rollDamage(world, baseAmount);
 
-  const shieldDamage = Math.min(player.shield, amount);
+  const shieldDamage = o.ignoreShield ? 0 : Math.min(player.shield, amount);
   const hpDamage = Math.min(player.hp, amount - shieldDamage);
   player.shield -= shieldDamage;
   player.hp -= hpDamage;
   player.timeSinceHit = 0;
   player.shieldRegenProgress = 0;
-  player.invulnTimer = hero?.hitInvulnerability ?? 0;
+  if (!o.dot) player.invulnTimer = hero?.hitInvulnerability ?? 0;
 
-  world.events.push({ type: 'playerHit', targetId: player.id, shieldDamage, hpDamage, x: player.x, y: player.y });
+  world.events.push({ type: 'playerHit', targetId: player.id, shieldDamage, hpDamage, x: player.x, y: player.y, ...(o.dot ? { dot: true } : {}) });
   if (player.hp <= 0) {
     player.state = 'dead';
     world.events.push({ type: 'playerDied', targetId: player.id });

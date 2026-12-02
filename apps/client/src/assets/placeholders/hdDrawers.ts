@@ -27,6 +27,7 @@ export type HdKind =
   | 'joyThumb'
   | 'tilesForest'
   | 'tilesIce'
+  | 'tilesLava'
   | 'shardShot'
   | 'frostLeafShot';
 
@@ -231,6 +232,71 @@ export const HD_DRAWERS: Readonly<Record<HdKind, HdDrawer>> = {
         p.lineWidth = 3;
         for (const x of [0.2, 0.5, 0.8]) p.rrect(w * x - 7, 2, 14, h - 4, 6, '#9fdcff', '#2f5f86');
         p.glow(w / 2, h / 2, w * 0.6, '#c9f2ff', 0.4);
+      }
+    }
+  },
+  // frames: 0 basalt floor, 1 basalt with glowing lava cracks, 2 obsidian wall face, 3 wall top, 4 lava pool, 5 barrier
+  tilesLava: (p, w, h, frame) => {
+    const c = p.ctx;
+    const fill = (col: string | CanvasGradient): void => {
+      c.fillStyle = col;
+      c.fillRect(0, 0, w, h);
+    };
+    const crack = (pts: readonly (readonly [number, number])[]): void => {
+      p.stroke(pts, 7, 'rgba(255,90,0,0.35)');
+      p.stroke(pts, 3, '#ff8a2a');
+      p.stroke(pts, 1.2, '#ffe08a');
+    };
+    switch (frame) {
+      case 0:
+      case 1: {
+        const g = c.createLinearGradient(0, 0, w, h);
+        g.addColorStop(0, '#3a3236');
+        g.addColorStop(1, '#2c262a');
+        fill(g);
+        let s = 7 + frame * 31;
+        const rnd = (): number => ((s = (s * 16807) % 2147483647) / 2147483647);
+        for (let i = 0; i < 6; i++) p.ellipse(rnd() * w, rnd() * h, 8 + rnd() * 10, 5 + rnd() * 6, '#453c40', false);
+        if (frame === 1) {
+          crack([[4, h * 0.3], [w * 0.35, h * 0.45], [w * 0.5, h * 0.3], [w * 0.8, h * 0.55], [w - 4, h * 0.5]]);
+          crack([[w * 0.5, h * 0.3], [w * 0.45, h * 0.05]]);
+        }
+        break;
+      }
+      case 2: {
+        // obsidian wall face: dark glassy blocks with violet glints
+        fill('#17131c');
+        for (let r = 0; r < 2; r++) {
+          for (let k = -1; k < 2; k++) {
+            const x = k * (w / 2) + (r % 2) * (w / 4);
+            p.lineWidth = 3;
+            p.poly([[x + 4, r * (h / 2) + 4], [x + w / 2 - 6, r * (h / 2) + 2], [x + w / 2 - 2, r * (h / 2) + h / 2 - 4], [x + 2, r * (h / 2) + h / 2 - 2]], '#2a2233', '#0a080d');
+            p.stroke([[x + 10, r * (h / 2) + 10], [x + 22, r * (h / 2) + 8]], 2, 'rgba(180,140,255,0.5)');
+          }
+        }
+        break;
+      }
+      case 3:
+        fill('#1e1925');
+        for (const [x, y] of [[0.3, 0.3], [0.7, 0.65]] as const) p.ellipse(w * x, h * y, w * 0.25, h * 0.2, '#2a2233', false);
+        break;
+      case 4: {
+        // lava pool: bright, glowing, with darker crust bits
+        const g = c.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w * 0.75);
+        g.addColorStop(0, '#ffe08a');
+        g.addColorStop(0.45, '#ff8a1c');
+        g.addColorStop(1, '#d1400a');
+        fill(g);
+        p.ellipse(w * 0.25, h * 0.7, 7, 4, '#7a1f0a', false);
+        p.ellipse(w * 0.75, h * 0.25, 6, 3, '#7a1f0a', false);
+        p.shine(w * 0.6, h * 0.6, 6, 2, 0.6);
+        break;
+      }
+      default: {
+        fill('#2c262a');
+        p.lineWidth = 3;
+        for (const x of [0.2, 0.5, 0.8]) p.rrect(w * x - 7, 2, 14, h - 4, 6, '#5a4a52', '#0a080d');
+        p.glow(w / 2, h / 2, w * 0.6, '#ff8a2a', 0.35);
       }
     }
   },

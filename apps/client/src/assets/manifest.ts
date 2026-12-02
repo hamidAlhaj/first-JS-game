@@ -11,7 +11,7 @@ import type { HdKind } from './placeholders/hdDrawers';
  *
  * HD entries (`hd`) are drawn in code as smooth vector art at 4 px per logic unit and shown at
  * 1/4 scale; a real file for them must also be 4 px per logic unit (e.g. an 8×8 coin → 32×32 PNG).
- * The few PIXEL entries left (Gravemaw, Ice/Lava tiles) keep nearest-neighbor filtering.
+ * The only PIXEL entry left is Gravemaw's sprite (nearest-neighbor filtering).
  */
 
 export const TextureKeys = {
@@ -57,7 +57,7 @@ export type AssetFormat =
   | 'spritesheet';
 
 /** Which PIXEL placeholder drawing to use (only for the non-HD entries). */
-export type PlaceholderKind = 'boss' | 'tilesetForge';
+export type PlaceholderKind = 'boss';
 
 export interface TextureEntry {
   readonly key: TextureKey;
@@ -147,10 +147,8 @@ export const TEXTURE_MANIFEST: readonly TextureEntry[] = [
   hd(TextureKeys.TilesForest, 'tiles/tiles_forest.png', [16, 16], 'tilesForest', TILESET_FRAMES, 'spritesheet'),
   // Ice (levels 4–6): HD snow floor, slippery ice patches, ice-block walls
   hd(TextureKeys.TilesIce, 'tiles/tiles_ice.png', [16, 16], 'tilesIce', TILESET_FRAMES, 'spritesheet'),
-  // Lava (levels 7–9) — pixel placeholder
-  pixel(TextureKeys.TilesLava, 'tiles/level3_forge.png', [16, 16], 'tilesetForge', [
-    '#3a1e1e', '#3d2020', '#1e0f0f', '#5e2a22', '#ff6a00', '#c9a227', '#ff8a2a', '#7a1f0a',
-  ], TILESET_FRAMES, 'spritesheet'),
+  // Lava (levels 7–9): HD basalt floor, glowing cracks, lava pools, obsidian walls
+  hd(TextureKeys.TilesLava, 'tiles/tiles_lava.png', [16, 16], 'tilesLava', TILESET_FRAMES, 'spritesheet'),
 
   hd(TextureKeys.IconSkill, 'ui/icon_skill.png', [32, 32], 'iconSkill'),
   hd(TextureKeys.IconSwap, 'ui/icon_swap.png', [32, 32], 'iconSwap'),

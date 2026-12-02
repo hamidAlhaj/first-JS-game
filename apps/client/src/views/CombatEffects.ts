@@ -72,8 +72,8 @@ export class CombatEffects {
   }
 
   /** Big boss explosion: white flash core, crimson shock rings, a storm of sparks. */
-  explosion(x: number, y: number): void {
-    const R = BOSS_FX.explosionRadius;
+  explosion(x: number, y: number, radius: number = BOSS_FX.explosionRadius): void {
+    const R = radius;
     const core = this.scene.add.circle(x, y, 10, 0xffffff, 1).setDepth(9_800).setBlendMode('ADD');
     this.scene.tweens.add({ targets: core, scale: R / 6, alpha: 0, duration: BOSS_FX.explosionMs * 0.6, onComplete: () => core.destroy() });
     for (let i = 0; i < 3; i++) {

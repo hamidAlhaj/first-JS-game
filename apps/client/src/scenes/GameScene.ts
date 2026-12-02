@@ -7,6 +7,8 @@ import {
   FixedTimestep,
   HERO_ALAA,
   ACOLYTE,
+  ASHFANG,
+  CINDER_DROP,
   APE,
   BOSS_LAST_WORDS,
   nextPlayableLevel,
@@ -43,6 +45,7 @@ import { CombatEffects } from '../views/CombatEffects';
 import { BossView } from '../views/BossView';
 import { AcolyteView } from '../views/AcolyteView';
 import { ApeView } from '../views/ApeView';
+import { AshfangView } from '../views/AshfangView';
 import { EnemyView } from '../views/EnemyView';
 import type { EnemyLikeView } from '../views/EnemyLikeView';
 import { Particles } from '../views/Particles';
@@ -96,6 +99,9 @@ export interface MinimapSource {
  * Gameplay scene. Logic runs in `fixedUpdate` at LOGIC_HZ on the plain `World`;
  * Phaser objects (views) only display that state, interpolated every render frame.
  */
+/** The Cinder Drop's blast effect is as big as its real damage radius. */
+const CINDER_BLAST_RADIUS = CINDER_DROP.ai.behaviour === 'bomber' ? CINDER_DROP.ai.radius : 30;
+
 export class GameScene extends Phaser.Scene {
   private readonly loop = new FixedTimestep();
   private readonly virtualInput = new VirtualInputState();
@@ -357,6 +363,11 @@ export class GameScene extends Phaser.Scene {
       case 'enemyAttack':
         this.enemyViews.get(e.enemyId)?.onAttack(e.kind);
         if (e.kind === 'burst' || e.kind === 'slash') this.cameras.main.shake(120, 0.004);
+        if (e.kind === 'explode') {
+          this.effects.explosion(e.x, e.y, CINDER_BLAST_RADIUS);
+          this.cameras.main.shake(180, 0.008);
+        }
+        if (e.kind === 'slam') this.effects.slamDust(e.x, e.y, 22);
         break;
       case 'enemyEnraged':
         this.enemyViews.get(e.enemyId)?.enrage();
@@ -370,6 +381,11 @@ export class GameScene extends Phaser.Scene {
         break;
       }
       case 'playerHit':
+        if (e.dot) {
+          // lava floor / fire stream: small embers only, no shake every tick
+          this.particles.burst(e.x, e.y, { count: 2, color: 0xff8a1c, speed: [20, 50], life: [0.15, 0.3], z: 4 });
+          break;
+        }
         this.playerViews.get(e.targetId)?.playHit();
         if (e.hpDamage > 0) this.cameras.main.shake(JUICE.shakeHurt[0], JUICE.shakeHurt[1]);
         else this.cameras.main.shake(JUICE.shakeShield[0], JUICE.shakeShield[1]);
@@ -556,8 +572,9 @@ export class GameScene extends Phaser.Scene {
       let view: EnemyLikeView;
       if (enemy.typeId === APE.id) view = new ApeView(this, enemy);
       else if (enemy.typeId === ACOLYTE.id) view = new AcolyteView(this, enemy);
+      else if (enemy.typeId === ASHFANG.id) view = new AshfangView(this, enemy);
       else if (enemy.boss) view = new BossView(this, enemy, this.world.grid);
-      else view = new EnemyView(this, enemy);
+      else view = new EnemyView(this, enemy, this.world.grid);
       this.enemyViews.set(enemy.id, view);
     }
   }

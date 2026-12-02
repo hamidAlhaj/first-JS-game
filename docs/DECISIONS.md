@@ -294,3 +294,15 @@ Choices that the design docs did not specify. Change them freely — just update
 - **RTL:** Phaser's own `rtl` text option draws nothing when the text resolution is above 1 (ours is 4 for HD), so the dialogue wraps every line in Unicode right-to-left embedding marks (U+202B … U+202C) instead; the browser then shapes and orders Arabic correctly, including "..." and "!".
 - Co-op: the dialogue pauses only locally for now; the plan is in PHASE2_REVIEW.md §2 item 9.
 - Not checked visually: the in-app browser pane was too narrow for readable screenshots, so the Arabic box was verified by measuring the rendered text (2 wrapped lines filling the box) — please look at it once on a real screen.
+
+## Lava biome (levels 7–8) + Ashfang (2026-12-02)
+
+- **Lava floor** (`config/hazards.ts` LAVA: 5 every 0.25 s): treated as damage over time — new `damagePlayer` options `{ dot, ignoreShield }`. Lava goes straight to health ("5 HP"), ignores and never starts the 0.6 s hit invulnerability (otherwise a lava tick would make the player immune to monsters, and the 0.25 s rate could never happen). DoT hits show small embers instead of shaking the camera.
+- **Cinder Drop** (`bomber`): explosion hits players and every other monster in 30 px, then it removes itself. 0.4 s fuse = documented fairness exception (requested); it runs at 85 px/s so you can outrun it.
+- **Lava Golem** (`slammer`): impact spot locked at the start of the 0.6 s telegraph (stored in `lobX/lobY`). Generic `EnemyConfig.splitInto` (3 × `lava_blob`, which reuse the `hopper` behaviour); splits next to a player get the harmless spawn effect.
+- **Furnace Bot**: the Snowman's `lobber` behaviour with an optional spawner (`spawnId/spawnEvery/spawnMaxAlive`); spawned Cinder Drops remember their bot in `EnemyState.ownerId`. They count for clearing the room like any enemy.
+- **Burning Skull** (`breather`): stream length = ray to the nearest wall (`breathEnd`, shared so the client draws the exact same line); 60 per 0.2 s as DoT; the stream turns toward the player at most 22°/s.
+- **Ashfang** (`config/ashfang.ts`, `ai/ashfangAI.ts`): every random choice (move, rest, telegraph length, zigzag weave, circle radius/direction, pounce reach, bite gaps, cone width) comes from `world.rng`, stored in `BossRuntime.path` so a server/client pair reproduces it. Contact hits during dashes land once per move (`hitWall` flag). `EnemyConfig.ignoresShield` makes his contact damage skip the shield too. Banner title comes from `BOSS_PROFILES`.
+- Levels 7–8 unlocked; level 8 = a normal level whose end room is Ashfang's arena (that is "the final room"); its portal leads to level 9 (Gravemaw, unchanged).
+- Lava tiles are HD now, so no pixel tilesets are left (only Gravemaw's sprite stays pixel art).
+- Cinder Drop explosion effect is drawn at its real damage radius (30 px), not the boss-size blast.

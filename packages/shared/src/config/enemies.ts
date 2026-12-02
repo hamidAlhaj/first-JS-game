@@ -2,7 +2,9 @@ import type { BulletKind } from '../types/BulletState';
 import { BANANA_APE } from './ape';
 import { FROST_ACOLYTE } from './acolyte';
 import { GRAVEMAW } from './boss';
+import { ASHFANG_HOUND } from './ashfang';
 import { ICE_ENEMIES } from './ice';
+import { LAVA_ENEMIES } from './lava';
 import type { LevelNumber } from './levels';
 /**
  * Enemy definitions — docs/GAME_DESIGN.md is the source of truth for HP and behaviour.
@@ -192,6 +194,57 @@ export interface LobberAI {
   readonly maxRange: number;
   readonly splashRadius: number;
   readonly splashDamage: number;
+  /** Furnace Bot: spawns this enemy every `spawnEvery` s, at most `spawnMaxAlive` of its own alive. */
+  readonly spawnId?: string;
+  readonly spawnEvery?: number;
+  readonly spawnMaxAlive?: number;
+}
+
+/** Cinder Drop: runs at the nearest player, glows (fuse), explodes — hurting players AND monsters — and dies. */
+export interface BomberAI {
+  readonly behaviour: 'bomber';
+  readonly speed: number;
+  /** Starts the fuse this close to a player, px. */
+  readonly trigger: number;
+  /** Glow before the blast (shorter than 0.5 s by design), s. */
+  readonly fuse: number;
+  readonly radius: number;
+  readonly damage: number;
+}
+
+/** Lava Golem: walks up, raises its arms (telegraph) and slams a circle in front of it. */
+export interface SlammerAI {
+  readonly behaviour: 'slammer';
+  readonly speed: number;
+  /** Starts a slam when a player is this close, px. */
+  readonly range: number;
+  readonly windup: number;
+  /** Slam circle centre this far in front, and its radius, px. */
+  readonly reach: number;
+  readonly radius: number;
+  readonly damage: number;
+  readonly recover: number;
+}
+
+/** Burning Skull: mouth glows + warning line, then a slowly sweeping fire stream to the far wall. */
+export interface BreatherAI {
+  readonly behaviour: 'breather';
+  readonly speed: number;
+  readonly preferredDistance: number;
+  readonly interval: number;
+  readonly windup: number;
+  readonly duration: number;
+  readonly sweepDegPerSec: number;
+  readonly tickInterval: number;
+  readonly tickDamage: number;
+  /** Stream half width (plus the player's hurt circle), px. */
+  readonly halfWidth: number;
+  readonly range: number;
+}
+
+/** Ashfang (level 8 final room) — numbers in config/ashfang.ts. */
+export interface AshfangAI {
+  readonly behaviour: 'ashfang';
 }
 
 /** Frost Acolyte (level 6) — numbers in config/acolyte.ts. */
@@ -214,7 +267,11 @@ export type EnemyAIConfig =
   | BouncerAI
   | TurretAI
   | LobberAI
-  | AcolyteAI;
+  | AcolyteAI
+  | BomberAI
+  | SlammerAI
+  | BreatherAI
+  | AshfangAI;
 
 export interface EnemyConfig {
   readonly id: string;
@@ -232,6 +289,10 @@ export interface EnemyConfig {
   readonly boss?: boolean;
   /** Cannot be killed by damage: at 1 HP the AI lets it surrender (Frost Acolyte's last words). */
   readonly surrenders?: boolean;
+  /** Its hits ignore the player's shield (Ashfang). */
+  readonly ignoresShield?: boolean;
+  /** On death it splits into these (Lava Golem → Lava Blobs). */
+  readonly splitInto?: { readonly id: string; readonly count: number };
   readonly drops: DropTable;
   /** Level number → spawn rule. Missing level = never spawns there. */
   readonly spawn: Readonly<Partial<Record<LevelNumber, SpawnRule>>>;
@@ -363,6 +424,8 @@ export const ENEMIES: Readonly<Record<string, EnemyConfig>> = {
   [GRAVEMAW.id]: GRAVEMAW,
   [FROST_ACOLYTE.id]: FROST_ACOLYTE,
   ...Object.fromEntries(ICE_ENEMIES.map((e) => [e.id, e])),
+  ...Object.fromEntries(LAVA_ENEMIES.map((e) => [e.id, e])),
+  [ASHFANG_HOUND.id]: ASHFANG_HOUND,
 };
 
 /** Wave enemies, all biomes (the wave picker and the debug spawner use these). */
@@ -373,6 +436,7 @@ export const ENEMY_ROSTER: readonly string[] = [
   WOOD_GOLEM.id,
   ANCIENT_TREE.id,
   ...ICE_ENEMIES.filter((e) => !e.id.endsWith('_guardian')).map((e) => e.id),
+  ...LAVA_ENEMIES.filter((e) => Object.keys(e.spawn).length > 0).map((e) => e.id),
 ];
 
 /** Elite variant: stronger and richer. The chance per level is `eliteChance` in config/levels.ts. */
