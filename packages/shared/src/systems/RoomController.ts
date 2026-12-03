@@ -185,17 +185,32 @@ export class RoomController {
     const inWave = new Map<string, number>();
     const ts = world.grid.tileSize;
 
+    const entries = roomEntries(world, room, ts);
     for (let i = 0; i < count; i++) {
       const typeId = pickEnemyType(world, level, inWave);
       if (!typeId) break;
-      const radius = getEnemy(typeId)?.radius ?? 6;
-      const spot = findSpawnSpot(world, room, ts, radius);
+      const config = getEnemy(typeId);
+      const radius = config?.radius ?? 6;
+      // monsters walk in from a door / opening at the room edge; rooted ones and mines still rise from the floor
+      const walks = !config?.rooted && config?.ai.behaviour !== 'mine' && entries.length > 0;
+      const entry = walks ? world.rng.pick(entries) : null;
+      const jitter = world.rng.range(-ts, ts);
+      const spot = entry ? { x: entry.x + (entry.dy !== 0 ? jitter : 0), y: entry.y + (entry.dx !== 0 ? jitter : 0) } : findSpawnSpot(world, room, ts, radius);
       if (!spot) continue;
       const e = spawnEnemy(world, typeId, spot.x, spot.y, {
         hpMultiplier: cfg.enemyHpMultiplier,
         elite: rollElite(world),
       });
       if (!e) continue;
+      if (entry) {
+        e.entering = true;
+        e.entryX = spot.x;
+        e.entryY = spot.y;
+        e.spawnTimer = ROOMS.enterTime;
+        e.moveX = (entry.dx * ROOMS.enterDepth) / ROOMS.enterTime;
+        e.moveY = (entry.dy * ROOMS.enterDepth) / ROOMS.enterTime;
+        e.facing = entry.dx < 0 ? -1 : 1;
+      }
       st.enemyIds.push(e.id);
       inWave.set(typeId, (inWave.get(typeId) ?? 0) + 1);
     }
@@ -273,6 +288,39 @@ function weightedPick<T extends { weight: number }>(world: World, items: readonl
     if (roll < 0) return item;
   }
   return items[items.length - 1] as T;
+}
+
+/**
+ * Where wave monsters come in: just inside every door of the room and the middle of each wall (dark
+ * openings), with the inward direction. Openings near a player are left out (fairness: nothing
+ * appears next to a player).
+ */
+function roomEntries(world: World, room: RoomData, ts: number): { x: number; y: number; dx: number; dy: number }[] {
+  const inset = ts * 0.9;
+  const cx = ((room.x0 + room.x1 + 1) / 2) * ts;
+  const cy = ((room.y0 + room.y1 + 1) / 2) * ts;
+  const top = room.y0 * ts + inset;
+  const bottom = (room.y1 + 1) * ts - inset;
+  const left = room.x0 * ts + inset;
+  const right = (room.x1 + 1) * ts - inset;
+  const list = [
+    { x: cx, y: top, dx: 0, dy: 1 },
+    { x: cx, y: bottom, dx: 0, dy: -1 },
+    { x: left, y: cy, dx: 1, dy: 0 },
+    { x: right, y: cy, dx: -1, dy: 0 },
+  ];
+  for (const door of room.doors) {
+    const mid = door.tiles[Math.floor(door.tiles.length / 2)];
+    if (!mid) continue;
+    const x = (mid[0] + 0.5) * ts;
+    const y = (mid[1] + 0.5) * ts;
+    if (door.dir === 'n') list.push({ x, y: top, dx: 0, dy: 1 });
+    else if (door.dir === 's') list.push({ x, y: bottom, dx: 0, dy: -1 });
+    else if (door.dir === 'w') list.push({ x: left, y, dx: 1, dy: 0 });
+    else list.push({ x: right, y, dx: -1, dy: 0 });
+  }
+  const min2 = ROOMS.minSpawnDistance * ROOMS.minSpawnDistance;
+  return list.filter((p) => !boxHitsWall(world.grid, p.x, p.y, 4, 4) && [...world.players.values()].every((pl) => distSq(pl.x, pl.y, p.x, p.y) >= min2));
 }
 
 /** Random free floor spot in the room, away from walls, pillars and players. */

@@ -43,6 +43,10 @@ export const ROOMS = {
   spawnAttempts: 40,
   /** Touching the chest within this radius opens it, px. */
   chestOpenRadius: 14,
+  /** Wave monsters walk in from the room edge for this long (harmless, untargetable meanwhile), s. */
+  enterTime: 1.2,
+  /** …and this far into the room, px. */
+  enterDepth: 30,
   /** Standing within this radius of the portal uses it, px. */
   portalRadius: 10,
 } as const;

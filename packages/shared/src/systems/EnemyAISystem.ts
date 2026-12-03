@@ -30,10 +30,13 @@ export class EnemyAISystem {
     for (const e of world.enemies.values()) {
       if (e.state === 'dead') continue;
       if (e.state === 'spawning') {
+        if (e.entering) this.integrate(world, e, dt); // walking in from the room edge
         e.spawnTimer -= dt;
         if (e.spawnTimer <= 0) {
           e.spawnTimer = 0;
           e.state = 'alive';
+          e.entering = false;
+          stop(e);
         }
         continue;
       }

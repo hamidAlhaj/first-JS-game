@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { DEG_TO_RAD, breathEnd, ENEMY_SPAWN_TIME, GOLDEN_SURGE_COLORS, RENDER, SURGE_FX, getEnemy } from '@alaa/shared';
+import { DEG_TO_RAD, breathEnd, ENEMY_SPAWN_TIME, GOLDEN_SURGE_COLORS, RENDER, SURGE_FX, getEnemy, ROOMS } from '@alaa/shared';
 import type { EnemyAttackKind, EnemyConfig, EnemyState, TileGrid } from '@alaa/shared';
 import { PuppetRigView } from '../rig/PuppetRigView';
 import type { EnemyLikeView } from './EnemyLikeView';
@@ -116,7 +116,12 @@ export class EnemyView implements EnemyLikeView {
 
     // spawn-in: grow + flicker, ring on the floor
     let spawnK = 1;
-    if (s.state === 'spawning') {
+    if (s.state === 'spawning' && s.entering) {
+      // walking in from outside: a dark opening at the room edge where it came through
+      const k = 1 - s.spawnTimer / ROOMS.enterTime;
+      this.overlay.fillStyle(0x000000, 0.55 * (1 - k * 0.6)).fillEllipse(s.entryX, s.entryY + s.radius, s.radius * 3.2, s.radius * 1.4);
+      this.overlay.setDepth(feetY - 0.4);
+    } else if (s.state === 'spawning') {
       spawnK = 1 - s.spawnTimer / ENEMY_SPAWN_TIME;
       const ringR = s.radius + 6 - spawnK * 4;
       this.overlay.lineStyle(0.6, SPAWN_COLOR, 0.9 - spawnK * 0.5).strokeEllipse(x, feetY, ringR * 2, ringR);
@@ -128,7 +133,7 @@ export class EnemyView implements EnemyLikeView {
     p.facing = s.facing;
     p.depth = feetY;
     p.squashX = p.squashY = spawnK;
-    p.alpha = s.state === 'spawning' ? 0.4 + 0.4 * Math.abs(Math.sin(timeMs * 0.03)) : s.hidden ? 0.8 : 1;
+    p.alpha = s.state === 'spawning' && s.entering ? 0.55 + 0.45 * (1 - s.spawnTimer / ROOMS.enterTime) : s.state === 'spawning' ? 0.4 + 0.4 * Math.abs(Math.sin(timeMs * 0.03)) : s.hidden ? 0.8 : 1;
     p.flash = timeMs < this.flashUntil ? 0xffffff : null;
     p.tint = s.elite ? RENDER.eliteTint : null;
     p.update(dt);

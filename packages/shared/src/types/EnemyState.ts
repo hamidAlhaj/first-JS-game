@@ -66,6 +66,11 @@ export interface EnemyState extends EntityState {
   reflecting: boolean;
   /** Seconds since it was last damaged (Hathor heals when left alone). */
   sinceHit: number;
+  /** Wave monsters walk in from a door / opening at the room edge while `spawning`: they move by moveX/moveY. */
+  entering: boolean;
+  /** Where it came in (renderers draw the dark opening there). */
+  entryX: number;
+  entryY: number;
   /** Enemy that spawned this one (Furnace Bot → Cinder Drop), or null. */
   ownerId: string | null;
   /** Boss-only state machine data (null for normal enemies). */
@@ -162,6 +167,9 @@ export function createEnemyState(
     undying: false,
     reflecting: false,
     sinceHit: 0,
+    entering: false,
+    entryX: 0,
+    entryY: 0,
     ownerId: null,
     boss: config.boss
       ? { phase: 1, attack: null, lastAttack: null, step: 0, timer: 0, targetX: x, targetY: y, angle: 0, hitWall: false, stage: 0, path: [], move: 0, form: 0, log: [], used: false }
