@@ -5,7 +5,8 @@
 The full rules are in **`CLAUDE.md`** (same rules for every AI; the name is historical). Read it, then:
 `docs/GAME_DESIGN.md` (gameplay numbers = source of truth), `docs/DECISIONS.md` (why things are the
 way they are), `docs/ART_PIPELINE_2D.md` (puppet art), `docs/STORY.md`, `docs/MUSIC_GUIDE.md`,
-`docs/PHASE2_REVIEW.md` (multiplayer plan), `docs/BUILD.md` (APK).
+`docs/PHASE2_REVIEW.md` (multiplayer plan), `docs/BUILD.md` (APK), `docs/MAP_EDITING.md` (hand-drawn levels),
+`docs/ACCOUNTS.md` (Google sign-in + `apps/api` server).
 
 ## The short version
 

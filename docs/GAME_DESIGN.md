@@ -5,14 +5,14 @@ Graphics: smooth HD 2D (1920×1080, or 1280×720 "Standard" in Settings), game l
 All numbers are starting values; tune them in `packages/shared/src/config`.
 
 ## Core loop
-Pick hero → enter level → walk through connected rooms → combat rooms lock until all enemy waves are dead → loot (energy, coins, potions, chest) → reach the exit portal → next level. **9 levels in 3 biomes** (Forest 1–3, Ice 4–6, Lava 7–9). Playable now: Forest 1–3 (level 3 = Banana Ape) and the level 9 Gravemaw test; Ice and Lava are "Coming soon". Die = run over, back to menu.
+Pick hero → enter level → walk through connected rooms → combat rooms lock until all enemy waves are dead (monsters walk in through the doors and openings at the room edges) → loot (ammo, gold, potions, armor, chest) → reach the exit portal → next level. **15 levels in 4 biomes** (Forest 1–3, Ice 4–6, Lava 7–9, Pyramid 10–15). Die = run over, back to menu (the gold you picked up is kept). Between runs: spend gold in the shop.
 
 ## Player stats (HUD top-left: three bars)
 | Stat | Value | Behaviour |
 |---|---|---|
 | Health (red) | 700 | Lost only after shield is 0. Restored by potions (+200). HUD shows e.g. "560/700". |
-| Shield (grey) | 400 | Absorbs hits first. Regenerates 100 points/second after 3 s without taking damage. |
-| Energy (blue) | 200 | Ammo for energy weapons. Restored by blue energy orbs from enemies. |
+| Armor (grey) | 400 | Absorbs hits first. **Does not regenerate.** Comes back from armor pieces (+150: drops, chests, every mini-boss, the supply camp before each boss), refills fully between levels, and its maximum grows in the shop. |
+| Ammo (amber) | 200 | Guns spend it (pistol 1 per shot, Scatter Gun 2); the sword needs none. Ammo boxes (+4) drop from monsters, chests and bosses. Empty gun → switches to the sword by itself. |
 
 Short invulnerability (0.6 s, sprite blinks) after any hit.
 
@@ -26,18 +26,19 @@ Short invulnerability (0.6 s, sprite blinks) after any hit.
   - Alaa dashes ~64 px toward the joystick direction leaving a **gold/amber lightning trail**.
   - At the end, **chain lightning** jumps to up to 4 nearby enemies (radius 96 px), 400 damage each, brief stun 0.5 s.
   - Alaa is invulnerable during the dash.
-  - Cooldown 8 s, shown as a radial fill on the button. No energy cost.
+  - Cooldown 8 s, shown as a radial fill on the button. No ammo cost.
   - Colors: `#FFD54A` core, `#FF9F1C` glow, white sparks. Never blue/cyan (to stay different).
 
 ## Weapons (Phase 1)
-Player carries **2 weapon slots**; the swap button switches. Auto-aim: if an enemy is within 160 px and in line of sight, aim snaps to the nearest one; otherwise aim follows the movement direction (mobile) or the mouse (desktop).
+Player carries **2 weapons** (3 with the Scatter Gun from the shop); the swap button cycles them. Auto-aim: if an enemy is within 160 px and in line of sight, aim snaps to the nearest one; otherwise aim follows the movement direction (mobile) or the mouse (desktop).
 
-| Weapon | Type | Damage | Rate | Energy cost | Notes |
+| Weapon | Type | Damage | Rate | Ammo cost | Notes |
 |---|---|---|---|---|---|
-| Old Pistol | ranged | 300 | 4 shots/s | 0 | Starting weapon, infinite. Bullet speed 260 px/s, slight spread 3°. |
+| Old Pistol | ranged | 300 | 4 shots/s | 1 | Starting weapon. Bullet speed 260 px/s, slight spread 3°. |
 | Iron Sword | melee | 500 | 2.5 swings/s | 0 | 100° arc in front, range 28 px. **Slashes destroy enemy bullets.** Small knockback. |
+| Scatter Gun | ranged | 5 × 160 | 2 shots/s | 2 | Bought in the shop (400 gold). 5 pellets, 26° spread, short range. |
 
-Weapon system must be data-driven (`shared/config/weapons.ts`) so we can add energy weapons later (shotgun, rifle, staff...) with `energyCost > 0`.
+Weapons are data-driven (`shared/config/weapons.ts`).
 
 ## Enemies
 **Rule: every biome uses ONLY the monsters our artist sends for it.** All old placeholder enemies
@@ -55,7 +56,7 @@ Shown as HD puppets (temporary art drawn in code until the artist's part PNGs ar
 | Wood Golem | 1000 | Walks slowly; its chest core glows (0.6 s), then its branch arm fires 3 seeds in a 30° fan every 2 s (100 each). Max 1 per wave. | L2 |
 | Ancient Tree | 1800 | Rooted, never moves. Canopy glows (0.8 s) → ring of 12 green orbs every 3 s (100 each) **with a 2-orb gap**. A player within **40 px**: roots glow **0.4 s**, then both roots slash at once — one cone to the left, one to the right — like two swords (**150**). Contact 100. Max 1 per wave. | L2 |
 
-Enemies drop: blue energy orbs (always 1–3), coins (50%), small potion (5%). Golem and Tree drop more.
+Enemies drop: ammo boxes (always 1–3), coins (50%), small potion (5%). Golem and Tree drop more.
 Elite version (from L2, 5%): 2× HP, tinted, bigger, drops more.
 
 ### Ice (levels 4–6) — designs from our artist (`art-source/sketches/ice/`, refs `art-source/enemies/ice/`)
@@ -242,9 +243,16 @@ The full lore is in **docs/STORY.md**; every line of text lives in `packages/sha
 - **Language** setting (Settings → Language): **العربية** (default) or English. Arabic is drawn right-to-left with the bundled offline **Cairo** font.
 - Bosses say their last words when they die (the Frost Acolyte when he is caught).
 
-## Economy & save (Phase 1)
-- Coins collected per run (shown top-right). Nothing to buy yet — keep the system ready.
-- `localStorage`: unlocked levels, best time per level, total coins, settings (sound, music, joystick size).
+## Economy & save
+- **Gold** (coins) is banked the moment you pick it up: it is never lost (death, quitting, closing the app).
+  The total shows on the main menu and in level select.
+- **Shop** (main menu, `shared/config/shop.ts`): Max health +100 (5 levels: 60/120/220/350/500), Max armor +100
+  (same prices), Max ammo +50 (4 levels: 40/90/160/250), Scatter Gun (400). Upgrades apply at the start of every level.
+- **Supply camp:** outside the entrance of every boss, mini-boss and final room: 1 potion, 1 armor piece, 3 ammo boxes.
+- **Room clear reward:** ammo, gold, potion 10%, armor piece 35%; mini-boss: ammo, gold, potion, armor piece.
+- Save (`SaveData`): unlocked levels, best times, gold, shop upgrades, achievements, settings — on the device;
+  with **Google sign-in** also on our server, merged across devices (docs/ACCOUNTS.md).
+- Levels can be **drawn by hand** in Tiled (docs/MAP_EDITING.md); without a map a level is generated.
 
 ## Screens
 Main menu (Play, Settings) → level select (locked/unlocked) → game → pause menu (Resume, Restart, Quit) → Game Over / Victory (time, kills, coins).

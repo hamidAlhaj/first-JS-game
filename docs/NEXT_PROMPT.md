@@ -1,5 +1,7 @@
 # Next tasks — prompt (English) + الترجمة العربية
 
+> **Status (2026-12-03): all 8 done** — see docs/DECISIONS.md "Next tasks batch". Kept as a record.
+
 Paste the English part into the AI. The Arabic part is the same text, for the team.
 
 ---
