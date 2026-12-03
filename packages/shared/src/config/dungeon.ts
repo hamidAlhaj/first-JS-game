@@ -62,3 +62,10 @@ export const CHEST_CONTENTS: readonly { content: ChestContent; weight: number; c
   { content: 'ammo', weight: 1, count: 8 },
   { content: 'armor', weight: 1, count: 2 },
 ];
+
+/** Supplies laid out in the corridor just outside every boss / mini-boss room (prepare for the fight). */
+export const BOSS_CAMP: readonly { kind: 'potion' | 'ammo' | 'armor'; count: number }[] = [
+  { kind: 'potion', count: 1 },
+  { kind: 'armor', count: 1 },
+  { kind: 'ammo', count: 3 },
+];

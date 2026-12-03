@@ -10,6 +10,7 @@ import type { PlayerState } from '../types/PlayerState';
 import type { ChestState, PortalState, RoomState } from '../types/RoomState';
 import type { TileGrid } from './TileGrid';
 import type { MarkState } from '../types/MarkState';
+import { placeBossCamps } from '../systems/bossCamp';
 
 /**
  * Everything the simulation needs, in one plain container.
@@ -94,5 +95,6 @@ export function createDungeonWorld(dungeon: Dungeon, gameplaySeed: number | stri
       world.portal = { roomId: room.id, x: c.x, y: c.y, used: false };
     }
   }
+  placeBossCamps(world);
   return world;
 }
