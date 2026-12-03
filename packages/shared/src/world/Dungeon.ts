@@ -33,6 +33,8 @@ export interface RoomData {
   miniBoss?: string;
   /** Position in the climb (pyramid chain), 0 = bottom. */
   climb?: number;
+  /** Hand-drawn maps: tiles (col, row) where wave monsters walk in (else the doors and wall middles). */
+  spawns?: [number, number][];
 }
 
 /** A whole generated level: everything needed to rebuild it exactly on another machine. */

@@ -42,6 +42,7 @@ export * from './world/lineOfSight';
 export * from './world/World';
 export * from './world/Dungeon';
 export * from './world/DungeonGenerator';
+export * from './world/TiledMap';
 export * from './movement/collideBox';
 export * from './movement/PlayerMovement';
 export * from './systems/AutoAim';

@@ -4,6 +4,8 @@ import { TILE_SIZE } from '../config/game';
 import { getLevel } from '../config/levels';
 import type { LevelHazard, LevelNumber } from '../config/levels';
 import { SeededRng } from '../rng/SeededRng';
+import { dungeonFromTiled } from './TiledMap';
+import type { TiledMap } from './TiledMap';
 import type { Direction, Dungeon, RoomData, RoomType } from './Dungeon';
 import { TileType, createTileGrid, fillTiles, getTile, setTile } from './TileGrid';
 
@@ -28,7 +30,18 @@ const DIRS: readonly { dir: Direction; dx: number; dy: number; opposite: Directi
  * The exit/boss room is the dead end farthest from the start.
  */
 export class DungeonGenerator {
-  generate(seed: string, level: LevelNumber): Dungeon {
+  /**
+   * `map`: a hand-drawn Tiled map for this level (docs/MAP_EDITING.md); when it is not usable the
+   * level is generated as usual (the error is reported through `onMapError`).
+   */
+  generate(seed: string, level: LevelNumber, map?: TiledMap, onMapError?: (e: Error) => void): Dungeon {
+    if (map) {
+      try {
+        return dungeonFromTiled(map, seed, level);
+      } catch (e) {
+        onMapError?.(e instanceof Error ? e : new Error(String(e)));
+      }
+    }
     const cfg = getLevel(level);
     if (cfg.biome === 'pyramid') return this.generateClimb(seed, level);
     const maze = cfg.mazeRooms > 0;

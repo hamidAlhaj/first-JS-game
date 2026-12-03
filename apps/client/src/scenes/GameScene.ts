@@ -32,7 +32,7 @@ import {
   TileType,
   tileAtPx,
 } from '@alaa/shared';
-import type { BossProfile, CombatEvent, InputCommand, Dungeon, LevelConfig, PlayerState, RoomData, RoomState, StoryLine, World } from '@alaa/shared';
+import type { TiledMap, BossProfile, CombatEvent, InputCommand, Dungeon, LevelConfig, PlayerState, RoomData, RoomState, StoryLine, World } from '@alaa/shared';
 import { AudioSystem } from '../audio/AudioSystem';
 import { SoundDirector } from '../audio/SoundDirector';
 import { GameEvents } from '../config/gameEvents';
@@ -225,7 +225,10 @@ export class GameScene extends Phaser.Scene {
     this.timeOffset = carry?.timeSeconds ?? 0;
 
     // --- world: same seed + level → same dungeon everywhere
-    const dungeon = new DungeonGenerator().generate(this.runSeed, this.level.number);
+    const dungeon = new DungeonGenerator().generate(this.runSeed, this.level.number, handMap(this.level.number), (err) => {
+      console.warn(`level ${this.level.number}: hand-drawn map not usable, using a generated one —`, err.message);
+      this.time.delayedCall(100, () => this.game.events.emit(GameEvents.DebugToast, `map error: ${err.message}`));
+    });
     this.world = createDungeonWorld(dungeon, `${this.runSeed}#play${this.level.number}`);
     this.tiles = new TileGridRenderer(this, dungeon.grid, levelTileset(this.level.number), new SeededRng(`${this.runSeed}#tiles`), this.level.biome === 'pyramid');
     this.marksView = new MarksView(this);
@@ -1091,6 +1094,13 @@ export class GameScene extends Phaser.Scene {
     this.game.events.emit(GameEvents.DebugToast, 'F2: boss room');
   }
 
+}
+
+/** Hand-drawn Tiled maps (docs/MAP_EDITING.md): apps/client/src/assets/maps/level_XX.json. */
+const HAND_MAPS = import.meta.glob('../assets/maps/level_*.json', { eager: true, import: 'default' }) as Record<string, TiledMap>;
+
+function handMap(level: number): TiledMap | undefined {
+  return HAND_MAPS[`../assets/maps/level_${String(level).padStart(2, '0')}.json`];
 }
 
 function chestText(content: string): string {

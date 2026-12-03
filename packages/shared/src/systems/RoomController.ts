@@ -319,6 +319,16 @@ function roomEntries(world: World, room: RoomData, ts: number): { x: number; y: 
     else if (door.dir === 'w') list.push({ x: left, y, dx: 1, dy: 0 });
     else list.push({ x: right, y, dx: -1, dy: 0 });
   }
+  // a hand-drawn map's spawn points replace the automatic openings
+  if (room.spawns?.length) {
+    list.length = 0;
+    for (const [c, r] of room.spawns) {
+      const x = (c + 0.5) * ts;
+      const y = (r + 0.5) * ts;
+      const horizontal = Math.abs(cx - x) / (room.x1 - room.x0 + 1) > Math.abs(cy - y) / (room.y1 - room.y0 + 1);
+      list.push({ x, y, dx: horizontal ? Math.sign(cx - x) : 0, dy: horizontal ? 0 : Math.sign(cy - y) || 1 });
+    }
+  }
   const min2 = ROOMS.minSpawnDistance * ROOMS.minSpawnDistance;
   return list.filter((p) => !boxHitsWall(world.grid, p.x, p.y, 4, 4) && [...world.players.values()].every((pl) => distSq(pl.x, pl.y, p.x, p.y) >= min2));
 }
