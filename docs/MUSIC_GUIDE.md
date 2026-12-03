@@ -48,9 +48,10 @@ Test: `pnpm dev`, open http://localhost:5173 (`?level=10` starts on level 10). T
 - **Sound effects** already support files: put the file in `apps/client/public/assets/audio/`
   (e.g. `coin.ogg`) and set `file: 'audio/coin.ogg'` on that entry in `soundBank.ts`. Files are loaded
   first; entries without a file stay synthesized. Use `.ogg` or `.mp3`, short and normalised.
-- **Music files** (mp3/ogg) are **not supported yet** — the music player only plays the code tracks.
-  It is a small change (load the file into an AudioBuffer and loop it on the music gain node in
-  `MusicPlayer.ts`, keep the code track as fallback). The prompt for it is in `docs/NEXT_PROMPT.md`.
+- **Music files** (mp3/ogg): put them in `apps/client/public/assets/audio/music/` named after the
+  track id — `menu.ogg`, `level1.ogg` (Forest), `level2.ogg` (Ice), `level3.ogg` (Lava), `boss.ogg`
+  (Pyramid and bosses). `.ogg` is tried first, then `.mp3`. The file loops; a track without a file keeps
+  playing its code version. Make the loop seamless (the end flows into the start).
 
 ## 4. Rules
 
