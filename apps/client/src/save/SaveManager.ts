@@ -10,6 +10,7 @@ const STORAGE_KEY = 'alaa.save.v1';
  */
 class SaveManagerImpl {
   private data: SaveData = createDefaultSave();
+  private readonly listeners: (() => void)[] = [];
 
   constructor() {
     this.load();
@@ -100,7 +101,24 @@ class SaveManagerImpl {
     }
   }
 
+  /** Called after every change (cloud save push). */
+  onChange(fn: () => void): void {
+    this.listeners.push(fn);
+  }
+
+  /** Replace everything (the merged cloud save after Google sign-in). */
+  replace(data: SaveData): void {
+    this.data = sanitizeSave(data);
+    this.write();
+  }
+
   private save(): void {
+    this.data.updatedAt = Date.now();
+    this.write();
+    for (const fn of this.listeners) fn();
+  }
+
+  private write(): void {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
     } catch {

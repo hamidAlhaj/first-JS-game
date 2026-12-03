@@ -1,0 +1,21 @@
+// Accounts + cloud save (docs/ACCOUNTS.md). PostgreSQL; set DATABASE_URL.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  /// Google account id ("sub" in the ID token) — never changes for a person.
+  googleSub String   @unique
+  email     String?
+  name      String?
+  /// The player's SaveData (packages/shared/src/types/SaveData.ts), validated with sanitizeSave.
+  save      Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

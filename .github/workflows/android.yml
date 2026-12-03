@@ -50,8 +50,21 @@ jobs:
       - name: Set up Gradle (with caching)
         uses: gradle/actions/setup-gradle@v6
 
+      # Google sign-in (docs/ACCOUNTS.md): public settings from the repo's Actions *variables*
       - name: Build the web app and copy it into the Android project (Capacitor sync)
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_GOOGLE_WEB_CLIENT_ID: ${{ vars.VITE_GOOGLE_WEB_CLIENT_ID }}
         run: pnpm --filter @alaa/client android:sync
+
+      # the SAME signing key every build (Google sign-in on Android checks its SHA-1); skipped until the secret exists
+      - name: Use the project's debug keystore
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        if: ${{ env.KEYSTORE != '' }}
+        run: |
+          mkdir -p ~/.android
+          echo "$KEYSTORE" | base64 -d > ~/.android/debug.keystore
 
       - name: Build the debug APK
         working-directory: apps/client/android
