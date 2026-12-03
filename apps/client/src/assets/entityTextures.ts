@@ -1,4 +1,4 @@
-import { GRAVEMAW, IRON_SWORD, OLD_PISTOL } from '@alaa/shared';
+import { GRAVEMAW, IRON_SWORD, OLD_PISTOL, SCATTER_GUN } from '@alaa/shared';
 import type { BulletKind, PickupKind } from '@alaa/shared';
 import { TextureKeys, textureDisplayScale } from './manifest';
 import type { TextureKey } from './manifest';
@@ -7,6 +7,7 @@ import type { TextureKey } from './manifest';
 const WEAPON_TEXTURES: Readonly<Record<string, TextureKey>> = {
   [OLD_PISTOL.id]: TextureKeys.OldPistol,
   [IRON_SWORD.id]: TextureKeys.IronSword,
+  [SCATTER_GUN.id]: TextureKeys.ScatterGun,
 };
 
 /** Sprite-based enemies (only Gravemaw is left; everything else is a puppet). */

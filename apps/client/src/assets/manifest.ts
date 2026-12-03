@@ -19,6 +19,7 @@ export const TextureKeys = {
   Gravemaw: 'gravemaw',
   // weapons
   OldPistol: 'old_pistol',
+  ScatterGun: 'scatter_gun',
   IronSword: 'iron_sword',
   // projectiles
   BulletPlayer: 'bullet_player',
@@ -135,6 +136,7 @@ export const TEXTURE_MANIFEST: readonly TextureEntry[] = [
   },
 
   hd(TextureKeys.OldPistol, 'weapons/old_pistol.png', [16, 8], 'pistol'),
+  hd(TextureKeys.ScatterGun, 'weapons/scatter_gun.png', [18, 8], 'scatterGun'),
   hd(TextureKeys.IronSword, 'weapons/iron_sword.png', [24, 12], 'sword'),
 
   hd(TextureKeys.BulletPlayer, 'fx/bullet_player.png', [6, 6], 'orbGold'),

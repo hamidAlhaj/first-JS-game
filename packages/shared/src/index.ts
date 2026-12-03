@@ -19,6 +19,7 @@ export * from './config/lava';
 export * from './config/ashfang';
 export * from './config/story';
 export * from './config/pyramid';
+export * from './config/shop';
 export * from './config/amistab';
 export * from './config/flow';
 export * from './rng/SeededRng';

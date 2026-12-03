@@ -11,6 +11,7 @@ import { LevelSelectScene } from '../scenes/LevelSelectScene';
 import { PauseScene } from '../scenes/PauseScene';
 import { DialogueScene } from '../scenes/DialogueScene';
 import { CreditsScene } from '../scenes/CreditsScene';
+import { ShopScene } from '../scenes/ShopScene';
 import { SettingsScene } from '../scenes/SettingsScene';
 
 export const gameConfig: Phaser.Types.Core.GameConfig = {
@@ -30,5 +31,5 @@ export const gameConfig: Phaser.Types.Core.GameConfig = {
   input: {
     activePointers: 3, // joystick + attack + skill at once on touch screens
   },
-  scene: [BootScene, PreloadScene, MenuScene, LevelSelectScene, SettingsScene, GameScene, UIScene, PauseScene, DialogueScene, CreditsScene, GameOverScene],
+  scene: [BootScene, PreloadScene, MenuScene, LevelSelectScene, SettingsScene, GameScene, UIScene, PauseScene, DialogueScene, CreditsScene, ShopScene, GameOverScene],
 };

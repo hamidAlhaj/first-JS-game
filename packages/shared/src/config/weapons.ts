@@ -74,15 +74,33 @@ export const IRON_SWORD: MeleeWeaponConfig = {
   activeTime: 0.12,
 };
 
+
+/** Weapon slots every hero starts with (slot 0 is active). */
+/** Bought in the shop: a short-range spread of pellets, 2 ammo per shot. */
+export const SCATTER_GUN: RangedWeaponConfig = {
+  id: 'scatter_gun',
+  name: 'Scatter Gun',
+  kind: 'ranged',
+  damage: 160,
+  fireRate: 2,
+  ammoCost: 2,
+  bulletSpeed: 240,
+  spreadDeg: 26,
+  bulletLifetime: 0.45,
+  bulletRadius: 2.5,
+  pellets: 5,
+  muzzleOffset: 11,
+};
+
 export const WEAPONS: Readonly<Record<string, WeaponConfig>> = {
   [OLD_PISTOL.id]: OLD_PISTOL,
   [IRON_SWORD.id]: IRON_SWORD,
+  [SCATTER_GUN.id]: SCATTER_GUN,
 };
 
-/** Weapon slots every hero starts with (slot 0 is active). */
 export const STARTING_LOADOUT: readonly string[] = [OLD_PISTOL.id, IRON_SWORD.id];
 
-export const WEAPON_SLOTS = 2;
+export const WEAPON_SLOTS = 3;
 
 export function getWeapon(id: string | undefined): WeaponConfig | undefined {
   return id === undefined ? undefined : WEAPONS[id];

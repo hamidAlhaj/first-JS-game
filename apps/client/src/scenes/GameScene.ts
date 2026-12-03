@@ -11,6 +11,7 @@ import {
   CINDER_DROP,
   APE,
   BOSS_LAST_WORDS,
+  applyUpgrades,
   ACHIEVEMENT_FOLLOWER,
   PYRAMID_STORY,
   STORY_UI,
@@ -235,10 +236,12 @@ export class GameScene extends Phaser.Scene {
     const start = dungeon.rooms.find((r) => r.id === dungeon.startRoomId);
     const spawn = start ? roomCenterPx(start, dungeon.grid.tileSize) : { x: 0, y: 0 };
     const player = createPlayerState(this.world.ids.next('player'), HERO_ALAA, spawn.x, spawn.y, carry?.weapons ?? STARTING_LOADOUT);
+    // shop upgrades (bigger maxima, the Scatter Gun), then what the run carried over
+    applyUpgrades(player, SaveManager.get().upgrades);
     if (carry) {
-      player.hp = carry.hp;
-      player.shield = carry.shield;
-      player.ammo = carry.ammo;
+      player.hp = Math.min(player.maxHp, carry.hp);
+      player.shield = Math.min(player.maxShield, carry.shield);
+      player.ammo = Math.min(player.maxAmmo, carry.ammo);
       player.coins = carry.coins;
       player.activeSlot = carry.activeSlot;
     }
@@ -427,6 +430,10 @@ export class GameScene extends Phaser.Scene {
         if (e.hpDamage > 0) this.cameras.main.shake(JUICE.shakeHurt[0], JUICE.shakeHurt[1]);
         else this.cameras.main.shake(JUICE.shakeShield[0], JUICE.shakeShield[1]);
         this.particles.burst(e.x, e.y, { count: 6, color: e.hpDamage > 0 ? 0xe63946 : 0xc8d0dc, speed: [40, 80], life: [0.2, 0.4], z: 10 });
+        break;
+      case 'pickup':
+        // gold is banked the moment it is picked up: never lost (death, quit, closed app)
+        if (e.kind === 'coin' && e.playerId === this.localPlayerId) SaveManager.addCoins(e.value);
         break;
       case 'playerDied':
         if (e.targetId === this.localPlayerId) this.onLocalPlayerDied();
@@ -657,7 +664,6 @@ export class GameScene extends Phaser.Scene {
     if (this.ending) return;
     this.ending = true;
     const coins = this.localPlayer?.coins ?? 0;
-    SaveManager.addCoins(coins);
     this.scheduler.after(this.loop.tick, RUN_FLOW.deathScreenDelay, () => {
       this.endRun(this.result(false, coins));
     });
@@ -677,7 +683,6 @@ export class GameScene extends Phaser.Scene {
       // the run is won when the next level is locked (Coming soon) or there is none
       const nextLevel = this.level.alwaysOpen ? null : nextPlayableLevel(this.level.number);
       if (nextLevel === null) {
-        SaveManager.addCoins(p.coins);
         this.endRun(this.result(true, p.coins));
         return;
       }
@@ -961,7 +966,6 @@ export class GameScene extends Phaser.Scene {
     const data: CreditsSceneData = {
       title: STORY_UI.toBeContinued,
       onDone: () => {
-        SaveManager.addCoins(p?.coins ?? 0);
         this.scene.resume();
         this.endRun(this.result(true, p?.coins ?? 0));
       },
@@ -1008,7 +1012,6 @@ export class GameScene extends Phaser.Scene {
       },
       onQuit: () => {
         AudioSystem.duck(false);
-        SaveManager.addCoins(this.localPlayer?.coins ?? 0);
         this.scene.stop(SceneKeys.Pause);
         this.scene.stop(SceneKeys.UI);
         this.scene.start(SceneKeys.Menu);

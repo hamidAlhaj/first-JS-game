@@ -22,6 +22,7 @@ export type HdKind =
   | 'portal'
   | 'pistol'
   | 'sword'
+  | 'scatterGun'
   | 'iconSkill'
   | 'iconSwap'
   | 'joyBase'
@@ -149,6 +150,15 @@ export const HD_DRAWERS: Readonly<Record<HdKind, HdDrawer>> = {
     p.rrect(w * 0.2, h * 0.18, w * 0.76, h * 0.36, 6, '#7d7f86');
     p.rrect(w * 0.82, h * 0.24, w * 0.14, h * 0.2, 3, '#4a4c52', false);
     p.shine(w * 0.45, h * 0.27, 10, 2, 0.6);
+  },
+  scatterGun: (p, w, h) => {
+    // short, wide double barrel with a wooden stock
+    p.lineWidth = 3;
+    p.rrect(2, h * 0.4, w * 0.3, h * 0.42, 5, '#6b4423');
+    p.rrect(w * 0.28, h * 0.2, w * 0.66, h * 0.22, 4, '#5a5c62');
+    p.rrect(w * 0.28, h * 0.42, w * 0.66, h * 0.22, 4, '#7d7f86');
+    p.rrect(w * 0.42, h * 0.62, w * 0.12, h * 0.3, 3, '#3a3c42');
+    p.shine(w * 0.55, h * 0.27, 10, 2, 0.6);
   },
   sword: (p, w, h) => {
     p.lineWidth = 3;

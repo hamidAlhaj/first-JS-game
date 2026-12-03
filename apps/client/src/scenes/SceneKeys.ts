@@ -10,6 +10,7 @@ export const SceneKeys = {
   GameOver: 'GameOverScene',
   Dialogue: 'DialogueScene',
   Credits: 'CreditsScene',
+  Shop: 'ShopScene',
 } as const;
 
 export type SceneKey = (typeof SceneKeys)[keyof typeof SceneKeys];

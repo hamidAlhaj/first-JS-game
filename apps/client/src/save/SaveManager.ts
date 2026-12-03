@@ -1,4 +1,4 @@
-import { LEVEL_COUNT, createDefaultSave, getLevel, sanitizeSave } from '@alaa/shared';
+import { LEVEL_COUNT, SHOP, createDefaultSave, getLevel, sanitizeSave } from '@alaa/shared';
 import type { LevelKey, SaveData, Settings } from '@alaa/shared';
 
 const STORAGE_KEY = 'alaa.save.v1';
@@ -47,6 +47,18 @@ class SaveManagerImpl {
     if (isBest) this.data.bestTimes[key] = seconds;
     this.save();
     return isBest;
+  }
+
+  /** Shop: buy the next level of an item. Returns false when maxed or too expensive. */
+  buy(id: string): boolean {
+    const item = SHOP.find((i) => i.id === id);
+    const level = this.data.upgrades[id] ?? 0;
+    const price = item?.prices[level];
+    if (price === undefined || this.data.totalCoins < price) return false;
+    this.data.totalCoins -= price;
+    this.data.upgrades[id] = level + 1;
+    this.save();
+    return true;
   }
 
   /** Unlock an achievement (kept once). */

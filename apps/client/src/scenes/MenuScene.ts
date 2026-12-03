@@ -7,6 +7,8 @@ import { PuppetRigView } from '../rig/PuppetRigView';
 import { TextButton } from '../ui/TextButton';
 import { label } from '../ui/text';
 import { SceneKeys } from './SceneKeys';
+import { TextureKeys, textureDisplayScale } from '../assets/manifest';
+import { SaveManager } from '../save/SaveManager';
 
 /** The Forest cast shown along the bottom of the menu (HD puppets, idling). */
 const CAST: readonly { rig: string; size: number }[] = [
@@ -43,7 +45,11 @@ export class MenuScene extends Phaser.Scene {
     this.puppets.push(hero);
 
     new TextButton(this, cx, 182, 'PLAY', () => this.startGame(), { width: 110, height: 24, fontSize: 14 });
-    new TextButton(this, cx, 210, 'SETTINGS', () => this.scene.start(SceneKeys.Settings), { width: 110, height: 18, fontSize: 10 });
+    new TextButton(this, cx - 58, 210, 'SHOP', () => this.scene.start(SceneKeys.Shop), { width: 54, height: 18, fontSize: 10 });
+    new TextButton(this, cx + 30, 210, 'SETTINGS', () => this.scene.start(SceneKeys.Settings), { width: 80, height: 18, fontSize: 10 });
+    // the gold kept from every run (never lost), spent in the shop
+    this.add.image(GAME_WIDTH - 46, 16, TextureKeys.Coin).setScale(1.5 * textureDisplayScale(TextureKeys.Coin));
+    label(this, GAME_WIDTH - 36, 16, `${SaveManager.get().totalCoins}`, { size: 11, color: Theme.accent, bold: true }).setOrigin(0, 0.5);
 
     const spacing = 70;
     const startX = cx - ((CAST.length - 1) * spacing) / 2;
